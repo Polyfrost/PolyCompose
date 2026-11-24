@@ -12,6 +12,7 @@
 - `org.polyfrost.compose.minecraft.compat.controlify.ControllerActions`, `ControllerAction` and `ControllerButton` are deprecated in favour of the new classes in `org.polyfrost.compose.host.controller`
 - When the d-pad or left stick can't move focus any further, the focused element gets an arrow key instead, so menus that move their own highlight work with a controller
 - Added `Modifier.controllerArrows` for widgets such as sliders that want the d-pad's arrow keys before focus moves
+- Added `Modifier.focusEntry`, which makes focus land on the selected item when it moves into a row of choices such as tabs
 
 ## [3.0.10]
 
