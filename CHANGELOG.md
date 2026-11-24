@@ -13,6 +13,8 @@
 - When the d-pad or left stick can't move focus any further, the focused element gets an arrow key instead, so menus that move their own highlight work with a controller
 - Added `Modifier.controllerArrows` for widgets such as sliders that want the d-pad's arrow keys before focus moves
 - Added `Modifier.focusEntry`, which makes focus land on the selected item when it moves into a row of choices such as tabs
+- Focus comes back to where you were after a menu, dialog or panel closes, or when the focused element disappears, instead of starting over from the top
+- Added `ComposeOptions.focusRing` for styling the focus ring, `Modifier.hidesFocusRing` for widgets with their own focus look, `Modifier.focusWhenShown` for panels that should take focus when a controller opens them, and `ComposeScreen.controllerGuide` for moving or hiding the button guide
 
 ## [3.0.10]
 
