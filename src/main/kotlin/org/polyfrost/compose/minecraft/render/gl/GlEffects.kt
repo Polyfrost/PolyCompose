@@ -429,7 +429,7 @@ internal object GlEffects {
                 touched = true
                 src = try {
                     val auto = spec.source != PolyBackdrop.SOURCE_GAME_FRAME && spec.downscale == 1 && coarseBlur(spec)
-                    val s = if (spec.source == PolyBackdrop.SOURCE_GAME_FRAME) gameFrame() else behind(target, r, if (auto) 2 else spec.downscale, auto)
+                    val s = if (spec.source == PolyBackdrop.SOURCE_GAME_FRAME) gameFrame() else behind(r, if (auto) 2 else spec.downscale, auto)
                     val staged = if (s == null || spec.stages.isEmpty()) s else stages(spec, s, r, null)
                     if (staged != null && spec.sample) sample(spec, staged, r)
                     staged
@@ -514,7 +514,7 @@ internal object GlEffects {
         return Src(id, GlBlur.backdropFbo, tw, th, tw, th, 0f, h, w / tw, -h / th, null)
     }
 
-    private fun behind(target: Int, r: IntArray, ds: Int, exact: Boolean): Src? {
+    private fun behind(r: IntArray, ds: Int, exact: Boolean): Src? {
         if (GlGlass.failed || !GlFbo.canBlit) return null
         var rw = r[2] - r[0]
         var rh = r[3] - r[1]
@@ -529,7 +529,7 @@ internal object GlEffects {
             rh = ch * ds
         }
         val t = acquire(cw, ch)
-        GlFbo.bind(GL30.GL_READ_FRAMEBUFFER, target)
+        GlFbo.bind(GL30.GL_READ_FRAMEBUFFER, GlGlass.source)
         GlFbo.bind(GL30.GL_DRAW_FRAMEBUFFER, t.fbo)
         GlFbo.blit(gx, gy, gx + rw, gy + rh, 0, 0, cw, ch, GL11.GL_COLOR_BUFFER_BIT, if (ds > 1) GL11.GL_LINEAR else GL11.GL_NEAREST)
         val sx = rw.toFloat() / cw

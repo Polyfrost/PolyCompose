@@ -347,13 +347,13 @@ internal class InlineCanvasSurface(val name: String) {
     /*fun draw(block: (PolyCanvas) -> Unit): Boolean {
         if (!GlHost.legacyGl) return false
         GlHost.flushLegacyBatches()
-        return drawGl(GlHost.mainDrawFbo(), McWindow.viewportWidth(), McWindow.viewportHeight(), topDown = false, clear = false, block)
+        return drawGl(GlHost.boundDrawFbo(), McWindow.viewportWidth(), McWindow.viewportHeight(), topDown = false, clear = false, block, GlHost.mainDrawFbo())
     }
 
     fun draw(dirty: Boolean, block: (PolyCanvas) -> Unit): Boolean {
         if (!GlHost.legacyGl) return false
         GlHost.flushLegacyBatches()
-        return drawRetained(GlHost.mainDrawFbo(), McWindow.viewportWidth(), McWindow.viewportHeight(), dirty, block)
+        return drawRetained(GlHost.boundDrawFbo(), McWindow.viewportWidth(), McWindow.viewportHeight(), dirty, block, GlHost.mainDrawFbo())
     }
 
     fun close() {
@@ -366,13 +366,13 @@ internal class InlineCanvasSurface(val name: String) {
     /*private val glState = StoredGLState(exact = true)
     private var pooled: GlRenderer? = null
 
-    private fun drawGl(fbo: Int, w: Int, h: Int, topDown: Boolean, clear: Boolean, block: (PolyCanvas) -> Unit): Boolean {
+    private fun drawGl(fbo: Int, w: Int, h: Int, topDown: Boolean, clear: Boolean, block: (PolyCanvas) -> Unit, behind: Int = fbo): Boolean {
         if (fbo < 0 || w <= 0 || h <= 0) return false
         glState.capture()
         try {
             val renderer = pooled?.takeIf { it.matches() }?.also { it.reset() } ?: GlRenderer().also { pooled = it }
             block(PolyCanvas(renderer))
-            renderer.draw(fbo, w, h, topDown, clear)
+            renderer.draw(fbo, w, h, topDown, clear, kept = false, vbo = null, behind = behind)
         } finally {
             glState.restore()
         }
@@ -386,7 +386,7 @@ internal class InlineCanvasSurface(val name: String) {
     private var retainedW = -1
     private var retainedH = -1
 
-    private fun drawRetained(fbo: Int, w: Int, h: Int, dirty: Boolean, block: (PolyCanvas) -> Unit): Boolean {
+    private fun drawRetained(fbo: Int, w: Int, h: Int, dirty: Boolean, block: (PolyCanvas) -> Unit, behind: Int = fbo): Boolean {
         if (fbo < 0 || w <= 0 || h <= 0) return false
         val clean = retainedFrame?.takeIf { !dirty && w == retainedW && h == retainedH && it.matches() }
         if (clean != null && layer?.isEmpty == true && clean.isEmpty()) return true
@@ -404,7 +404,7 @@ internal class InlineCanvasSurface(val name: String) {
                 retainedW = w
                 retainedH = h
             }
-            GlRenderer.Layer.draw(fbo, w, h, topDown = false, clear = false, layer, emptyLayer)
+            GlRenderer.Layer.draw(fbo, w, h, topDown = false, clear = false, layer, emptyLayer, behind)
         } finally {
             glState.restore()
         }
