@@ -166,6 +166,8 @@ abstract class ComposeScreen(
 
     private var sceneBusy = false
 
+    private val retiredScenes = ArrayDeque<Pair<SceneHandle, SceneContext?>>()
+
     private var contentSet = false
 
     private var controllerFocus: FocusManager? = null
@@ -189,6 +191,7 @@ abstract class ComposeScreen(
             null
         } finally {
             sceneBusy = false
+            closeRetiredScenes()
         }
     }
 
@@ -242,8 +245,28 @@ abstract class ComposeScreen(
         controllerSemantics = null
         contentSet = false
         scenePoisoned = false
-        sceneContext?.close()
-        handle.close()
+        if (sceneBusy) {
+            retiredScenes += handle to sceneContext
+            return
+        }
+        closeScene(handle, sceneContext)
+    }
+
+    private fun closeRetiredScenes() {
+        while (true) {
+            val (handle, sceneContext) = retiredScenes.removeFirstOrNull() ?: return
+            closeScene(handle, sceneContext)
+        }
+    }
+
+    private fun closeScene(handle: SceneHandle, sceneContext: SceneContext?) {
+        try {
+            sceneContext?.close()
+        } catch (t: Throwable) {
+            LOGGER.warn("Failed to close the scene context of {}", this::class.java.simpleName, t)
+        } finally {
+            handle.close()
+        }
     }
 
     private fun createScene(): SceneHandle {
