@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fixed Compose HUDs on 1.8.9 not showing up in-game when Argentum's Direct Rendering is on. This needs Argentum 1.1.0 or newer
+
 ## [3.0.10]
 
 - PolyCompose now seamlessly replaces the old Compose Multiplatform instead of conflicting with it, to fix issues for people who still have both
