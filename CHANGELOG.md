@@ -24,6 +24,7 @@
 - Fixed radial wheels and other things drawn straight onto the HUD flickering on 1.8.9 when the HUD is cached
 - Fixed the game drawing the wrong texture on 1.21.1-1.21.10 when a skin finished loading while PolyCompose was drawing
 - Fixed CJK characters, symbols and Force Unicode Font text on 1.21.1-1.21.5 not using the game's unicode font
+- Added `PolyModifier.widthIn` and `PolyModifier.heightIn` for minimum and maximum sizes, and `PolyModifier.fitContent`, which shrinks a node's content to fit when it overflows
 
 ## [3.0.10]
 
