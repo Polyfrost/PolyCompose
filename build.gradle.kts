@@ -85,7 +85,7 @@ base.archivesName = "$modId-$node"
 repositories {
     if (isOrnithe) {
         exclusiveContent {
-            forRepository { mavenCentral() }
+            forRepository { maven("https://maven-central.storage-download.googleapis.com/maven2/") }
             filter { includeGroup("org.lwjgl") }
         }
         maven("https://maven.cloverclient.com/releases") {
@@ -96,7 +96,7 @@ repositories {
         }
     }
     mavenLocal()
-    mavenCentral()
+    maven("https://maven-central.storage-download.googleapis.com/maven2/")
     google()
     maven("https://repo.polyfrost.org/releases")
     maven("https://repo.polyfrost.org/snapshots")
@@ -305,6 +305,8 @@ tasks.withType<JavaCompile>().configureEach {
         disableAllChecks = true
         error("UnnecessarilyFullyQualified")
     }
+    val sourceSetName = sourceSets.find { it.compileJavaTaskName == name }!!.name
+    finalizedBy("checkstyle${sourceSetName.capitalize()}")
 }
 
 tasks.withType<KotlinCompile>().configureEach {
@@ -314,10 +316,6 @@ tasks.withType<KotlinCompile>().configureEach {
         progressiveMode = true
         freeCompilerArgs.add("-Xdont-warn-on-error-suppression")
     }
-}
-
-tasks.named<JavaCompile>("compileJava") {
-    finalizedBy("checkstyleMain")
 }
 
 tasks.named<Detekt>("detekt") {
