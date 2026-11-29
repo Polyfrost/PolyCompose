@@ -22,6 +22,8 @@
 - Fixed screens not redrawing when their content changed in the background, so they stayed blank or out of date until you moved the mouse
 - Fixed a frosted panel sometimes staying over the game after switching menus
 - Fixed radial wheels and other things drawn straight onto the HUD flickering on 1.8.9 when the HUD is cached
+- Fixed the game drawing the wrong texture on 1.21.1-1.21.10 when a skin finished loading while PolyCompose was drawing
+- Fixed CJK characters, symbols and Force Unicode Font text on 1.21.1-1.21.5 not using the game's unicode font
 
 ## [3.0.10]
 
