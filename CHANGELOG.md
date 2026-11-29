@@ -21,6 +21,7 @@
 - `org.polyfrost.compose.minecraft.compat.controlify.ControllerActions`, `ControllerAction` and `ControllerButton` are deprecated in favour of the new classes in `org.polyfrost.compose.host.controller`
 - Fixed screens not redrawing when their content changed in the background, so they stayed blank or out of date until you moved the mouse
 - Fixed a frosted panel sometimes staying over the game after switching menus
+- Fixed radial wheels and other things drawn straight onto the HUD flickering on 1.8.9 when the HUD is cached
 
 ## [3.0.10]
 
