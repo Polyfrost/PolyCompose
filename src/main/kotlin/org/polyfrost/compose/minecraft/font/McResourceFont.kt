@@ -1,5 +1,6 @@
 package org.polyfrost.compose.minecraft.font
 
+import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import java.io.ByteArrayInputStream
 import java.util.Locale
@@ -359,8 +360,8 @@ internal object McResourceFont {
         val stack = runCatching { rm.getResourceStack(id(ref, "font/", ".json")) }.getOrDefault(emptyList())
         // vanilla lets the highest-priority pack's providers go first
         for (resource in stack.asReversed()) {
-            val root = runCatching { resource.open().use { HostJson.parseOrNull(String(it.readAllBytes(), Charsets.UTF_8)) } }.getOrNull()
-            val providers = (root as? JsonObject)?.getAsJsonArray("providers") ?: continue
+            val root = runCatching { resource.open().use { HostJson.parse(String(it.readAllBytes(), Charsets.UTF_8)) } }.getOrNull()
+            val providers = (root as? JsonObject)?.get("providers") as? JsonArray ?: continue
             for (element in providers) {
                 val provider = element as? JsonObject ?: continue
                 if (!filterPasses(provider, options)) continue
