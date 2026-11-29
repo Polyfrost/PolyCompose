@@ -53,8 +53,8 @@ public object PolyLayoutEngine {
 
     private fun fitScale(node: PolyNode, parentWidth: Float, parentHeight: Float): Float {
         val padding = node.style.padding
-        val naturalContentWidth = resolveSize(PolySize.Wrap, parentWidth, node, horizontal = true) - padding.horizontal
-        val naturalContentHeight = resolveSize(PolySize.Wrap, parentHeight, node, horizontal = false) - padding.vertical
+        val naturalContentWidth = resolveSize(PolySize.Wrap, parentWidth, node, horizontal = true, fillParent = false) - padding.horizontal
+        val naturalContentHeight = resolveSize(PolySize.Wrap, parentHeight, node, horizontal = false, fillParent = false) - padding.vertical
         val contentWidth = (node.width - padding.horizontal).coerceAtLeast(0f)
         val contentHeight = (node.height - padding.vertical).coerceAtLeast(0f)
         var scale = 1f
@@ -70,7 +70,7 @@ public object PolyLayoutEngine {
         return value
     }
 
-    private fun resolveSize(size: PolySize, parentSize: Float, node: PolyNode, horizontal: Boolean): Float {
+    private fun resolveSize(size: PolySize, parentSize: Float, node: PolyNode, horizontal: Boolean, fillParent: Boolean = true): Float {
         return when (size) {
             is PolySize.Px -> size.value
             is PolySize.Percent -> parentSize * size.value
@@ -98,7 +98,7 @@ public object PolyLayoutEngine {
                     val margin = if (horizontal) cs.margin.horizontal else cs.margin.vertical
                     content = if (sums) content + extent + margin else maxOf(content, extent + margin)
                 }
-                if (hasFill && content == 0f) return (parentSize).coerceAtLeast(padding)
+                if (hasFill && content == 0f) return if (fillParent) parentSize.coerceAtLeast(padding) else padding
                 val gaps = if (n > 1) gap * (n - 1) else 0f
                 if (sums) content += gaps
                 content + padding
