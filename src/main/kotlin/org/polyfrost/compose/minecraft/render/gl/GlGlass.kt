@@ -32,6 +32,8 @@ internal object GlGlass {
         private set
     var target = -1
         private set
+    var source = -1
+        private set
     var targetW = 0
         private set
     var targetH = 0
@@ -56,8 +58,9 @@ internal object GlGlass {
     private const val IDLE_NANOS = 5_000_000_000L
     private const val SWEEP_NANOS = 1_000_000_000L
 
-    fun begin(target: Int, w: Int, h: Int) {
+    fun begin(target: Int, w: Int, h: Int, source: Int) {
         this.target = target
+        this.source = source
         targetW = w
         targetH = h
         fresh = true

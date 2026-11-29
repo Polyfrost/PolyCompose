@@ -561,13 +561,13 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
 
     private fun ownSegments(): Segments = segmentScratch ?: Segments().also { segmentScratch = it }
 
-    internal fun draw(fbo: Int, w: Int, h: Int, topDown: Boolean, clear: Boolean, kept: Boolean, vbo: GlProgram.Vbo?) {
+    internal fun draw(fbo: Int, w: Int, h: Int, topDown: Boolean, clear: Boolean, kept: Boolean, vbo: GlProgram.Vbo?, behind: Int = fbo) {
         val profile = FrameProfiler.active
         val segs = ownSegments()
         if (profile == null) {
             try {
                 flush()
-                drawBatches(fbo, w, h, topDown, clear, batches, segments(lives, segs), kept, false, vbo)
+                drawBatches(fbo, w, h, topDown, clear, batches, segments(lives, segs), kept, false, vbo, behind)
             } finally {
                 segs.clear()
             }
@@ -577,7 +577,7 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
         val query = GlGpuTimer.begin(profile)
         try {
             flush()
-            drawBatches(fbo, w, h, topDown, clear, batches, segments(lives, segs), kept, false, vbo)
+            drawBatches(fbo, w, h, topDown, clear, batches, segments(lives, segs), kept, false, vbo, behind)
         } finally {
             segs.clear()
             GlGpuTimer.end(query)
@@ -879,11 +879,11 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
 
             fun samplesAtlas(first: Layer, second: Layer): Boolean = first.samplesAtlas() || second.samplesAtlas()
 
-            fun draw(fbo: Int, w: Int, h: Int, topDown: Boolean, clear: Boolean, first: Layer, second: Layer) {
+            fun draw(fbo: Int, w: Int, h: Int, topDown: Boolean, clear: Boolean, first: Layer, second: Layer, behind: Int = fbo) {
                 try {
                     first.appendTo(all)
                     second.appendTo(all)
-                    drawBatches(fbo, w, h, topDown, clear, all, liveSegments(first, second), false, true)
+                    drawBatches(fbo, w, h, topDown, clear, all, liveSegments(first, second), false, true, behind = behind)
                 } finally {
                     all.clear()
                     allSegments.clear()
@@ -1128,7 +1128,7 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
 
         fun drawBatches(
             fbo: Int, w: Int, h: Int, topDown: Boolean, clear: Boolean, batches: List<GlProgram.Batch>, segments: List<GlProgram.Segment>, kept: Boolean, arena: Boolean,
-            vbo: GlProgram.Vbo? = null,
+            vbo: GlProgram.Vbo? = null, behind: Int = fbo,
         ) {
             val transient = transientGroups
             transient.clear()
@@ -1142,7 +1142,7 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
                 GlFbo.clearTransparent()
             }
             if (batches.isNotEmpty() || segments.isNotEmpty()) {
-                if (arena) GlProgram.drawArena(batches, w, h, topDown, segments, glass = fbo) else GlProgram.draw(batches, w, h, topDown, segments, kept, glass = fbo, target = vbo)
+                if (arena) GlProgram.drawArena(batches, w, h, topDown, segments, glass = fbo, behind = behind) else GlProgram.draw(batches, w, h, topDown, segments, kept, glass = fbo, target = vbo, behind = behind)
             }
             for (i in transient.indices) transient[i].release()
             transient.clear()
@@ -1503,7 +1503,7 @@ internal object GlProgram {
 
     fun draw(
         batches: List<Batch>, w: Int, h: Int, topDown: Boolean, live: List<Segment> = emptyList(), kept: Boolean = false, ox: Float = 0f, oy: Float = 0f, glass: Int = -1,
-        target: Vbo? = null,
+        target: Vbo? = null, behind: Int = glass,
     ) {
         if (program == 0) init()
         val staticVerts = vertexCount(batches)
@@ -1541,7 +1541,7 @@ internal object GlProgram {
         attribPointers()
         ensureIndices(maxOf(staticVerts, liveVerts) / 4)
         setupState(w, h, topDown, ox, oy)
-        GlGlass.begin(glass, w, h)
+        GlGlass.begin(glass, w, h, behind)
 
         try {
             var at = 0
@@ -1606,7 +1606,7 @@ internal object GlProgram {
         }
     }
 
-    fun drawArena(batches: List<Batch>, w: Int, h: Int, topDown: Boolean, live: List<Segment>, glass: Int = -1) {
+    fun drawArena(batches: List<Batch>, w: Int, h: Int, topDown: Boolean, live: List<Segment>, glass: Int = -1, behind: Int = glass) {
         if (program == 0) init()
         val frame = arenaFrame
         val gen = arenaGen
@@ -1688,7 +1688,7 @@ internal object GlProgram {
 
         ensureIndices(maxOf(arenaVbo.size, scratchVbo.size) / 4)
         setupState(w, h, topDown)
-        GlGlass.begin(glass, w, h)
+        GlGlass.begin(glass, w, h, behind)
 
         try {
             boundVbo = -1
