@@ -19,6 +19,7 @@
 - In Controlify's mixed input mode, `Controllers.isActive` follows whichever device the player used last
 - Added `InputKind` and `ComposeOptions.onInputKind(owner, kind)`, which now reports controller navigation too, and `KeyEvent.isFromController`
 - `org.polyfrost.compose.minecraft.compat.controlify.ControllerActions`, `ControllerAction` and `ControllerButton` are deprecated in favour of the new classes in `org.polyfrost.compose.host.controller`
+- Fixed screens not redrawing when their content changed in the background, so they stayed blank or out of date until you moved the mouse
 - Fixed a frosted panel sometimes staying over the game after switching menus
 
 ## [3.0.10]
