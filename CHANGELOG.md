@@ -19,6 +19,7 @@
 - In Controlify's mixed input mode, `Controllers.isActive` follows whichever device the player used last
 - Added `InputKind` and `ComposeOptions.onInputKind(owner, kind)`, which now reports controller navigation too, and `KeyEvent.isFromController`
 - `org.polyfrost.compose.minecraft.compat.controlify.ControllerActions`, `ControllerAction` and `ControllerButton` are deprecated in favour of the new classes in `org.polyfrost.compose.host.controller`
+- Added `PolyModifier.widthIn` and `PolyModifier.heightIn` for minimum and maximum sizes, and `PolyModifier.fitContent`, which shrinks a node's content to fit when it overflows
 
 ## [3.0.10]
 
