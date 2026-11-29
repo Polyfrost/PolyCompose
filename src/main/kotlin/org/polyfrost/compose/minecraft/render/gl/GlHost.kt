@@ -102,6 +102,7 @@ import org.polyfrost.compose.minecraft.mixin.render.GuiRendererAccessor
 //? if = 1.8.9 {
 /*import net.minecraft.client.render.Window
 import net.minecraft.client.render.platform.GLX
+import org.polyfrost.compose.minecraft.compat.ArgentumFramebuffer
 *///?}
 
 //? if > 1.8.9 {
@@ -489,7 +490,7 @@ object GlHost {
     }
 
     //? if = 1.8.9 {
-    /*fun mainDrawFbo(): Int = if (GLX.useFbo()) client.mainRenderTarget.frameBufferId else 0
+    /*fun mainDrawFbo(): Int = if (GLX.useFbo() && !ArgentumFramebuffer.isRenderingDirect) client.mainRenderTarget.frameBufferId else 0
 
     fun flushLegacyBatches() {
         GlStateManager.pushMatrix()
