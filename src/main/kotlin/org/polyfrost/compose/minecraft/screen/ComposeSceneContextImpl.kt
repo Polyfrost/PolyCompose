@@ -67,7 +67,7 @@ internal fun heldKeysNow(): List<Int> {
     val state = SDL_GetKeyboardState() ?: return emptyList()
     return (0 until state.limit()).filter { state.get(it) != 0.toByte() }
     //?} else
-    //return (GLFW_KEY_SPACE..GLFW_KEY_LAST).filter(::isKeyDown)
+    //return (GLFW_KEY_SPACE..GLFW_KEY_LAST).filter { try { isKeyDown(it) } catch (e: IndexOutOfBoundsException) { false } }
 }
 
 internal fun mouseButtonsDownNow(): Int {
