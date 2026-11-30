@@ -87,6 +87,13 @@ class PolyPathOpsTest {
     }
 
     @Test
+    fun intersectKeepsTinyBoxFarFromOrigin() {
+        val box = rect(1299.995f, 305.995f, 1300.005f, 306.005f)
+        assertFalse(op(rect(1100f, 286f, 1500f, 326f), box, PathOperation.Intersect).isEmpty)
+        assertTrue(op(rect(1100f, 286f, 1290f, 326f), box, PathOperation.Intersect).isEmpty)
+    }
+
+    @Test
     fun nonUniformRoundedBorderRenders() {
         val rec = FrameRecomposer(Dispatchers.Unconfined) {}
         val scene = CanvasLayersComposeScene(frameRecomposer = rec, density = Density(1f), size = IntSize(40, 40))
