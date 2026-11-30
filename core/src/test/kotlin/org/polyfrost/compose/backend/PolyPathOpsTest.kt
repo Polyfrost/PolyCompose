@@ -94,6 +94,12 @@ class PolyPathOpsTest {
     }
 
     @Test
+    fun intersectKeepsStretchedTriangle() {
+        val triangle = Path().apply { moveTo(-1e8f, -1e8f); lineTo(0f, 0f); lineTo(0f, 1f); close() }
+        assertFalse(op(triangle, triangle, PathOperation.Intersect).isEmpty)
+    }
+
+    @Test
     fun nonUniformRoundedBorderRenders() {
         val rec = FrameRecomposer(Dispatchers.Unconfined) {}
         val scene = CanvasLayersComposeScene(frameRecomposer = rec, density = Density(1f), size = IntSize(40, 40))

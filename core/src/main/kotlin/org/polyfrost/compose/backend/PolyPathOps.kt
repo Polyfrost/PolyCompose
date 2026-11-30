@@ -36,12 +36,10 @@ private fun oriented(contours: List<FloatArray>, sign: Float): List<FloatArray> 
 
 // Twice the signed area
 private fun area(c: FloatArray): Float {
-    if (c.size < 6) return 0f
-    val x0 = c[0]
-    val y0 = c[1]
     var sum = 0.0
-    for (k in 2 until c.size - 2 step 2) {
-        sum += (c[k] - x0).toDouble() * (c[k + 3] - y0) - (c[k + 2] - x0).toDouble() * (c[k + 1] - y0)
+    for (k in c.indices step 2) {
+        val j = (k + 2) % c.size
+        sum += c[k].toDouble() * c[j + 1] - c[j].toDouble() * c[k + 1]
     }
     return sum.toFloat()
 }
