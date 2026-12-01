@@ -11,5 +11,9 @@ object GuiItemTint {
 
 interface GuiItemTintState {
     fun `polycompose$tint`(): Int
+
+    fun `polycompose$size`(): GuiItemSlotSizes.Size<*>?
+
+    fun `polycompose$setSize`(size: GuiItemSlotSizes.Size<*>)
 }
 //?}

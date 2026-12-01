@@ -121,6 +121,12 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayBindings");
         //? if > 1.8.9
         if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayKeys");
+        //? if >= 26.1 {
+        mixins.add("render.Mixin_GuiItemAtlasSizes");
+        //?} elif >= 1.21.8 {
+        /*mixins.add("render.Mixin_GuiItemAtlasPasses");
+        mixins.add("render.Mixin_GuiItemAtlasPassIdentities");
+        *///?}
         //? if >= 1.21.8 {
         mixins.add("render.Mixin_GuiItemRenderStateTint");
         mixins.add("render.Mixin_GuiItemBlitTint");
