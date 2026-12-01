@@ -30,14 +30,10 @@ import org.polyfrost.compose.minecraft.preview.McFrameHooks
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect
 import org.polyfrost.compose.minecraft.render.OffscreenTarget
 import org.polyfrost.compose.minecraft.render.TextureRenderer
-import org.polyfrost.compose.minecraft.render.gl.GlGlint
-import org.polyfrost.compose.minecraft.render.gl.GlHost
-import org.polyfrost.compose.minecraft.render.gl.GlRenderer
 *///?}
 
 //? if > 1.8.9 && < 1.21.8 {
 /*import com.mojang.blaze3d.systems.RenderSystem
-import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.item.ItemDisplayContext
 *///?}
@@ -329,7 +325,6 @@ internal object McItemAtlas {
         val atlasSource = FloatArray(4)
         var atlas: AtlasState? = null
         var animated = false
-        var foil = false
         var special = false
         var specialRefreshAtNs = 0L
         var failed = false
@@ -355,7 +350,6 @@ internal object McItemAtlas {
         *///?} elif > 1.8.9 {
         /*var resolvedGuiModel: BakedModel? = null
         var resolvedUsesBlockLight = true
-        var bakeStack: ItemStack? = null
         *///?}
         //? if < 1.21.8 && > 1.8.9
         //val resolutionRandom = RandomSource.create(42L)
@@ -443,7 +437,6 @@ internal object McItemAtlas {
             val v1 = 1f - src[3] / size
             val a = alpha.coerceIn(0f, 1f)
             textures.texture(target, x, y, w, h, u0, v0, u1, v1, a)
-            if (foil) drawGlint(ctx.renderer, target, layout.iconsPerSide, x, y, w, h, u0, v0, u1, v1, a)
             return true
         }
 
@@ -539,26 +532,6 @@ internal object McItemAtlas {
     }
 
     private fun renderPx(ctx: RenderContext, size: Float): Int = renderPx(size * ctx.deviceScale())
-
-    private fun drawGlint(
-        renderer: Any, target: RenderTarget, cells: Int, x: Float, y: Float, w: Float, h: Float, u0: Float, v0: Float, u1: Float, v1: Float, alpha: Float,
-    ) {
-        if (renderer is GlRenderer) renderer.itemGlint(target, cells, x, y, w, h, u0, v0, u1, v1, alpha)
-    }
-
-    //? if = 1.8.9
-    //private var glintHookMissing = false
-
-    private fun glintOverlay(): Boolean {
-        //? if > 1.8.9 {
-        return !GlHost.vanillaPipeline && GlGlint.usable
-        //?} else
-        //return !glintHookMissing && GlGlint.usable
-    }
-
-    //? if > 1.8.9 {
-    private fun withoutFoil(stack: ItemStack): ItemStack = stack.copy().also { it.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false) }
-    //?}
 
     private fun renderPx(devicePx: Float): Int = ceil(devicePx - 0.01f).toInt().coerceAtLeast(1)
 
@@ -828,16 +801,11 @@ internal object McItemAtlas {
         val client = Minecraft.getInstance()
         val scratch = entry.scratchIdentity
         scratch.clear()
-        val overlay = glintOverlay()
-        //? if > 1.8.9 {
-        val foil = overlay && stack.hasFoil()
-        val baked = if (foil) withoutFoil(stack) else stack
-        //?}
         //? if >= 1.21.4 {
         /*val state = entry.resolutionState
         client.itemModelResolver.updateForTopItem(
             state,
-            baked,
+            stack,
             ItemDisplayContext.GUI,
             //? if = 1.21.4
             //false,
@@ -849,8 +817,7 @@ internal object McItemAtlas {
         val special = false
         *///?} elif > 1.8.9 {
         /*val renderer = client.itemRenderer
-        entry.bakeStack = baked
-        val resolvedModel = renderer.getModel(baked, client.level, client.player, 0)
+        val resolvedModel = renderer.getModel(stack, client.level, client.player, 0)
         val guiModel = when {
             stack.`is`(Items.TRIDENT) -> renderer.itemModelShaper.modelManager.getModel(
                 ModelResourceLocation.inventory(Identifier.withDefaultNamespace("trident")),
@@ -862,7 +829,7 @@ internal object McItemAtlas {
         }
         entry.resolvedGuiModel = guiModel
         entry.resolvedUsesBlockLight = resolvedModel.usesBlockLight()
-        var animated = baked.hasFoil()
+        var animated = stack.hasFoil()
         var tinted = false
         val special = guiModel.isCustomRenderer
         if (special) scratch.int(stack.components.hashCode())
@@ -904,8 +871,7 @@ internal object McItemAtlas {
         /*val guiModel = client.itemRenderer.modelShaper.getModel(stack)
         val special = guiModel.isCustomRenderer
         val glint = !special && stack.hasEnchantmentGlint()
-        val foil = overlay && glint
-        val animated = (glint && !foil) || guiModel.particleIcon?.isAnimated == true
+        val animated = glint || guiModel.particleIcon?.isAnimated == true
         scratch.ref(guiModel)
         scratch.ref(stack.item)
         scratch.int(stack.metadata)
@@ -919,12 +885,9 @@ internal object McItemAtlas {
         }
         entry.identityInitialized = true
         val animationChanged = entry.animated != animated
-        val foilChanged = entry.foil != foil
         entry.animated = animated
-        entry.foil = foil
         entry.special = special
-        if (foilChanged) pendingInvalidations.add(entry)
-        return changed || animationChanged || foilChanged
+        return changed || animationChanged
     }
 
     //? if = 1.21.5 {
@@ -1056,7 +1019,7 @@ internal object McItemAtlas {
                             val flat = !entry.resolvedUsesBlockLight
                             if (flat) Lighting.setupForFlatItems()
                             mc.itemRenderer.render(
-                                entry.bakeStack ?: entry.stack, ItemDisplayContext.GUI, false, pose, bufferSource,
+                                entry.stack, ItemDisplayContext.GUI, false, pose, bufferSource,
                                 15728880, OverlayTexture.NO_OVERLAY, model,
                             )
                             *///?}
@@ -1105,13 +1068,9 @@ internal object McItemAtlas {
                     val top = entry.y / CELL_SIZE * renderSizePx
                     GL11.glScissor(left, target.height - top - renderSizePx, renderSizePx, renderSizePx)
                     GlStateManager.pushMatrix()
-                    GuiTargetRedirect.suppressItemGlint = entry.foil
-                    GuiTargetRedirect.itemGlintSuppressed = false
                     try {
                         mc.itemRenderer.renderGuiItem(entry.stack, entry.x, entry.y)
-                        if (entry.foil && !GuiTargetRedirect.itemGlintSuppressed) glintHookMissing = true
                     } finally {
-                        GuiTargetRedirect.suppressItemGlint = false
                         GlStateManager.popMatrix()
                     }
                 }

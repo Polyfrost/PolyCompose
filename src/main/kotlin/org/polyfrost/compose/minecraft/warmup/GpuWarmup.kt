@@ -7,7 +7,6 @@ import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.render.gl.GlBlur
 import org.polyfrost.compose.minecraft.render.gl.GlEffects
 import org.polyfrost.compose.minecraft.render.gl.GlGlass
-import org.polyfrost.compose.minecraft.render.gl.GlGlint
 import org.polyfrost.compose.minecraft.render.gl.GlHost
 import org.polyfrost.compose.minecraft.render.gl.GlProgram
 import org.slf4j.LoggerFactory
@@ -95,7 +94,6 @@ internal object GpuWarmup {
             steps += Step { GlBlur.warm() }
             steps += Step { GlGlass.warm() }
             steps += Step { keepingProgram { GlEffects.warmPasses() } }
-            steps += Step { GlGlint.warm() }
         }
         //? if >= 1.21.8 {
         steps += compile(KeptMeshes.pipelines)

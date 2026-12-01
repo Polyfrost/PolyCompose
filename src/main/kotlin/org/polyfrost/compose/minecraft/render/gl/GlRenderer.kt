@@ -115,11 +115,6 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
             val out = memo.out
             return out != null && GlTextures.itemAtlas(out)
         }
-
-        fun animated(): Boolean {
-            val out = memo.out
-            return out != null && GlGlint.any(out)
-        }
     }
     private val lives = ArrayList<Live>()
 
@@ -486,19 +481,6 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
         quadPx(x0, y0, x0 + w * state.sx, y0 + h * state.sy, u0, v0, u1, v1, (a shl 24) or (a shl 16) or (a shl 8) or a)
     }
 
-    internal fun itemGlint(target: RenderTarget, cells: Int, x: Float, y: Float, w: Float, h: Float, u0: Float, v0: Float, u1: Float, v1: Float, alpha: Float) {
-        if (GlHost.vanillaPipeline) return
-        beginDraw()
-        val a = ColorMath.alphaByte(alpha * state.alpha)
-        if (a == 0) return
-        val tex = RenderTargetFbo.getColorTexId(target)
-        if (tex <= 0) return
-        begin(GlGlint.key(tex, cells), true)
-        val x0 = x * state.sx + state.tx
-        val y0 = y * state.sy + state.ty
-        quadPx(x0, y0, x0 + w * state.sx, y0 + h * state.sy, u0, v0, u1, v1, (a shl 24) or (a shl 16) or (a shl 8) or a)
-    }
-
     override fun backdropGlass(x: Float, y: Float, w: Float, h: Float, radius: Float, band: Float, refraction: Float, alpha: Float) {
         beginDraw()
         if (GlHost.vanillaPipeline) return
@@ -671,7 +653,6 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
         private var rawLives: List<Live> = emptyList()
         private var stable = 0
         private var plain = true
-        private var glint = false
         private val ownBatches = ArrayList<GlProgram.Batch>()
         private val ownLives = ArrayList<Live>()
 
@@ -689,14 +670,12 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
             lives = rawLives
             stable = 0
             plain = plainBatches(raw)
-            glint = GlGlint.any(raw)
         }
 
         val isEmpty: Boolean get() = batches.isEmpty() && lives.isEmpty()
 
         private fun changed(): Boolean {
-            if (glint) return true
-            for (i in lives.indices) if (lives[i].dirty() || lives[i].animated()) return true
+            for (i in lives.indices) if (lives[i].dirty()) return true
             for (i in batches.indices) if ((batches[i].texture as? Group)?.dirty() == true) return true
             return false
         }
@@ -911,7 +890,6 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
 
         var samplesAtlas = false
             private set
-        private var animated = false
 
         val tex: Int get() = output?.tex ?: target?.get(1) ?: 0
 
@@ -928,7 +906,7 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
         }
 
         private fun stale(): Boolean {
-            if (animated || (live != null && changed()) || effect?.pending == true) return true
+            if ((live != null && changed()) || effect?.pending == true) return true
             if (samplesAtlas && atlasGeneration != McItemAtlas.contentGeneration) return true
             for (i in batches.indices) if ((batches[i].texture as? Group)?.stale() == true) return true
             return false
@@ -947,7 +925,6 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
             var atlas = GlTextures.itemAtlas(batches)
             for (i in segs.indices) if (!atlas && GlTextures.itemAtlas(segs[i].batches)) atlas = true
             samplesAtlas = atlas
-            animated = GlGlint.any(batches) || GlGlint.anySegment(segs)
             val moved = fit && refit(segs, composite.verts)
             val t = target?.takeIf { it[2] >= w && it[3] >= h } ?: acquire(w, h).also { next ->
                 target?.let(::recycle) ?: active.add(this)
@@ -1798,16 +1775,6 @@ internal object GlProgram {
     private fun drawBatch(b: Batch, first: Int) {
         RenderCounters.batch(b.colors.size)
         val key = b.texture
-        if (key is GlGlint.Key) {
-            boundTex = -1
-            if (GlGlint.prepare(key)) {
-                GL11.glDrawElements(GL11.GL_TRIANGLES, b.colors.size / 4 * 6, GL11.GL_UNSIGNED_INT, first * 6L * 4L)
-                GlGlint.finish()
-            }
-            GL20.glUseProgram(program)
-            boundBlend = -1
-            return
-        }
         if (key is GlGlass.Key) {
             boundTex = -1
             if (GlEffects.prepare(key.spec)) {
