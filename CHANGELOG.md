@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.1.1]
+
+- Fixed the first and last rows of grouped sections, and other shapes with only some corners rounded, not taking clicks
+- The glass theme's hover glow and rim follow each corner's own radius, so rows rounded only on top or bottom no longer get an outline with all four corners rounded
+- Focusing an element no longer brings the game window to the front
+
 ## [3.1.0]
 
 - Fixed Compose HUDs on 1.8.9 not showing up in-game when Argentum's Direct Rendering is on. This needs Argentum 1.1.0 or newer
