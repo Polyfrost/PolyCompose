@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.mixin.render;
 
-//? if >= 1.21.11 {
+//? if >= 1.21.8 {
 import com.mojang.blaze3d.pipeline.RenderTarget;
 //? if < 26.2 {
 /*import com.mojang.blaze3d.vertex.VertexFormat;
@@ -63,6 +63,7 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
     /*@Shadow @Final private List<?> meshesToDraw;
 
     @Inject(method = "addElementToMesh", at = @At("TAIL"))
+    //~ if < 1.21.10 'element,' -> 'element, int layer,'
     private void polycompose$noteKept(GuiElementRenderState element, CallbackInfo ci) {
         if (!KeptMeshes.submitted) return;
         KeptMeshes.added(meshesToDraw.size(), element);

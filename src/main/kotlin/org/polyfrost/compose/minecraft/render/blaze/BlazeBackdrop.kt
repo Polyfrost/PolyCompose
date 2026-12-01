@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.render.blaze
 
-//? if >= 1.21.11 {
+//? if >= 1.21.8 {
 import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.systems.RenderSystem
 //? if >= 26.3 {
@@ -485,15 +485,23 @@ internal object BlazeBackdrop {
     }
 
     private fun bindSource(rp: RenderPass, view: GpuTextureView, linear: Boolean) {
+        //? if >= 1.21.11
         val sampler = RenderSystem.getSamplerCache().getClampToEdge(if (linear) FilterMode.LINEAR else FilterMode.NEAREST)
         //? if >= 26.3 {
         rp.setUniform("Source", view, sampler)
-        //?} else
-        //rp.bindTexture("Source", view, sampler)
+        //?} elif >= 1.21.11 {
+        /*rp.bindTexture("Source", view, sampler)
+        *///?} else {
+        /*legacyFilter(view, if (linear) FilterMode.LINEAR else FilterMode.NEAREST)
+        rp.bindSampler("Source", view)
+        *///?}
     }
 
     private fun drawTriangle(rp: RenderPass) {
         RenderCounters.batch(3)
+        // 1.21.8 needs a vertex buffer bound even though screenquad reads none
+        //? if = 1.21.8
+        //rp.setVertexBuffer(0, RenderSystem.getQuadVertexBuffer())
         //? if >= 26.2 {
         rp.draw(3, 1, 0, 0)
         //?} else
@@ -579,7 +587,10 @@ internal object BlazeBackdrop {
                 ?: device.createBuffer({ "PolyCompose backdrop sample" }, GpuBuffer.USAGE_COPY_DST or GpuBuffer.USAGE_MAP_READ, SAMPLE_BYTES)
             buffer = b
             val read = PendingRead(b, key, frame)
+            //? if >= 1.21.11 {
             device.createCommandEncoder().copyTextureToBuffer(target.texture, b, 0L, { read.done = true }, 0, 0, 0, SAMPLE_GRID, SAMPLE_GRID)
+            //?} else
+            //device.createCommandEncoder().copyTextureToBuffer(target.texture, b, 0, { read.done = true }, 0, 0, 0, SAMPLE_GRID, SAMPLE_GRID)
             pendingReads += read
         } catch (e: Exception) {
             warnSample(e)
@@ -660,7 +671,10 @@ internal object BlazeBackdrop {
     private const val POOL_STEP = 64
     private const val MAX_PENDING_READS = 8
     private const val MAX_SAMPLE_BUFFERS = 4
+    //? if >= 1.21.11 {
     private const val SAMPLE_BYTES = SAMPLE_GRID * SAMPLE_GRID * 4L
+    //?} else
+    //private const val SAMPLE_BYTES = SAMPLE_GRID * SAMPLE_GRID * 4
     private const val GAME_FRAME_SCALE = 4f
 }
 //?}

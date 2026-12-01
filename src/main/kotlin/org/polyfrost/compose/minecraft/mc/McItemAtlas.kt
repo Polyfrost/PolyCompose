@@ -4,9 +4,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import com.mojang.blaze3d.pipeline.RenderTarget
-import java.util.ArrayDeque
-import kotlin.math.ceil
-import kotlin.math.sqrt
 import net.minecraft.client.Minecraft
 //? if > 1.8.9 {
 import net.minecraft.world.item.ItemStack
@@ -14,61 +11,35 @@ import net.minecraft.world.item.ItemStack
 /*import net.minecraft.item.ItemStack
 *///?}
 import org.polyfrost.compose.minecraft.platform.HostEvents
+import org.polyfrost.compose.render.RenderContext
+import org.slf4j.LoggerFactory
+
+//? if >= 26.1 {
+import java.util.concurrent.CompletableFuture
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.data.registries.VanillaRegistries
+import net.minecraft.util.Util
+//?}
+
+//? if < 1.21.8 {
+/*import java.util.ArrayDeque
+import kotlin.math.ceil
+import kotlin.math.sqrt
 import org.polyfrost.compose.minecraft.platform.McWindow
 import org.polyfrost.compose.minecraft.preview.McFrameHooks
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect
 import org.polyfrost.compose.minecraft.render.OffscreenTarget
 import org.polyfrost.compose.minecraft.render.TextureRenderer
-import org.polyfrost.compose.minecraft.render.gl.GlRenderer
-import org.polyfrost.compose.render.RenderContext
-import org.slf4j.LoggerFactory
-
-//? if >= 26.2 {
-import com.mojang.renderpearl.api.GpuFormat
-import org.joml.Vector4f
-//?}
-
-//? if >= 26.1 {
-import java.util.concurrent.CompletableFuture
-import net.minecraft.client.renderer.state.gui.GuiItemRenderState
-import net.minecraft.client.renderer.state.gui.GuiRenderState
-import net.minecraft.data.registries.VanillaRegistries
-import net.minecraft.util.Util
-//?}
-
-//? if >= 1.21.11 {
-import org.polyfrost.compose.minecraft.compat.GnetumCompat
-import org.polyfrost.compose.minecraft.compat.GnetumOffscreenState
-import org.polyfrost.compose.minecraft.render.blaze.BlazeRenderer
-import org.polyfrost.compose.minecraft.render.blaze.ItemGlint
-//?} else {
-/*import org.polyfrost.compose.minecraft.render.gl.GlGlint
+import org.polyfrost.compose.minecraft.render.gl.GlGlint
 import org.polyfrost.compose.minecraft.render.gl.GlHost
+import org.polyfrost.compose.minecraft.render.gl.GlRenderer
 *///?}
 
-//? if >= 1.21.8 {
-import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.navigation.ScreenRectangle
-import net.minecraft.client.gui.render.GuiRenderer
-import net.minecraft.client.renderer.item.TrackingItemStackRenderState
-import org.joml.Matrix3x2f
-//?}
-
-//? if > 1.8.9 {
-import com.mojang.blaze3d.systems.RenderSystem
+//? if > 1.8.9 && < 1.21.8 {
+/*import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.item.ItemDisplayContext
-//?}
-
-//? if >= 1.21.8 && < 26.2 {
-/*import net.minecraft.client.renderer.fog.FogRenderer
-import org.polyfrost.compose.minecraft.mixin.render.GameRendererAccessor
-*///?}
-
-//? if >= 1.21.8 && < 26.1 {
-/*import net.minecraft.client.gui.render.state.GuiItemRenderState
-import net.minecraft.client.gui.render.state.GuiRenderState
 *///?}
 
 //? if = 1.21.5 {
@@ -118,7 +89,7 @@ import net.minecraft.world.item.Items
 *///?}
 
 interface GuiItemRenderer {
-    fun guiItem(stack: ItemStack, x: Float, y: Float, w: Float, h: Float): Boolean
+    fun guiItem(stack: ItemStack, x: Float, y: Float, w: Float, h: Float, alpha: Float): Boolean
 }
 
 interface McItemIconHandle : AutoCloseable {
@@ -143,16 +114,155 @@ interface McItemIconHandle : AutoCloseable {
 
 internal object McItemAtlas {
     private val LOG = LoggerFactory.getLogger("PolyCompose/ItemIcons")
-    private const val CELL_SIZE = 16
+    private val lock = Any()
+    private val active = LinkedHashSet<IconEntry>()
+
+    val available = mutableStateOf(false)
+
+    @Volatile
+    var unavailableReason: String? = "Item icons start when the first icon is shown"
+        private set
+
+    private fun markAvailable() {
+        unavailableReason = null
+        Snapshot.withMutableSnapshot { available.value = true }
+    }
+
+    //? if >= 1.21.8 {
+    private class IconEntry(@Volatile override var stack: ItemStack) : McItemIconHandle {
+        val revisionState = mutableIntStateOf(0)
+        var decorationKey = Long.MIN_VALUE
+        @Volatile
+        var closedFlag = false
+        override var decorations: Boolean = true
+
+        override val isClosed: Boolean
+            get() = closedFlag
+
+        override val revision: Int
+            get() = revisionState.intValue
+
+        override fun update(stack: ItemStack) {
+            synchronized(lock) {
+                if (closedFlag || this.stack === stack) return
+                this.stack = stack
+                decorationKey = Long.MIN_VALUE
+            }
+            Snapshot.withMutableSnapshot { revisionState.intValue++ }
+        }
+
+        override fun draw(ctx: RenderContext, x: Float, y: Float, w: Float, h: Float, alpha: Float): Boolean {
+            if (closedFlag || w <= 0f || h <= 0f) return false
+            revisionState.intValue
+            if (!available.value) return false
+            val renderer = ctx.renderer as? GuiItemRenderer ?: return false
+            return renderer.guiItem(stack, x, y, w, h, alpha.coerceIn(0f, 1f))
+        }
+
+        override fun drawDecorations(ctx: RenderContext, x: Float, y: Float, size: Float, countOverride: String?) {
+            if (closedFlag) return
+            revisionState.intValue
+            McItemDecorations.draw(ctx, stack, x, y, size, countOverride)
+        }
+
+        override fun setBaseSize(devicePx: Float, maxScale: Float) = Unit
+
+        override fun close() {
+            synchronized(lock) {
+                if (closedFlag) return
+                closedFlag = true
+                active.remove(this)
+            }
+        }
+    }
+
+    private val changed = ArrayList<IconEntry>()
+    private var tickHook: AutoCloseable? = null
+    private var initializationStarted = false
+
+    const val contentGeneration: Int = 0
+
+    fun isAtlas(@Suppress("UNUSED_PARAMETER") target: RenderTarget): Boolean = false
+
+    fun open(stack: ItemStack): McItemIconHandle {
+        val entry = IconEntry(stack)
+        synchronized(lock) { active.add(entry) }
+        ensureTickHook()
+        requestAvailability()
+        return entry
+    }
+
+    fun renderAll() = Unit
+
+    fun requestAvailability() {
+        if (initializationStarted) return
+        initializationStarted = true
+        //? if >= 26.1 {
+        val componentsBound = { BuiltInRegistries.ITEM.all { BuiltInRegistries.ITEM.wrapAsHolder(it).areComponentsBound() } }
+        CompletableFuture.supplyAsync(
+            {
+                if (componentsBound()) null else {
+                    //~ if < 26.3 'createWorldLookup' -> 'createLookup'
+                    val lookup = VanillaRegistries.createWorldLookup()
+                    BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(lookup)
+                }
+            },
+            Util.backgroundExecutor(),
+        ).whenComplete { pending, failure ->
+            Minecraft.getInstance().schedule {
+                try {
+                    if (failure != null) throw failure
+                    if (!componentsBound()) pending?.forEach { it.apply() }
+                    markAvailable()
+                } catch (throwable: Throwable) {
+                    unavailableReason = "Item components could not be bound before joining a world: $throwable"
+                    LOG.warn("Could not enable item icons before joining a world", throwable)
+                    ensureHooks()
+                }
+            }
+        }
+        //?} else
+        //markAvailable()
+    }
+
+    private fun ensureHooks() = ensureTickHook()
+
+    private fun ensureTickHook() {
+        if (tickHook == null) tickHook = HostEvents.onClientTick(::onTick)
+    }
+
+    // vanilla draws the icon itself every frame, so only count or durability changes need a repaint
+    private fun onTick() {
+        if (Minecraft.getInstance().level != null && !available.value) markAvailable()
+        val bumped = changed
+        synchronized(lock) {
+            if (active.isEmpty()) {
+                tickHook?.close()
+                tickHook = null
+                return
+            }
+            for (entry in active) {
+                if (!entry.decorations) continue
+                val key = McItemDecorations.key(entry.stack)
+                if (key == entry.decorationKey) continue
+                val first = entry.decorationKey == Long.MIN_VALUE
+                entry.decorationKey = key
+                if (!first) bumped.add(entry)
+            }
+        }
+        if (bumped.isEmpty()) return
+        try {
+            Snapshot.withMutableSnapshot { for (index in bumped.indices) bumped[index].revisionState.intValue++ }
+        } finally {
+            bumped.clear()
+        }
+    }
+    //?} else {
+    /*private const val CELL_SIZE = 16
     private const val SPECIAL_REFRESH_NS = 1_000_000_000L
 
     private class IdentityBuffer {
-        //? if >= 1.21.8 {
-        val values = ArrayList<Any?>()
-        fun clear() = values.clear()
-        fun sameAs(other: IdentityBuffer): Boolean = values == other.values
-        //?} else {
-        /*private var kinds = ByteArray(16)
+        private var kinds = ByteArray(16)
         private var refs = arrayOfNulls<Any>(16)
         private var ints = IntArray(16)
         private var size = 0
@@ -203,35 +313,7 @@ internal object McItemAtlas {
             refs = refs.copyOf(capacity)
             ints = ints.copyOf(capacity)
         }
-        *///?}
     }
-
-    //? if >= 1.21.8 {
-    private class ReusableTrackingState : TrackingItemStackRenderState() {
-        private var identity: Any = emptyList<Any?>()
-        private var collector = ArrayList<Any?>()
-
-        fun useIdentity(buffer: ArrayList<Any?>) {
-            collector = buffer
-            identity = buffer
-        }
-
-        fun freezeIdentity(identity: List<Any?>) {
-            this.identity = identity
-        }
-
-        override fun clear() {
-            super.clear()
-            collector.clear()
-        }
-
-        override fun appendModelIdentityElement(element: Any) {
-            collector.add(element)
-        }
-
-        override fun getModelIdentity(): Any = identity
-    }
-    //?}
 
     private class IconEntry(override var stack: ItemStack) : McItemIconHandle {
         val revisionState = mutableIntStateOf(0)
@@ -247,7 +329,6 @@ internal object McItemAtlas {
         val atlasSource = FloatArray(4)
         var atlas: AtlasState? = null
         var animated = false
-        var drawnLive = false
         var foil = false
         var special = false
         var specialRefreshAtNs = 0L
@@ -269,10 +350,7 @@ internal object McItemAtlas {
         var scratchIdentity = IdentityBuffer()
         var decorationKey = Long.MIN_VALUE
         override var decorations: Boolean = true
-        //? if >= 1.21.8 {
-        var stableIdentity: List<Any?> = emptyList()
-        val resolutionState = ReusableTrackingState()
-        //?} elif >= 1.21.4 {
+        //? if >= 1.21.4 {
         /*val resolutionState = ItemStackRenderState()
         *///?} elif > 1.8.9 {
         /*var resolvedGuiModel: BakedModel? = null
@@ -350,11 +428,6 @@ internal object McItemAtlas {
         override fun draw(ctx: RenderContext, x: Float, y: Float, w: Float, h: Float, alpha: Float): Boolean {
             if (closedFlag || w <= 0f || h <= 0f) return false
             revisionState.intValue
-            if (animated && alpha >= 1f && (ctx.renderer as? GuiItemRenderer)?.guiItem(stack, x, y, w, h) == true) {
-                drawnLive = true
-                return true
-            }
-            drawnLive = false
             drawnAt(renderPx(ctx, maxOf(w, h)))
             if (!available.value) return false
             val state = readyAtlas(this) ?: return false
@@ -407,12 +480,7 @@ internal object McItemAtlas {
         var cleanTick = -1
         val freeSlots = ArrayDeque<Int>()
         var nextUnusedSlot = 0
-        //? if >= 1.21.8
-        var itemGuiResources: ItemGuiResources? = null
     }
-
-    //? if >= 1.21.8
-    private class ItemGuiResources(val state: GuiRenderState, val renderer: GuiRenderer)
 
     private const val MAX_CELL_PX = 512
     private const val MAX_FAILED_VARIANTS = 256
@@ -421,9 +489,7 @@ internal object McItemAtlas {
 
     private fun pageSizeFor(size: Int) = ((size + PAGE_STEP_PX - 1) / PAGE_STEP_PX * PAGE_STEP_PX).coerceAtMost(MAX_CELL_PX)
 
-    private val lock = Any()
     private val atlases = HashMap<Int, AtlasState>()
-    private val active = LinkedHashSet<IconEntry>()
     //? if = 1.21.5
     //private val clearTiles = HashMap<Int, GpuTexture>()
     @Volatile
@@ -438,7 +504,6 @@ internal object McItemAtlas {
     private var lastViewportW = 0
     private var lastViewportH = 0
     private var frameHook: AutoCloseable? = null
-    private var extractHook: AutoCloseable? = null
     private var tickHook: AutoCloseable? = null
     private var reloadHook: AutoCloseable? = null
     private var initializationStarted = false
@@ -447,8 +512,6 @@ internal object McItemAtlas {
         private set
     private val pageTargets = ArrayList<RenderTarget>()
     private var pageTargetsGeneration = -1
-
-    val available = mutableStateOf(false)
 
     fun atlasTargets(): List<RenderTarget> {
         if (pageTargetsGeneration != contentGeneration) {
@@ -465,10 +528,6 @@ internal object McItemAtlas {
         return false
     }
 
-    @Volatile
-    var unavailableReason: String? = "Item icons start when the first icon is shown"
-        private set
-
     fun open(stack: ItemStack): McItemIconHandle {
         val entry = IconEntry(stack)
         synchronized(lock) {
@@ -484,22 +543,16 @@ internal object McItemAtlas {
     private fun drawGlint(
         renderer: Any, target: RenderTarget, cells: Int, x: Float, y: Float, w: Float, h: Float, u0: Float, v0: Float, u1: Float, v1: Float, alpha: Float,
     ) {
-        when (renderer) {
-            is GlRenderer -> renderer.itemGlint(target, cells, x, y, w, h, u0, v0, u1, v1, alpha)
-            //? if >= 1.21.11
-            is BlazeRenderer -> renderer.itemGlint(target, cells, x, y, w, h, u0, v0, u1, v1, alpha)
-        }
+        if (renderer is GlRenderer) renderer.itemGlint(target, cells, x, y, w, h, u0, v0, u1, v1, alpha)
     }
 
     //? if = 1.8.9
     //private var glintHookMissing = false
 
     private fun glintOverlay(): Boolean {
-        //? if >= 1.21.11 {
-        return ItemGlint.usable
-        //?} elif > 1.8.9 {
-        /*return !GlHost.vanillaPipeline && GlGlint.usable
-        *///?} else
+        //? if > 1.8.9 {
+        return !GlHost.vanillaPipeline && GlGlint.usable
+        //?} else
         //return !glintHookMissing && GlGlint.usable
     }
 
@@ -511,8 +564,6 @@ internal object McItemAtlas {
 
     private fun ensureHooks() {
         if (frameHook == null) frameHook = McFrameHooks.beforeUi(::renderAll)
-        // on 26.1+ HUDs are drawn before beforeUi, so the atlas also has to be ready here
-        if (extractHook == null) extractHook = McFrameHooks.beforeExtract(::renderAll)
         if (tickHook == null) {
             // remember the current world so the first tick only clears the atlas if the world changed
             lastLevel = Minecraft.getInstance().level
@@ -524,8 +575,6 @@ internal object McItemAtlas {
     private fun releaseHooks() {
         frameHook?.close()
         frameHook = null
-        extractHook?.close()
-        extractHook = null
         tickHook?.close()
         tickHook = null
         reloadHook?.close()
@@ -536,37 +585,7 @@ internal object McItemAtlas {
     fun requestAvailability() {
         if (initializationStarted) return
         initializationStarted = true
-        //? if >= 26.1 {
-        val componentsBound = { BuiltInRegistries.ITEM.all { BuiltInRegistries.ITEM.wrapAsHolder(it).areComponentsBound() } }
-        CompletableFuture.supplyAsync(
-            {
-                if (componentsBound()) null else {
-                    //~ if < 26.3 'createWorldLookup' -> 'createLookup'
-                    val lookup = VanillaRegistries.createWorldLookup()
-                    BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(lookup)
-                }
-            },
-            Util.backgroundExecutor(),
-        ).whenComplete { pending, failure ->
-            Minecraft.getInstance().schedule {
-                try {
-                    if (failure != null) throw failure
-                    if (!componentsBound()) pending?.forEach { it.apply() }
-                    markAvailable()
-                } catch (throwable: Throwable) {
-                    unavailableReason = "Item components could not be bound before joining a world: $throwable"
-                    LOG.warn("Could not enable item icons before joining a world", throwable)
-                    ensureHooks()
-                }
-            }
-        }
-        //?} else
-        //markAvailable()
-    }
-
-    private fun markAvailable() {
-        unavailableReason = null
-        Snapshot.withMutableSnapshot { available.value = true }
+        markAvailable()
     }
 
     private fun onTick() {
@@ -747,7 +766,7 @@ internal object McItemAtlas {
                 markResolved(entry)
             }
             val specialRefresh = entry.special && now - entry.specialRefreshAtNs >= 0
-            if (resolvedChanged || (entry.animated && !entry.drawnLive && animatedDue) || rebuild || specialRefresh) {
+            if (resolvedChanged || (entry.animated && animatedDue) || rebuild || specialRefresh) {
                 changed.add(entry)
                 if (entry.special) entry.specialRefreshAtNs = now + SPECIAL_REFRESH_NS
             }
@@ -814,20 +833,7 @@ internal object McItemAtlas {
         val foil = overlay && stack.hasFoil()
         val baked = if (foil) withoutFoil(stack) else stack
         //?}
-        //? if >= 1.21.8 {
-        val state = entry.resolutionState
-        state.useIdentity(scratch.values)
-        client.itemModelResolver.updateForTopItem(
-            state,
-            baked,
-            ItemDisplayContext.GUI,
-            client.level,
-            client.player,
-            0,
-        )
-        val animated = state.isAnimated
-        val special = false
-        //?} else if >= 1.21.4 {
+        //? if >= 1.21.4 {
         /*val state = entry.resolutionState
         client.itemModelResolver.updateForTopItem(
             state,
@@ -910,11 +916,7 @@ internal object McItemAtlas {
             val old = entry.committedIdentity
             entry.committedIdentity = scratch
             entry.scratchIdentity = old
-            //? if >= 1.21.8
-            entry.stableIdentity = entry.committedIdentity.values.toList()
         }
-        //? if >= 1.21.8
-        entry.resolutionState.freezeIdentity(entry.stableIdentity)
         entry.identityInitialized = true
         val animationChanged = entry.animated != animated
         val foilChanged = entry.foil != foil
@@ -1020,65 +1022,7 @@ internal object McItemAtlas {
         //?}
         val renderSizePx = checkNotNull(page.layout).iconSizePx
 
-        //? if >= 1.21.8 {
-        try {
-            val resources = page.itemGuiResources ?: GuiRenderState().let { state ->
-                //? if >= 1.21.11
-                (state as? GnetumOffscreenState)?.`polycompose$markOffscreen`()
-                ItemGuiResources(state, createItemGuiRenderer(mc, state)).also { page.itemGuiResources = it }
-            }
-            //? if >= 1.21.11 {
-            val graphics = GuiGraphicsExtractor(mc, resources.state, guiWidth, guiHeight)
-            //?} else
-            //val graphics = GuiGraphicsExtractor(mc, resources.state)
-            val pose = graphics.pose()
-            pose.pushMatrix()
-            pose.scale(target.width.toFloat() / guiWidth.toFloat(), target.height.toFloat() / guiHeight.toFloat())
-            try {
-                for (index in entries.indices) {
-                    val entry = entries[index]
-                    val itemPose = Matrix3x2f(pose)
-                    val scissor = ScreenRectangle(
-                        entry.x / CELL_SIZE * renderSizePx, entry.y / CELL_SIZE * renderSizePx,
-                        renderSizePx, renderSizePx,
-                    )
-                    //? if >= 26.1 {
-                    resources.state.addItem(GuiItemRenderState(itemPose, entry.resolutionState, entry.x, entry.y, scissor))
-                    //?} else {
-                    /*resources.state.submitItem(
-                        GuiItemRenderState(entry.stack.item.name.toString(), itemPose, entry.resolutionState, entry.x, entry.y, scissor),
-                    )
-                    *///?}
-                }
-            } finally {
-                pose.popMatrix()
-            }
-
-            val previousRenderSize = GuiTargetRedirect.itemRenderSizePx
-            GuiTargetRedirect.target = target
-            GuiTargetRedirect.scissorTransform = GuiTargetRedirect.ScissorTransform { left, top, right, bottom ->
-                intArrayOf(left, target.height - bottom, right - left, bottom - top)
-            }
-            GuiTargetRedirect.itemRenderSizePx = renderSizePx
-            try {
-                //? if >= 1.21.11 {
-                GnetumCompat.restoring { drawGui(mc, resources.renderer) }
-                //?} else
-                //drawGui(mc, resources.renderer)
-            } finally {
-                GuiTargetRedirect.scissorTransform = previousScissor
-                GuiTargetRedirect.itemRenderSizePx = previousRenderSize
-                GuiTargetRedirect.target = previousTarget
-            }
-            //? if >= 26.1 {
-            resources.renderer.endFrame()
-            //?} else
-            //resources.renderer.incrementFrameNumber()
-        } catch (throwable: Throwable) {
-            discardItemGuiResources(page)
-            throw throwable
-        }
-        //?} elif > 1.8.9 {
+        //? if > 1.8.9 {
         /*val bufferSource = mc.renderBuffers().bufferSource()
         val graphics = GuiGraphics(mc, bufferSource)
         withGuiProjection(guiWidth, guiHeight) {
@@ -1197,58 +1141,12 @@ internal object McItemAtlas {
         }
     *///?}
 
-    //? if >= 1.21.8 {
-    private fun drawGui(mc: Minecraft, renderer: GuiRenderer) {
-        //? if >= 26.2 {
-        renderer.render()
-        //?} else {
-        /*val fog = (mc.gameRenderer as GameRendererAccessor).`polycompose$getFogRenderer`().getBuffer(FogRenderer.FogMode.NONE)
-        renderer.render(fog)
-        *///?}
-    }
-
-    private fun createItemGuiRenderer(client: Minecraft, state: GuiRenderState): GuiRenderer {
-        //? if >= 26.2 {
-        return GuiRenderer(state, client.gameRenderer.featureRenderDispatcher(), emptyList())
-        //? } else if >= 1.21.10 {
-        /*return GuiRenderer(
-            state,
-            client.renderBuffers().bufferSource(),
-            client.gameRenderer.getSubmitNodeStorage(),
-            client.gameRenderer.getFeatureRenderDispatcher(),
-            emptyList(),
-        )
-        *///? } else {
-        /*return GuiRenderer(state, client.renderBuffers().bufferSource(), emptyList())
-        *///? }
-    }
-
-    private fun discardItemGuiResources(page: AtlasState, queued: Boolean = false) {
-        val resources = page.itemGuiResources
-        page.itemGuiResources = null
-        if (resources != null) {
-            val close: () -> Unit = {
-                runCatching { resources.renderer.close() }
-                    .onFailure { LOG.warn("Failed to release item icon render resources", it) }
-            }
-            if (queued) Minecraft.getInstance().schedule(Runnable(close)) else close()
-        }
-    }
-    //? }
-
     private fun clearTarget(target: RenderTarget) {
         //? if >= 1.21.5 {
         val encoder = RenderSystem.getDevice().createCommandEncoder()
         val colorTexture = target.colorTexture ?: return
         val depthTexture = target.depthTexture ?: return
-        //? if >= 26.2 {
-        val clearColor = Vector4f(0f, 0f, 0f, 0f)
-        val clearDepth = 0.0
-        //?} else {
-        /*val clearColor = 0
-        val clearDepth = 1.0
-        *///?}
-        encoder.clearColorAndDepthTextures(colorTexture, clearColor, depthTexture, clearDepth)
+        encoder.clearColorAndDepthTextures(colorTexture, 0, depthTexture, 1.0)
         //?} else if >= 1.21.4 {
         /*target.clear()
         *///?} elif > 1.8.9 {
@@ -1262,28 +1160,7 @@ internal object McItemAtlas {
     private fun clearCells(target: RenderTarget, entries: List<IconEntry>, layout: AtlasLayout) {
         val guiSize = layout.iconsPerSide * CELL_SIZE
 
-        //? if >= 1.21.8 {
-        val colorTexture = target.colorTexture ?: return
-        val depthTexture = target.depthTexture ?: return
-        val encoder = RenderSystem.getDevice().createCommandEncoder()
-        //~ if < 26.2 '= 0.0' -> '= 1.0'
-        val clearDepth = 0.0
-
-        for (index in entries.indices) {
-            val entry = entries[index]
-            val left = entry.x * target.width / guiSize
-            val top = entry.y * target.height / guiSize
-            val right = (entry.x + CELL_SIZE) * target.width / guiSize
-            val bottom = (entry.y + CELL_SIZE) * target.height / guiSize
-
-            encoder.clearColorAndDepthTextures(
-                colorTexture, GuiRenderer.CLEAR_COLOR, depthTexture, clearDepth,
-                left, target.height - bottom, right - left, bottom - top,
-                //? if >= 26.3
-                0,
-            )
-        }
-        //?} elif = 1.21.5 {
+        //? if = 1.21.5 {
         /*val colorTexture = target.colorTexture ?: return
         val device = RenderSystem.getDevice()
         val encoder = device.createCommandEncoder()
@@ -1388,8 +1265,6 @@ internal object McItemAtlas {
                 val page = iterator.next()
                 if (page.entries.isEmpty()) {
                     disposeAtlas(page)
-                    //? if >= 1.21.8
-                    discardItemGuiResources(page)
                     iterator.remove()
                 }
             }
@@ -1416,8 +1291,6 @@ internal object McItemAtlas {
         val side = ceil(sqrt(((page.layout?.capacity ?: 0) + 1) * 1.5)).toInt()
         val cellSizePx = page.renderSizePx.coerceAtMost(maxTextureSizePx / side).coerceAtLeast(1)
         val grown = AtlasLayout(side, cellSizePx)
-        //? if >= 1.21.8
-        if (page.layout?.iconSizePx != cellSizePx) discardItemGuiResources(page)
         resetAtlas(page, grown)
         page.entries.forEach { place(it, it.slot, grown) }
         occupy(page, entry, checkNotNull(takeFreeSlot(page)))
@@ -1446,11 +1319,9 @@ internal object McItemAtlas {
     }
 
     private fun maxSupportedTextureSize(): Int {
-        //? if >= 26.2 {
-        return RenderSystem.getDevice().deviceInfo.limits().maxTextureSizeForFormat(GpuFormat.RGBA8_UNORM)
-        //?} else if >= 1.21.5 {
-        /*return RenderSystem.getDevice().getMaxTextureSize()
-        *///?} elif > 1.8.9 {
+        //? if >= 1.21.5 {
+        return RenderSystem.getDevice().getMaxTextureSize()
+        //?} elif > 1.8.9 {
         /*return RenderSystem.maxSupportedTextureSize()
         *///?} else
         //return Minecraft.getMaxTextureSize()
@@ -1468,8 +1339,6 @@ internal object McItemAtlas {
             invalidateEntries(active.toList())
             atlases.values.forEach { page ->
                 disposeAtlas(page)
-                //? if >= 1.21.8
-                discardItemGuiResources(page, queueRendererDisposal)
             }
             //? if = 1.21.5 {
             /*clearTiles.values.forEach(GpuTexture::close)
@@ -1504,4 +1373,5 @@ internal object McItemAtlas {
         entry.atlasSource[2] = (x + CELL_SIZE) * scale
         entry.atlasSource[3] = (y + CELL_SIZE) * scale
     }
+    *///?}
 }

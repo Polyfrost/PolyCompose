@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.mixin.render;
 
-//? if >= 1.21.11 {
+//? if >= 1.21.8 {
 import java.util.List;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.renderer.PostPass;

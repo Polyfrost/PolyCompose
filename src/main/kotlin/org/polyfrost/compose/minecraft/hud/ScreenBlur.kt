@@ -4,7 +4,7 @@ package org.polyfrost.compose.minecraft.hud
 import net.minecraft.client.gui.GuiGraphicsExtractor
 //?}
 
-//? if >= 1.21.11 {
+//? if >= 1.21.8 {
 import org.polyfrost.compose.minecraft.render.blaze.UiBlur
 //?} else {
 /*import net.minecraft.client.Minecraft
@@ -18,7 +18,7 @@ import org.polyfrost.compose.minecraft.render.RenderTargetFbo
 *///?}
 
 object ScreenBlur {
-    //? if < 1.21.11
+    //? if < 1.21.8
     //private val gl = StoredGLState(exact = true)
 
     //? if > 1.8.9 {
@@ -33,7 +33,7 @@ object ScreenBlur {
     *///?}
         val strength = alpha.coerceIn(0f, 1f)
         if (strength <= 0f) return
-        //? if >= 1.21.11 {
+        //? if >= 1.21.8 {
         UiBlur.extract(graphics, strength)
         //?} else {
         /*if (!GlHost.legacyGl || GlHost.vanillaPipeline) return

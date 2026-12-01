@@ -79,7 +79,7 @@ class StoredGLState(val exact: Boolean = false) {
         }
     }
 
-    //? if >= 1.21.11 {
+    //? if >= 1.21.8 {
     private fun save() {}
 
     private fun load() {}

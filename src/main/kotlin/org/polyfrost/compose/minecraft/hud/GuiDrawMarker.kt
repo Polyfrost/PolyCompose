@@ -17,10 +17,6 @@ import net.minecraft.client.gui.navigation.ScreenRectangle
 /*import org.polyfrost.compose.minecraft.platform.HostEvents
 *///?}
 
-//? if >= 1.21.8 && < 1.21.11 {
-/*import net.minecraft.client.gui.render.state.GuiRenderState
-*///?}
-
 object GuiDrawCount {
     @JvmField
     var value = 0L
@@ -33,8 +29,6 @@ object GuiDrawCount {
 internal object GuiDrawMarker {
     private var disabled = false
     private var probedType: Class<*>? = null
-    //? if < 1.21.11
-    //private var probedGraphics: Class<*>? = null
 
     private var state: Any? = null
     private var bounds: Any? = null
@@ -73,12 +67,7 @@ internal object GuiDrawMarker {
     private fun stateOf(graphics: GuiGraphicsExtractor): Any? {
         if (disabled) return null
         return try {
-            //? if >= 1.21.11 {
             val current: Any = graphics.guiRenderState
-            //?} else {
-            /*if (probedGraphics == null) probedGraphics = graphics.javaClass
-            val current = GraphicsField.state?.invoke(graphics) ?: return null
-            *///?}
             if (probedType == null) probedType = current.javaClass
             if (StateFields.bounds == null || StateFields.node == null) null else current
         } catch (t: Throwable) {
@@ -86,12 +75,6 @@ internal object GuiDrawMarker {
             null
         }
     }
-
-    //? if < 1.21.11 {
-    /*private object GraphicsField {
-        val state: MethodHandle? = probedGraphics?.findField { GuiRenderState::class.java.isAssignableFrom(it.type) }?.let(::getter)
-    }
-    *///?}
 
     private object StateFields {
         val bounds: MethodHandle?

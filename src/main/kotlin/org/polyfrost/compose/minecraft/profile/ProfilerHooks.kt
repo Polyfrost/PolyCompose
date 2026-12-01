@@ -10,7 +10,7 @@ import org.polyfrost.compose.profile.ProfileEnvironment
 import org.polyfrost.compose.profile.ProfileHost
 import org.polyfrost.compose.profile.ProfilerSettings
 
-//? if >= 1.21.11
+//? if >= 1.21.8
 import org.polyfrost.compose.profile.GpuTiming
 
 object ProfilerHooks {
@@ -37,7 +37,7 @@ object ProfilerHooks {
     fun install() {
         if (installed) return
         installed = true
-        //? if >= 1.21.11 {
+        //? if >= 1.21.8 {
         FrameProfiler.gpuTiming = GpuTiming.Unavailable
         effectTimingLabel = "pending"
         //?}
@@ -58,7 +58,7 @@ object ProfilerHooks {
             overlayShown = show
             if (show) ComposeHost.overlays += overlay else ComposeHost.overlays -= overlay
         }
-        //? if >= 1.21.11
+        //? if >= 1.21.8
         EffectGpuTimer.endFrame(enabled)
         if (!enabled) {
             lastFrameEnd = 0L

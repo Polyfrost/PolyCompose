@@ -3,7 +3,7 @@ package org.polyfrost.compose.minecraft.font
 import org.polyfrost.compose.minecraft.platform.BackgroundTasks
 import org.polyfrost.compose.render.PolyFont
 import org.polyfrost.compose.render.PolyGlyphPage
-//? if >= 1.21.11 {
+//? if >= 1.21.8 {
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
@@ -20,7 +20,7 @@ object McFontService {
     @JvmStatic
     fun init() {
         installEngines()
-        //? if >= 1.21.11 {
+        //? if >= 1.21.8 {
         McResourceFont.initGlyphs()
         McFontQueue.measureWidth = { text, scale -> Minecraft.getInstance().font.width(text) * scale }
         McFontQueue.measureLiteralWidth = { text, scale ->
@@ -39,7 +39,7 @@ object McFontService {
         PolyFont.engine = StbFonts
         PolyGlyphPage.rasterizer = StbFonts
         BackgroundTasks.submit(StbFonts::warmEmoji)
-        //? if >= 1.21.11
+        //? if >= 1.21.8
         PolyBitmap.decoder = BitmapTextures.decoder
     }
 }

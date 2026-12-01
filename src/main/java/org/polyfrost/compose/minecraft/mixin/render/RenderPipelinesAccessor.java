@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.mixin.render;
 
-//? if >= 1.21.11 {
+//? if >= 1.21.8 {
 //? if >= 26.3 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //?} else
@@ -16,6 +16,7 @@ public interface RenderPipelinesAccessor {
         throw new AssertionError();
     }
 
+    //~ if < 1.21.10 '"GUI_TEXT_SNIPPET"' -> '"TEXT_SNIPPET"'
     @Accessor("GUI_TEXT_SNIPPET")
     static RenderPipeline.Snippet polycompose$getGuiTextSnippet() {
         throw new AssertionError();

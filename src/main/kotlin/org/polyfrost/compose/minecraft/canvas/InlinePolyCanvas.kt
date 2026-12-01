@@ -8,7 +8,7 @@ import org.polyfrost.compose.minecraft.platform.HostEvents
 import net.minecraft.client.gui.GuiGraphicsExtractor
 //?}
 
-//? if >= 1.21.11 {
+//? if >= 1.21.8 {
 import org.polyfrost.compose.minecraft.render.blaze.BlazeRenderer
 import org.polyfrost.compose.minecraft.render.blaze.GlyphAtlas
 import org.polyfrost.compose.minecraft.render.blaze.Recording
@@ -18,14 +18,6 @@ import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.compose.minecraft.render.gl.GlHost
 import org.polyfrost.compose.minecraft.render.gl.GlRenderer
 import org.polyfrost.compose.minecraft.render.gl.StoredGLState
-*///?}
-
-//? if >= 1.21.8 && < 1.21.11 {
-/*import com.mojang.blaze3d.pipeline.RenderTarget
-import net.minecraft.client.renderer.RenderPipelines
-import net.minecraft.client.renderer.texture.AbstractTexture
-import net.minecraft.resources.Identifier
-import org.polyfrost.compose.minecraft.render.OffscreenTarget
 *///?}
 
 //? if = 1.21.1 {
@@ -83,7 +75,7 @@ object InlinePolyCanvas {
 internal class InlineCanvasSurface(val name: String) {
     var lastUsedFrame = 0L
 
-    //? if >= 1.21.11 {
+    //? if >= 1.21.8 {
     private var renderer: BlazeRenderer? = null
 
     fun draw(ctx: GuiGraphicsExtractor?, block: (PolyCanvas) -> Unit): Boolean {
@@ -129,95 +121,7 @@ internal class InlineCanvasSurface(val name: String) {
         recording = null
         recorded = false
     }
-    //?} elif >= 1.21.8 {
-    /*private val textureId = Identifier.fromNamespaceAndPath("polycompose", "inline_canvas/" + pathSafe(name))
-    private val offscreen = OffscreenTarget(depth = false)
-    private var texture: TargetTexture? = null
-
-    private class TargetTexture : AbstractTexture() {
-        fun set(target: RenderTarget) {
-            texture = target.colorTexture
-            textureView = target.colorTextureView
-        }
-
-        override fun close() {
-            texture = null
-            textureView = null
-        }
-    }
-
-    fun draw(ctx: GuiGraphicsExtractor?, block: (PolyCanvas) -> Unit): Boolean {
-        if (ctx == null || !GlHost.legacyGl) return false
-        val mc = Minecraft.getInstance()
-        val w = mc.window.width
-        val h = mc.window.height
-        if (w <= 0 || h <= 0 || !offscreen.resolve(w, h)) return false
-        val target = offscreen.target ?: return false
-        val fbo = RenderTargetFbo.getFboId(target)
-        retained = null
-        if (!drawGl(fbo, w, h, topDown = true, clear = true, block)) return false
-        hasBounds = pooled?.drawnBounds(bounds, w, h) == true
-        blit(mc, ctx, target, w, h)
-        return true
-    }
-
-    private val bounds = IntArray(4)
-    private var hasBounds = false
-
-    private var retained: RenderTarget? = null
-    private var retainedScale = 0f
-
-    fun draw(ctx: GuiGraphicsExtractor?, dirty: Boolean, block: (PolyCanvas) -> Unit): Boolean {
-        if (ctx == null || !GlHost.legacyGl) return false
-        val mc = Minecraft.getInstance()
-        val w = mc.window.width
-        val h = mc.window.height
-        if (w <= 0 || h <= 0 || !offscreen.resolve(w, h)) return false
-        val target = offscreen.target ?: return false
-        val guiScale = mc.window.guiScale.toFloat()
-        if (dirty || target !== retained || guiScale != retainedScale) {
-            retained = null
-            if (!drawGl(RenderTargetFbo.getFboId(target), w, h, topDown = true, clear = true, block)) return false
-            hasBounds = pooled?.drawnBounds(bounds, w, h) == true
-            retained = target
-            retainedScale = guiScale
-        }
-        blit(mc, ctx, target, w, h)
-        return true
-    }
-
-    private fun blit(mc: Minecraft, ctx: GuiGraphicsExtractor, target: RenderTarget, w: Int, h: Int) {
-        if (!hasBounds) return
-        val tex = texture ?: TargetTexture().also {
-            texture = it
-            mc.textureManager.register(textureId, it)
-        }
-        tex.set(target)
-        val guiScale = mc.window.guiScale.toFloat()
-        ctx.pose().pushMatrix()
-        try {
-            ctx.pose().scale(1f / guiScale, 1f / guiScale)
-            val b = bounds
-            ctx.blit(RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, textureId, b[0], b[1], b[0].toFloat(), b[1].toFloat(), b[2] - b[0], b[3] - b[1], w, h)
-        } finally {
-            ctx.pose().popMatrix()
-        }
-    }
-
-    fun close() {
-        retained = null
-        hasBounds = false
-        pooled = null
-        offscreen.destroy()
-        if (texture != null) {
-            texture = null
-            Minecraft.getInstance().textureManager.release(textureId)
-        }
-    }
-
-    private fun pathSafe(raw: String): String =
-        raw.lowercase().map { if (it in 'a'..'z' || it in '0'..'9' || it in "_-./") it else '_' }.joinToString("")
-    *///?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*fun draw(ctx: GuiGraphicsExtractor?, block: (PolyCanvas) -> Unit): Boolean {
         if (!GlHost.legacyGl) return false
         //? if = 1.21.1 {
@@ -362,7 +266,7 @@ internal class InlineCanvasSurface(val name: String) {
     }
     *///?}
 
-    //? if < 1.21.11 {
+    //? if < 1.21.8 {
     /*private val glState = StoredGLState(exact = true)
     private var pooled: GlRenderer? = null
 

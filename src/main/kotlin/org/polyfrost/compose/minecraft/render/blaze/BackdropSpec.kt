@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.render.blaze
 
-//? if >= 1.21.11 {
+//? if >= 1.21.8 {
 import org.polyfrost.compose.host.BackdropSample
 import org.polyfrost.compose.minecraft.render.EffectParams
 import org.polyfrost.compose.render.PolyBackdrop
