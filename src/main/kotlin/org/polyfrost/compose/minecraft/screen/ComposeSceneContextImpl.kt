@@ -39,7 +39,6 @@ import org.polyfrost.compose.minecraft.legacy.KeyCodes
 import org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyboardFocus
 import org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyboardState
 import org.lwjgl.sdl.SDLMouse.*
-import org.lwjgl.sdl.SDLVideo.SDL_RaiseWindow
 //?} else {
 /*import org.lwjgl.glfw.GLFW.*
 *///?}
@@ -248,11 +247,9 @@ private class PlatformImpl : PlatformContext by PlatformContext.Empty() {
         *///?}
     }
 
-    override fun requestFocus(): Boolean {
-        //~ if !sdl 'SDL_RaiseWindow' -> 'glfwFocusWindow'
-        SDL_RaiseWindow(handle)
-        return McWindow.isActive()
-    }
+    // Focus moves inside the scene only. Raising the OS window here would pull a background
+    // game in front of whatever app the user is typing in whenever a node asks for focus.
+    override fun requestFocus(): Boolean = true
 
     private fun allowCursorChanges(): Boolean {
         //? if >= 1.21.10 {

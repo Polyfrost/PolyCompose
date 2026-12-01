@@ -34,12 +34,16 @@ private fun oriented(contours: List<FloatArray>, sign: Float): List<FloatArray> 
     return contours.map { c -> if (flip) FloatArray(c.size) { k -> c[c.size - 2 - (k and -2) + (k and 1)] } else c.copyOf() }
 }
 
-// Twice the signed area
+// Twice the signed area. Relative to the first point, or a tiny contour far from the origin (like Compose's hit-test
+// probe) cancels out to zero.
 private fun area(c: FloatArray): Float {
+    if (c.size < 2) return 0f
+    val ox = c[0]
+    val oy = c[1]
     var sum = 0f
     for (k in c.indices step 2) {
         val j = (k + 2) % c.size
-        sum += c[k] * c[j + 1] - c[j] * c[k + 1]
+        sum += (c[k] - ox) * (c[j + 1] - oy) - (c[j] - ox) * (c[k + 1] - oy)
     }
     return sum
 }

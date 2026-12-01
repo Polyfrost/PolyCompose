@@ -14,6 +14,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.isUnspecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import org.polyfrost.compose.backend.PolyDrawCanvas
+import org.polyfrost.compose.backend.clipTo
 import org.polyfrost.compose.backend.drawBackdropGlass
 import org.polyfrost.compose.backend.drawPoly
 import org.polyfrost.compose.render.PolyBitmap
@@ -204,8 +207,8 @@ public fun Modifier.polyGlassGlow(
         .then(if (isolate) Modifier.graphicsLayer {} else Modifier)
         .onGloballyPositioned { bounds = Rect(it.positionInWindow(), it.size.toSize()) }
         .drawWithCache {
-            val outline = shape.createOutline(size, layoutDirection, this)
-            val corner = (outline as? Outline.Rounded)?.roundRect?.topLeftCornerRadius?.x ?: 0f
+            val outline = shape.createOutline(size, layoutDirection, this@drawWithCache)
+            val clip = (outline as? Outline.Generic)?.path ?: Path().apply { addOutline(outline) }
             val w = size.width
             val h = size.height
             onDrawWithContent {
@@ -216,7 +219,7 @@ public fun Modifier.polyGlassGlow(
                     val a = strength * PolyGlassLight.presence
                     if (a <= 0f) return@drawLight
                     r.save()
-                    r.clipRRect(0f, 0f, w, h, corner)
+                    r.clipTo(clip)
                     r.image(GlowBitmap, c.x - reach, c.y - reach, reach * 2f, reach * 2f, 0f, 0f, 1f, 1f, tinted(a, rgb))
                     r.restore()
                 }
@@ -279,7 +282,7 @@ private fun distance(bounds: Rect, p: Offset): Float {
 
 private class RimTint(val alpha: Float, val rgb: Int, val colors: IntArray)
 
-private class Perimeter(val points: FloatArray, val normals: FloatArray, val shape: FloatArray) {
+internal class Perimeter(val points: FloatArray, val normals: FloatArray, val shape: FloatArray) {
     val size: Int get() = points.size / 2
     val resting = FloatArray(size) { restingLight(normals[it * 2], normals[it * 2 + 1]) }
 
@@ -294,24 +297,29 @@ private class Perimeter(val points: FloatArray, val normals: FloatArray, val sha
     }
 }
 
-private data class RimKey(val w: Float, val h: Float, val radius: Float, val width: Float, val lineStep: Float, val cornerStep: Float)
+private data class RimKey(val w: Float, val h: Float, val radii: List<Float>, val width: Float, val lineStep: Float, val cornerStep: Float)
 
 private val rims = object : LinkedHashMap<RimKey, Perimeter>(64, 0.75f, true) {
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<RimKey, Perimeter>?): Boolean = size > RIM_CACHE
 }
 
-private fun cachedPerimeter(w: Float, h: Float, radius: Float, width: Float, lineStep: Float, cornerStep: Float): Perimeter = synchronized(rims) {
-    rims.getOrPut(RimKey(w, h, radius, width, lineStep, cornerStep)) { perimeter(w, h, radius, width / 2f, lineStep, cornerStep) }
+private fun cachedPerimeter(w: Float, h: Float, radii: List<Float>, width: Float, lineStep: Float, cornerStep: Float): Perimeter = synchronized(rims) {
+    rims.getOrPut(RimKey(w, h, radii, width, lineStep, cornerStep)) { perimeter(w, h, radii, width / 2f, lineStep, cornerStep) }
 }
 
-private fun perimeter(w: Float, h: Float, radius: Float, inset: Float, lineStep: Float, cornerStep: Float): Perimeter {
+/** [radii] are the top-left, top-right, bottom-right and bottom-left corner radii. */
+internal fun perimeter(w: Float, h: Float, radii: List<Float>, inset: Float, lineStep: Float, cornerStep: Float): Perimeter {
     val pts = ArrayList<Float>()
     val nrm = ArrayList<Float>()
     val l = inset
     val t = inset
     val rt = w - inset
     val b = h - inset
-    val r = min(max(radius - inset, 0f), min((rt - l) / 2f, (b - t) / 2f))
+    val raw = radii.map { max(it - inset, 0f) }
+    fun fit(side: Float, a: Float, c: Float) = if (a + c > side && a + c > 0f) max(side, 0f) / (a + c) else 1f
+    // Compose only fits each side's corner pair to the shape's shorter dimension, so neighbours along an edge can still overlap
+    val k = minOf(fit(rt - l, raw[0], raw[1]), fit(b - t, raw[1], raw[2]), fit(rt - l, raw[2], raw[3]), fit(b - t, raw[3], raw[0]))
+    val (tl, tr, br, bl) = raw.map { it * k }
     fun add(px: Float, py: Float, nx: Float, ny: Float) {
         pts += px
         pts += py
@@ -322,7 +330,7 @@ private fun perimeter(w: Float, h: Float, radius: Float, inset: Float, lineStep:
         val n = max(1, ceil(hypot(x1 - x0, y1 - y0) / lineStep).toInt())
         for (i in 0 until n) add(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, nx, ny)
     }
-    fun corner(cx: Float, cy: Float, from: Double) {
+    fun corner(cx: Float, cy: Float, r: Float, from: Double) {
         if (r <= 0f) {
             add(cx, cy, cos(from).toFloat(), sin(from).toFloat())
             return
@@ -335,15 +343,16 @@ private fun perimeter(w: Float, h: Float, radius: Float, inset: Float, lineStep:
             add(cx + c * r, cy + s * r, c, s)
         }
     }
-    line(l + r, t, rt - r, t, 0f, -1f)
-    corner(rt - r, t + r, -PI / 2)
-    line(rt, t + r, rt, b - r, 1f, 0f)
-    corner(rt - r, b - r, 0.0)
-    line(rt - r, b, l + r, b, 0f, 1f)
-    corner(l + r, b - r, PI / 2)
-    line(l, b - r, l, t + r, -1f, 0f)
-    corner(l + r, t + r, PI)
-    return Perimeter(pts.toFloatArray(), nrm.toFloatArray(), floatArrayOf(0f, 0f, w, h, radius))
+    line(l + tl, t, rt - tr, t, 0f, -1f)
+    corner(rt - tr, t + tr, tr, -PI / 2)
+    line(rt, t + tr, rt, b - br, 1f, 0f)
+    corner(rt - br, b - br, br, 0.0)
+    line(rt - br, b, l + bl, b, 0f, 1f)
+    corner(l + bl, b - bl, bl, PI / 2)
+    line(l, b - bl, l, t + tl, -1f, 0f)
+    corner(l + tl, t + tl, tl, PI)
+    // unclipped() may only skip clips whose corners are no rounder than this
+    return Perimeter(pts.toFloatArray(), nrm.toFloatArray(), floatArrayOf(0f, 0f, w, h, min(radii.min(), minOf(tl, tr, br, bl) + inset)))
 }
 
 private fun Modifier.glassSurface(
@@ -361,7 +370,10 @@ private fun Modifier.glassSurface(
     val radius = (outline as? Outline.Rounded)?.roundRect?.topLeftCornerRadius?.x ?: 0f
     val bandPx = band.toPx()
     val width = 1.dp.toPx()
-    val rim = if (outline is Outline.Generic) null else cachedPerimeter(size.width, size.height, radius, width, 8.dp.toPx(), 3.dp.toPx())
+    val radii = (outline as? Outline.Rounded)?.roundRect?.run {
+        listOf(topLeftCornerRadius.x, topRightCornerRadius.x, bottomRightCornerRadius.x, bottomLeftCornerRadius.x)
+    } ?: listOf(0f, 0f, 0f, 0f)
+    val rim = if (outline is Outline.Generic) null else cachedPerimeter(size.width, size.height, radii, width, 8.dp.toPx(), 3.dp.toPx())
     val lit = rim?.let { IntArray(it.size) }
     val fringe = width / 2f + 2f
     onDrawWithContent {

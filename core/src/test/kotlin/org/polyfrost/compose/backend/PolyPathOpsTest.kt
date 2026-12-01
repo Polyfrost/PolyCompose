@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -84,6 +86,20 @@ class PolyPathOpsTest {
         val triangle = Path().apply { moveTo(0f, 0f); lineTo(20f, 0f); lineTo(0f, 20f); close() }
         val clipped = op(rect(5f, 5f, 30f, 30f), triangle, PathOperation.Intersect)
         assertEquals(listOf(true, false, false), clipped.hits(7f, 7f, 12f, 12f, 2f, 2f))
+    }
+
+    // Compose hit-tests a non-uniform rounded clip by intersecting it with a 0.01 px square around the pointer
+    @Test
+    fun tinyIntersectFarFromOriginIsNotEmpty() {
+        fun probe(x: Float, y: Float): Boolean {
+            val card = Path().apply {
+                addRoundRect(RoundRect(0f, 400f, 900f, 460f, CornerRadius(12f), CornerRadius(12f), CornerRadius.Zero, CornerRadius.Zero))
+            }
+            card.op(card, rect(x - 0.005f, y - 0.005f, x + 0.005f, y + 0.005f), PathOperation.Intersect)
+            return !card.isEmpty
+        }
+        assertTrue(probe(850f, 430f))
+        assertFalse(probe(1f, 401f))
     }
 
     @Test
