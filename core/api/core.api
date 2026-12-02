@@ -2855,6 +2855,7 @@ public abstract class org/polyfrost/compose/render/PolyTessellator : org/polyfro
 	protected fun getCpuOnly ()Z
 	protected final fun getDrawBoxMark ()I
 	protected fun getLayered ()Z
+	protected final fun getNeedsCut ()Z
 	protected fun getSharedAtlas ()Z
 	protected final fun getState ()Lorg/polyfrost/compose/render/PolyTessellator$State;
 	public fun hairlineWidth ()F

@@ -128,6 +128,8 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         //? if >= 1.21.8 {
         mixins.add("render.Mixin_GuiItemRenderStateTint");
         mixins.add("render.Mixin_GuiItemBlitTint");
+        mixins.add("render.Mixin_OversizedItemBlitTint");
+        mixins.add("render.Mixin_BlitRenderStateWarp");
         mixins.add("render.Mixin_OverlayPass");
         mixins.add("render.Mixin_UiBlur");
         mixins.add("render.Mixin_GuiRenderStateSharedBlur");

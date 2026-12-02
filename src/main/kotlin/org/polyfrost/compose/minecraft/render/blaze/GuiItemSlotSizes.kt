@@ -28,6 +28,7 @@ class GuiItemSlotSizes<H : Any>(private val create: (Int) -> H, private val rele
 
         val items = HashSet<Any>()
         internal var wanted = false
+        internal var reserved = false
         internal var used = false
         internal var wantedTicks = 0
         internal var lastTick = -1L
@@ -64,21 +65,27 @@ class GuiItemSlotSizes<H : Any>(private val create: (Int) -> H, private val rele
 
     private fun pick(item: GuiItemRenderState): Size<H>? {
         if (item.oversizedItemBounds() != null) return null
+        val reserved = toSlot(tintState(item).`polycompose$reservePx`())
+        if (reserved != 0) want(reserved).also { it.reserved = true; it.used = true }
         val wanted = slotSize(item)
         if (wanted == 0) return null
+        val target = if (reserved >= wanted) reserved else wanted
+        want(target)
         var best: Size<H>? = null
-        var known = false
         for (index in sizes.indices) {
             val size = sizes[index]
-            if (size.slotSize == wanted) {
-                size.wanted = true
-                known = true
-            }
-            if (size.holder != null && size.slotSize <= wanted && (best == null || size.slotSize > best.slotSize)) best = size
+            if (size.holder != null && size.slotSize <= target && (best == null || size.slotSize > best.slotSize)) best = size
         }
-        if (!known) sizes.add(Size<H>(wanted).also { it.wanted = true })
         best?.used = true
         return best
+    }
+
+    private fun want(slotSize: Int): Size<H> {
+        for (index in sizes.indices) {
+            val size = sizes[index]
+            if (size.slotSize == slotSize) return size.also { it.wanted = true }
+        }
+        return Size<H>(slotSize).also { it.wanted = true; sizes.add(it) }
     }
 
     fun endFrame() {
@@ -96,7 +103,7 @@ class GuiItemSlotSizes<H : Any>(private val create: (Int) -> H, private val rele
                     size.lastTick = ticks
                     size.wantedTicks++
                 }
-                if (size.wantedTicks > SETTLE_TICKS) {
+                if (size.reserved || size.wantedTicks > SETTLE_TICKS) {
                     size.holder = create(size.slotSize)
                     size.usedAt = now
                 }
@@ -108,6 +115,7 @@ class GuiItemSlotSizes<H : Any>(private val create: (Int) -> H, private val rele
                 continue
             }
             size.wanted = false
+            size.reserved = false
             size.used = false
         }
     }
@@ -120,8 +128,11 @@ class GuiItemSlotSizes<H : Any>(private val create: (Int) -> H, private val rele
     private fun slotSize(item: GuiItemRenderState): Int {
         val pose = item.pose()
         val scale = max(sqrt(pose.m00() * pose.m00() + pose.m01() * pose.m01()), sqrt(pose.m10() * pose.m10() + pose.m11() * pose.m11()))
+        return toSlot(DEFAULT_SIZE * guiScale * scale)
+    }
+
+    private fun toSlot(wanted: Float): Int {
         val base = DEFAULT_SIZE * guiScale
-        val wanted = base * scale
         if (!wanted.isFinite() || wanted <= base + EPSILON) return 0
         val size = (ceil(wanted / STEP - EPSILON).toInt() * STEP).coerceAtMost(maxSlot)
         return if (size > base) size else 0

@@ -84,8 +84,13 @@ import net.minecraft.world.item.Items
 /*import net.minecraft.client.render.platform.Lighting
 *///?}
 
+//? if >= 1.21.8
+import org.polyfrost.compose.minecraft.render.blaze.GuiItemTint
+
 interface GuiItemRenderer {
     fun guiItem(stack: ItemStack, x: Float, y: Float, w: Float, h: Float, alpha: Float): Boolean
+
+    fun guiItem(stack: ItemStack, x: Float, y: Float, w: Float, h: Float): Boolean = guiItem(stack, x, y, w, h, 1f)
 }
 
 interface McItemIconHandle : AutoCloseable {
@@ -152,7 +157,13 @@ internal object McItemAtlas {
             revisionState.intValue
             if (!available.value) return false
             val renderer = ctx.renderer as? GuiItemRenderer ?: return false
-            return renderer.guiItem(stack, x, y, w, h, alpha.coerceIn(0f, 1f))
+            val previous = GuiItemTint.reservePx
+            GuiItemTint.reservePx = reservePx
+            try {
+                return renderer.guiItem(stack, x, y, w, h, alpha.coerceIn(0f, 1f))
+            } finally {
+                GuiItemTint.reservePx = previous
+            }
         }
 
         override fun drawDecorations(ctx: RenderContext, x: Float, y: Float, size: Float, countOverride: String?) {
@@ -161,7 +172,12 @@ internal object McItemAtlas {
             McItemDecorations.draw(ctx, stack, x, y, size, countOverride)
         }
 
-        override fun setBaseSize(devicePx: Float, maxScale: Float) = Unit
+        @Volatile
+        private var reservePx = 0f
+
+        override fun setBaseSize(devicePx: Float, maxScale: Float) {
+            reservePx = if (devicePx.isFinite() && devicePx > 0f && maxScale.isFinite() && maxScale > 1f) devicePx * maxScale else 0f
+        }
 
         override fun close() {
             synchronized(lock) {
@@ -232,7 +248,7 @@ internal object McItemAtlas {
         if (Minecraft.getInstance().level != null && !available.value) markAvailable()
         val bumped = changed
         synchronized(lock) {
-            if (active.isEmpty()) {
+            if (active.isEmpty() && available.value) {
                 tickHook?.close()
                 tickHook = null
                 return

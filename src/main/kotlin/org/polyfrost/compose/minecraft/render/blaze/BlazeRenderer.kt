@@ -353,6 +353,12 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
             ops.add(MeshOp(Mesh(LiquidGlass.pipeline, setup, elementPose, verts, IntArray(colors.size), box, false, backdrop = texture)))
             return
         }
+        if (texture is ItemCutKey) {
+            val pipeline = if (blendMode != PolyRenderer.BLEND_SRC_OVER) BlendPipelines.of(blendMode, true) else RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA
+            val cut = GuiItemCut(pipeline, elementPose, verts, colors)
+            ops.add(ItemOp(texture.stack, texture.pose, null, GuiItemTint.OPAQUE, texture.box, reservePx = texture.reservePx, cut = cut))
+            return
+        }
         val box = rectGui(bounds[0], bounds[1], bounds[2], bounds[3]) ?: return
         val setup = when (texture) {
             is AbstractTextureRef -> texture.setup(nearest)
@@ -438,10 +444,39 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         val padY = (y1 - y0) / 2f
         val box = rectGui(x0 - padX, y0 - padY, x1 + padX, y1 + padY) ?: return true
         val k = 1f / (16f * guiScale)
-        val pose = Matrix3x2f((c[2] - c[0]) * k, (c[3] - c[1]) * k, (c[4] - c[0]) * k, (c[5] - c[1]) * k, c[0] / guiScale, c[1] / guiScale)
-        ops.add(ItemOp(stack, pose, scissor, a * 0x01010101, box))
+        val cut = needsCut
+        val pose: Matrix3x2f
+        var warp: FloatArray? = null
+        if (s.proj == null) {
+            pose = Matrix3x2f((c[2] - c[0]) * k, (c[3] - c[1]) * k, (c[4] - c[0]) * k, (c[5] - c[1]) * k, c[0] / guiScale, c[1] / guiScale)
+        } else {
+            if (x1 - x0 <= 0f || y1 - y0 <= 0f) return true
+            if (!cut) {
+                val quad = itemQuad
+                for (j in 0 until 4) {
+                    val i = QUAD_ORDER[j]
+                    quad[j * 2] = (c[i] - x0) / (x1 - x0) * 16f
+                    quad[j * 2 + 1] = (c[i + 1] - y0) / (y1 - y0) * 16f
+                }
+                warp = GuiItemWarp.squareToQuad(quad) ?: return true
+            }
+            pose = Matrix3x2f((x1 - x0) * k, 0f, 0f, (y1 - y0) * k, x0 / guiScale, y0 / guiScale)
+        }
+        if (cut) {
+            begin(ItemCutKey(stack, pose, box, GuiItemTint.reservePx), true)
+            val px = x * s.sx + s.tx
+            val py = y * s.sy + s.ty
+            quadPx(px, py, px + w * s.sx, py + h * s.sy, 0f, 0f, 1f, 1f, a * 0x01010101)
+            flush()
+            return true
+        }
+        ops.add(ItemOp(stack, pose, scissor, a * 0x01010101, box, warp, GuiItemTint.reservePx))
         return true
     }
+
+    private class ItemCutKey(val stack: ItemStack, val pose: Matrix3x2f, val box: ScreenRectangle, val reservePx: Float)
+
+    private val itemQuad = FloatArray(8)
 
     private val itemCorners = FloatArray(8)
 
@@ -1500,33 +1535,43 @@ private fun vanillaText(g: GuiGraphicsExtractor, font: Font, seq: FormattedCharS
 
 internal class ItemOp(
     private val stack: ItemStack, private val pose: Matrix3x2f, private val scissor: ScreenRectangle?, private val color: Int, val bounds: ScreenRectangle,
+    private val warp: FloatArray? = null, private val reservePx: Float = 0f, private val cut: GuiItemCut? = null,
 ) : (GuiGraphicsExtractor) -> Unit {
     private var fadedOp: ItemOp? = null
     private var fadedAlpha = Float.NaN
 
     fun faded(alpha: Float): ItemOp {
         fadedOp?.let { if (fadedAlpha == alpha) return it }
-        return ItemOp(stack, pose, scissor, ColorMath.fadeColor(color, alpha, true), bounds).also { fadedOp = it; fadedAlpha = alpha }
+        return ItemOp(stack, pose, scissor, ColorMath.fadeColor(color, alpha, true), bounds, warp, reservePx, cut?.faded(alpha)).also { fadedOp = it; fadedAlpha = alpha }
     }
 
     fun shifted(dx: Int, dy: Int) =
-        ItemOp(stack, Matrix3x2f().translation(-dx.toFloat(), -dy.toFloat()).mul(pose), scissor?.shifted(dx, dy), color, bounds.shifted(dx, dy))
+        ItemOp(stack, Matrix3x2f().translation(-dx.toFloat(), -dy.toFloat()).mul(pose), scissor?.shifted(dx, dy), color, bounds.shifted(dx, dy), warp, reservePx, cut?.shifted(dx, dy))
 
     fun moved(gx: Float, gy: Float): ItemOp? {
         if (scissor != null) return null
         val l = floor(bounds.left() + gx).toInt()
         val t = floor(bounds.top() + gy).toInt()
         val box = ScreenRectangle(l, t, ceil(bounds.right() + gx).toInt() - l, ceil(bounds.bottom() + gy).toInt() - t)
-        return ItemOp(stack, Matrix3x2f().translation(gx, gy).mul(pose), null, color, box)
+        return ItemOp(stack, Matrix3x2f().translation(gx, gy).mul(pose), null, color, box, warp, reservePx, cut?.moved(gx, gy))
     }
 
     override fun invoke(g: GuiGraphicsExtractor) {
         val previous = GuiItemTint.color
+        val previousWarp = GuiItemTint.warp
+        val previousReserve = GuiItemTint.reservePx
+        val previousCut = GuiItemTint.cut
         GuiItemTint.color = color
+        GuiItemTint.warp = warp
+        GuiItemTint.reservePx = reservePx
+        GuiItemTint.cut = cut
         try {
             vanillaItem(g, stack, pose, scissor)
         } finally {
             GuiItemTint.color = previous
+            GuiItemTint.warp = previousWarp
+            GuiItemTint.reservePx = previousReserve
+            GuiItemTint.cut = previousCut
         }
     }
 }
@@ -2828,6 +2873,7 @@ private inline fun stacking(gfx: GuiGraphicsExtractor, draw: () -> Unit) {
 private const val COALESCE_FRAMES = 15
 private const val GUI_EPSILON = 1e-4f
 private const val MIN_PROJECTED_W = 0.05f
+private val QUAD_ORDER = intArrayOf(0, 2, 6, 4)
 private const val SCREEN_COALESCE_FRAMES = 1
 
 interface StackingGuiRenderState {
