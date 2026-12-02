@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.1.2]
+
+- Item icons on 1.21.8 and newer are drawn by vanilla's own GUI item renderer, so animated and enchanted items, oversized models such as tridents, and resource pack item models look the same as in vanilla menus
+- Item icons fade, clip to rounded and masked containers, follow blend modes and rotate with perspective layers like the rest of the UI
+- Icons that scale up with `maxScale` stay sharp from the start of the animation
+- Blaze rendering is used on 1.21.8 and 1.21.10 as well
+- Fixed a crash when opening a screen on Pojav and Zalith launchers
+
 ## [3.1.1]
 
 - Fixed the first and last rows of grouped sections, and other shapes with only some corners rounded, not taking clicks
