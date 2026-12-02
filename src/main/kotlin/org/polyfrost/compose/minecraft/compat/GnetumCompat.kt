@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.compat
 
-//? if >= 1.21.11 {
+//? if >= 1.21.8 {
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import org.polyfrost.compose.minecraft.platform.LoadedMods

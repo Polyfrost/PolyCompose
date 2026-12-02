@@ -1,7 +1,7 @@
 //~ gui_graphics
 package org.polyfrost.compose.minecraft.mixin.render;
 
-//? if >= 1.21.11 {
+//? if >= 1.21.8 {
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.polyfrost.compose.minecraft.render.blaze.BlazeOverlays;

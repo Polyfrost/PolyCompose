@@ -15,10 +15,4 @@ object GuiTargetRedirect {
 
     @JvmField
     var itemRenderSizePx: Int = 0
-
-    @JvmField
-    var suppressItemGlint: Boolean = false
-
-    @JvmField
-    var itemGlintSuppressed: Boolean = false
 }

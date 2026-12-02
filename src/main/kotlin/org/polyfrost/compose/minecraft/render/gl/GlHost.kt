@@ -22,7 +22,7 @@ import org.polyfrost.compose.profile.measure
 import org.polyfrost.compose.profile.within
 import org.polyfrost.compose.render.RenderContext
 import org.slf4j.LoggerFactory
-//? if < 1.21.11
+//? if < 1.21.8
 //import org.polyfrost.compose.minecraft.screen.ComposeScreen
 
 //? if >= 26.2 {
@@ -83,18 +83,11 @@ import com.mojang.blaze3d.vertex.VertexFormat
 /*import net.minecraft.resources.ResourceLocation
 *///?}
 
-//? if < 1.21.11
+//? if < 1.21.8
 //import net.minecraft.client.gui.components.DebugScreenOverlay
 
-//? if > 1.8.9 && < 1.21.11
+//? if > 1.8.9 && < 1.21.8
 //import net.minecraft.client.gui.screens.Screen
-
-//? if >= 1.21.8 && < 1.21.11 {
-/*import net.minecraft.client.gui.render.state.GuiRenderState
-import net.minecraft.client.renderer.fog.FogRenderer
-import org.polyfrost.compose.minecraft.mixin.render.GameRendererAccessor
-import org.polyfrost.compose.minecraft.mixin.render.GuiRendererAccessor
-*///?}
 
 //? if < 1.21.8
 //import org.polyfrost.compose.minecraft.render.withGuiProjection
@@ -127,14 +120,14 @@ object GlHost {
     val vanillaPipeline = false
 
     @JvmField
-    //? if >= 1.21.11 {
+    //? if >= 1.21.8 {
     val legacyGl = false
     //?} else
     //val legacyGl = vanillaPipeline || !isVulkanModInstalled
 
     @JvmOverloads
     fun unavailableReason(messages: HostMessages = HostMessages.Default): String? {
-        //? if >= 1.21.11 {
+        //? if >= 1.21.8 {
         return null
         //?} else {
         /*if (legacyGl) return null
@@ -396,7 +389,7 @@ object GlHost {
         glBeneath = beneath
         glUnderlay = underlay
         if (dirty) glScreenDirty = true
-        //? if > 1.8.9 && < 1.21.11
+        //? if > 1.8.9 && < 1.21.8
         //if (drawingCover) drawCoveredScreen()
     }
 
@@ -413,7 +406,7 @@ object GlHost {
     var drawsGuiOverScreen = true
         private set
 
-    //? if < 1.21.11 {
+    //? if < 1.21.8 {
     /*private var drawingGui = false
 
     //~ if = 1.8.9 'DebugScreenOverlay' -> 'DebugOverlay'
@@ -485,7 +478,7 @@ object GlHost {
         presentHookSeen = true
         //? if = 1.8.9 {
         /*draw(mainDrawFbo())
-        *///?} elif < 1.21.11 {
+        *///?} elif < 1.21.8 {
         /*draw(RenderTargetFbo.getFboId(client.mainRenderTarget))
         *///?}
     }
@@ -520,7 +513,7 @@ object GlHost {
     private fun draw(fbo: Int) {
         if (!legacyGl) return
         drawsGuiOverScreen = drawnBeforeBlit
-        //? if > 1.8.9 && < 1.21.11 {
+        //? if > 1.8.9 && < 1.21.8 {
         /*drawCover(fbo)
         val paint = glScreen
         val covered = coverPainted
@@ -556,7 +549,7 @@ object GlHost {
         }
         shownOverlays.clear()
         shownPasses.clear()
-        //? if < 1.21.11 {
+        //? if < 1.21.8 {
         /*deferredDebugScreen?.let { overlay ->
             deferredDebugScreen = null
             //~ if = 1.8.9 'overlay.render(it)' -> 'overlay.render(Window(client))'
@@ -565,35 +558,14 @@ object GlHost {
         *///?}
     }
 
-    //? if < 1.21.11 {
+    //? if < 1.21.8 {
     /*private fun drawGui(draw: GuiDraw) {
         val wasDrawingGui = drawingGui
         drawingGui = true
         //? if > 1.8.9
         val previousFlush = guiFlush
         try {
-            //? if >= 1.21.8 {
-            val gameRenderer = client.gameRenderer as GameRendererAccessor
-            val renderer = gameRenderer.`polycompose$getGuiRenderer`()
-            val state = GuiRenderState()
-            val render = {
-                val accessor = renderer as GuiRendererAccessor
-                val previous = accessor.`polycompose$getRenderState`()
-                accessor.`polycompose$setRenderState`(state)
-                try {
-                    renderer.render(gameRenderer.`polycompose$getFogRenderer`().getBuffer(FogRenderer.FogMode.NONE))
-                } finally {
-                    accessor.`polycompose$setRenderState`(previous)
-                }
-            }
-            guiFlush = {
-                render()
-                state.reset()
-            }
-            draw(GuiGraphicsExtractor(client, state))
-            render()
-            //?} else {
-            /*withGuiProjection(McWindow.guiWidth(), McWindow.guiHeight()) {
+            withGuiProjection(McWindow.guiWidth(), McWindow.guiHeight()) {
                 // depth left by the GUI pass would hide this behind HUD elements
                 //? if = 1.21.5 {
                 client.mainRenderTarget.depthTexture?.let { RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(it, 1.0) }
@@ -616,7 +588,6 @@ object GlHost {
                 //? if < 1.21.5
                 //client.mainRenderTarget.unbindWrite()
             }
-            *///?}
         } catch (e: Throwable) {
             HostErrors.warn("GlHost.drawGui() error", e)
         } finally {
@@ -719,7 +690,7 @@ object GlHost {
         val fresh = wanted && !vanillaPipeline && drawBlur(fbo, glBlurAlpha)
         if (fresh != backdropFresh) glScreenDirty = true
         backdropFresh = fresh
-        //? if < 1.21.11
+        //? if < 1.21.8
         //if (drawsGuiOverScreen) glUnderlay?.let { gl.restored { drawGui(it) } }
         val reuse = screenFrame?.takeUnless { glScreenDirty }
         glScreenDirty = false

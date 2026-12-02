@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.render.blaze
 
-//? if >= 1.21.11 {
+//? if >= 1.21.8 {
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import org.lwjgl.system.MemoryStack

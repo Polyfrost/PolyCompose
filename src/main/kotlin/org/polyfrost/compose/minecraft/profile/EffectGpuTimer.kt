@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.profile
 
-//? if >= 1.21.11 {
+//? if >= 1.21.8 {
 //? if >= 26.2 {
 import com.mojang.blaze3d.systems.RenderSystem
 //?} else {

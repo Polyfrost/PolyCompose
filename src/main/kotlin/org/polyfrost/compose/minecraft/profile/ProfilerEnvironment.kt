@@ -27,7 +27,7 @@ internal object ProfilerEnvironment {
         //val name = "ornithe"
         val version = loader.getModContainer("fabricloader").map { it.metadata.version.friendlyString }.orElse("unknown")
         ProfileEnvironment.put("loader", "$name $version")
-        //? if >= 1.21.11 {
+        //? if >= 1.21.8 {
         ProfileEnvironment.put("renderer", "blaze3d")
         //?} else
         //ProfileEnvironment.put("renderer", "gl")

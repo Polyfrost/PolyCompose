@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.mixin.render;
 
-//? if > 1.8.9 && < 1.21.11 {
+//? if > 1.8.9 && < 1.21.8 {
 /*import net.minecraft.client.Minecraft;
 import org.polyfrost.compose.minecraft.render.gl.GlHost;
 import org.spongepowered.asm.mixin.Mixin;

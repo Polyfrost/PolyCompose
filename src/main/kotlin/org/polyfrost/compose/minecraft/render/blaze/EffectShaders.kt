@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.render.blaze
 
-//? if >= 1.21.11 {
+//? if >= 1.21.8 {
 //? if >= 26.3 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.pipeline.ShaderType

@@ -135,6 +135,9 @@ public abstract class PolyTessellator : PolyRenderer {
 
     protected val blendMode: Int get() = drawBlend
 
+    protected val needsCut: Boolean
+        get() = state.let { it.rclip != null || it.mask != null || it.hole != null || it.region != null } || wantBlend != PolyRenderer.BLEND_SRC_OVER
+
     protected open fun blendSupported(mode: Int): Boolean = mode == PolyRenderer.BLEND_SRC_OVER
 
     protected open fun layerBlendSupported(mode: Int): Boolean = mode == PolyRenderer.BLEND_SRC_OVER

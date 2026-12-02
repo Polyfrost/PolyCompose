@@ -9,7 +9,6 @@ import org.polyfrost.compose.render.PolyBitmap
 //? if >= 1.21.8 {
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.buffers.GpuBuffer
-//? if >= 1.21.11
 import org.polyfrost.compose.minecraft.render.blaze.topDownTargets
 //?} else {
 /*import org.lwjgl.opengl.GL
@@ -94,10 +93,7 @@ object OffscreenReadback {
         //?} else
         //val buffer = device.createBuffer({ "polycompose offscreen readback" }, usage, size)
         val encoder = device.createCommandEncoder()
-        //? if >= 1.21.11 {
         val topDown = topDownTargets
-        //?} else
-        //val topDown = false
         val done = Runnable {
             try {
                 //? if >= 26.2 {

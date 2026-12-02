@@ -98,7 +98,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.CommonComponents
 //?}
 
-//? if >= 1.21.11 {
+//? if >= 1.21.8 {
 import org.polyfrost.compose.minecraft.render.blaze.Recording
 import org.polyfrost.compose.minecraft.render.blaze.UiBlur
 import org.polyfrost.compose.profile.ProfilePhase
@@ -421,13 +421,13 @@ abstract class ComposeScreen(
     //? if > 1.8.9 {
     //~ if >= 26.1 'renderBackground' -> 'extractBackground'
     override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
-        //? if < 1.21.11
+        //? if < 1.21.8
         //if (GlHost.coverPainted) return
         if (client.level == null && drawsPanorama()) {
             //~ if >= 26.1 'renderPanorama' -> 'extractPanorama'
             extractPanorama(ctx, tickDelta)
         }
-        //? if >= 1.21.11 {
+        //? if >= 1.21.8 {
         UiBlur.beginFrame()
         if (extractBeneathBlur(ctx)) ctx.nextStratum()
         val blur = blurAlpha()
@@ -456,7 +456,7 @@ abstract class ComposeScreen(
     //?} else
     //protected open val underlay: (() -> Unit)? get() = null
 
-    //? if >= 1.21.11 {
+    //? if >= 1.21.8 {
     protected open fun extractBeneathBlur(ctx: GuiGraphicsExtractor): Boolean = false
 
     private var paintedWithBackdrop = false
@@ -563,7 +563,7 @@ abstract class ComposeScreen(
 
     private fun coverWith(overlay: Screen) {
         coveredBy = overlay
-        //? if > 1.8.9 && < 1.21.11
+        //? if > 1.8.9 && < 1.21.8
         //GlHost.coverScreen = overlay
         ComposeSceneContextImpl.resetPointerIcon()
         wheel.stop()
@@ -591,7 +591,7 @@ abstract class ComposeScreen(
     }
 
     private fun uncover() {
-        //? if > 1.8.9 && < 1.21.11
+        //? if > 1.8.9 && < 1.21.8
         //if (GlHost.coverScreen === coveredBy) GlHost.coverScreen = null
         coveredBy = null
         if (keyboardArea != null) sceneDirty = true
@@ -611,7 +611,7 @@ abstract class ComposeScreen(
 
     private fun isPresented(): Boolean {
         val current = McScreens.current() ?: return false
-        //? if >= 1.21.11 {
+        //? if >= 1.21.8 {
         return current === this || current === coveredBy
         //?} else
         //return current === this || (current === coveredBy && GlHost.drawingCover)
@@ -714,7 +714,7 @@ abstract class ComposeScreen(
         if (liveScene() == null) return
         syncKeyboardField()
 
-        //? if >= 1.21.11 {
+        //? if >= 1.21.8 {
         val backdrop = UiBlur.backdrop != null
         if (backdrop != paintedWithBackdrop) {
             paintedWithBackdrop = backdrop
@@ -724,7 +724,7 @@ abstract class ComposeScreen(
         val wasDirty = sceneDirty || awaitingFirstFrame || renderMode == RenderMode.CONTINUOUS
         sceneDirty = false
         awaitingFirstFrame = false
-        //? if >= 1.21.11 {
+        //? if >= 1.21.8 {
         profile.measure(ProfilePhase.Record) { recording.render(ctx, wasDirty, paintFrame) }
         //?} else
         //profile.within { GlHost.screen(wasDirty, blurAlpha(), underlay, wantsBackdrop(), beneathBlur, paintFrame) }
@@ -755,7 +755,7 @@ abstract class ComposeScreen(
         return HostCallbacks.call(options, "ComposeOptions.onFrame", false) { options.onFrame(this) }
     }
 
-    //? if >= 1.21.11
+    //? if >= 1.21.8
     private val recording = Recording()
 
     private val paintFrame: (RenderContext) -> Unit = { paint(it) }

@@ -1,7 +1,7 @@
 //~ main_render_target
 package org.polyfrost.compose.minecraft.render.blaze
 
-//? if >= 1.21.11 {
+//? if >= 1.21.8 {
 import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.buffers.GpuBuffer
@@ -225,6 +225,7 @@ object UiBlur {
     private fun draw(pass: PostPass, input: GpuTextureView, output: RenderTarget, info: GpuBuffer) {
         val access = pass as PostPassAccessor
         val view = output.colorTextureView ?: return
+        //? if >= 1.21.11
         val sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
         //? if >= 26.2 {
         val clear = Optional.empty<Vector4fc>()
@@ -240,8 +241,14 @@ object UiBlur {
             for ((name, buffer) in access.`polycompose$getCustomUniforms`()) rp.setUniform(name, buffer)
             //? if >= 26.3 {
             rp.setUniform("InSampler", input, sampler)
-            //?} else
-            //rp.bindTexture("InSampler", input, sampler)
+            //?} elif >= 1.21.11 {
+            /*rp.bindTexture("InSampler", input, sampler)
+            *///?} else {
+            /*legacyFilter(input, FilterMode.LINEAR)
+            rp.bindSampler("InSampler", input)
+            *///?}
+            //? if = 1.21.8
+            //rp.setVertexBuffer(0, RenderSystem.getQuadVertexBuffer())
             //? if >= 26.2 {
             rp.draw(3, 1, 0, 0)
             //?} else
