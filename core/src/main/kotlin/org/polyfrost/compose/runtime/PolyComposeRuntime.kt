@@ -11,7 +11,8 @@ public class PolyComposeRuntime(private val host: PolyComposeClock = PolyCompose
     public val root: RootNode = RootNode()
 
     private val applier = PolyApplier(root)
-    private val composition = Composition(applier, host.recomposer)
+    private val recomposer = host.newRecomposer()
+    private val composition = Composition(applier, recomposer)
 
     public var revision: Long = 0L
         private set
@@ -131,7 +132,11 @@ public class PolyComposeRuntime(private val host: PolyComposeClock = PolyCompose
     }
 
     public fun dispose() {
-        composition.dispose()
+        try {
+            composition.dispose()
+        } finally {
+            recomposer.cancel()
+        }
     }
 
     private companion object {

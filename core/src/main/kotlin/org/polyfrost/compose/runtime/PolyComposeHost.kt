@@ -1,26 +1,46 @@
 package org.polyfrost.compose.runtime
 
 import androidx.compose.runtime.BroadcastFrameClock
-import androidx.compose.runtime.CompositionContext
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.snapshots.Snapshot
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.polyfrost.compose.host.HostErrors
 import java.util.concurrent.atomic.AtomicBoolean
 
 public class PolyComposeClock {
     private val clock = BroadcastFrameClock()
-    private val scope = CoroutineScope(Dispatchers.Unconfined + clock)
+    private val scope = CoroutineScope(Dispatchers.Unconfined + clock + SupervisorJob())
 
-    private val recomposerImpl = Recomposer(scope.coroutineContext).also { r ->
+    @Volatile private var live: Array<Recomposer> = emptyArray()
+    @Volatile private var retiredChanges = 0L
+    private val lock = Any()
+
+    internal fun newRecomposer(): Recomposer {
+        val r = Recomposer(scope.coroutineContext)
+        synchronized(lock) { live += r }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            r.runRecomposeAndApplyChanges()
+            try {
+                r.runRecomposeAndApplyChanges()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
+                if (e is VirtualMachineError) throw e
+                HostErrors.error("Compose content failed and stopped updating; other compositions are unaffected", e)
+            } finally {
+                r.cancel()
+                synchronized(lock) {
+                    retiredChanges += r.changeCount
+                    live = live.filter { it !== r }.toTypedArray()
+                }
+            }
         }
+        return r
     }
-
-    internal val recomposer: CompositionContext get() = recomposerImpl
 
     private val inFrame = AtomicBoolean(false)
 
@@ -28,9 +48,9 @@ public class PolyComposeClock {
         if (!inFrame.compareAndSet(false, true)) return false
         try {
             if (notify) Snapshot.sendApplyNotifications()
-            val appliedBefore = recomposerImpl.changeCount
+            val appliedBefore = changeCount
             clock.sendFrame(nanos)
-            appliedChange = recomposerImpl.changeCount != appliedBefore
+            appliedChange = changeCount != appliedBefore
             return appliedChange
         } finally {
             inFrame.set(false)
@@ -40,7 +60,13 @@ public class PolyComposeClock {
     public var appliedChange: Boolean = false
         private set
 
-    public val changeCount: Long get() = recomposerImpl.changeCount
+    public val changeCount: Long
+        get() {
+            val rs = live
+            var total = retiredChanges
+            for (r in rs) total += r.changeCount
+            return total
+        }
 }
 
 public object PolyComposeHost {
