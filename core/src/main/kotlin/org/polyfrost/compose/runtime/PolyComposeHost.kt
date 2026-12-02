@@ -4,6 +4,7 @@ import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -14,15 +15,23 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 public class PolyComposeClock {
     private val clock = BroadcastFrameClock()
-    private val scope = CoroutineScope(Dispatchers.Unconfined + clock + SupervisorJob())
+    private val effectErrors = CoroutineExceptionHandler { _, e ->
+        if (e is VirtualMachineError) {
+            val t = Thread.currentThread()
+            t.uncaughtExceptionHandler.uncaughtException(t, e)
+        } else {
+            HostErrors.error("Compose effect failed; its composition stopped updating, other compositions are unaffected", e)
+        }
+    }
+    private val scope = CoroutineScope(Dispatchers.Unconfined + clock + SupervisorJob() + effectErrors)
 
-    @Volatile private var live: Array<Recomposer> = emptyArray()
-    @Volatile private var retiredChanges = 0L
+    private val live = mutableListOf<Recomposer>()
+    private var retiredChanges = 0L
     private val lock = Any()
 
     internal fun newRecomposer(): Recomposer {
         val r = Recomposer(scope.coroutineContext)
-        synchronized(lock) { live += r }
+        synchronized(lock) { live.add(r) }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 r.runRecomposeAndApplyChanges()
@@ -35,7 +44,7 @@ public class PolyComposeClock {
                 r.cancel()
                 synchronized(lock) {
                     retiredChanges += r.changeCount
-                    live = live.filter { it !== r }.toTypedArray()
+                    live.remove(r)
                 }
             }
         }
@@ -61,12 +70,7 @@ public class PolyComposeClock {
         private set
 
     public val changeCount: Long
-        get() {
-            val rs = live
-            var total = retiredChanges
-            for (r in rs) total += r.changeCount
-            return total
-        }
+        get() = synchronized(lock) { retiredChanges + live.sumOf { it.changeCount } }
 }
 
 public object PolyComposeHost {
