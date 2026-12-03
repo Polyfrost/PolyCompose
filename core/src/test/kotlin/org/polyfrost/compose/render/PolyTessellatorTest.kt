@@ -2,6 +2,7 @@ package org.polyfrost.compose.render
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.LinearGradientShader
@@ -699,24 +700,37 @@ class PolyTessellatorTest {
     }
 
     @Test
-    fun onePixelRoundRectBorderKeepsItsHole() = thinRoundRectBorderKeepsItsHole(antiAliased = true)
-
-    @Test
-    fun onePixelRoundRectBorderKeepsItsHoleWithoutAntiAliasing() = thinRoundRectBorderKeepsItsHole(antiAliased = false)
-
-    private fun thinRoundRectBorderKeepsItsHole(antiAliased: Boolean) {
+    fun onePixelRoundRectBorderKeepsItsHole() {
         PolyCompose.install()
-        for (s in listOf(1f, 1.01f, 0.6f)) for (h in listOf(33f, 34.5f, 40f)) {
-            val outer = RoundRect(0f, 0f, 120f, h, CornerRadius(14f), CornerRadius(14f), CornerRadius(3f), CornerRadius(14f))
-            val inner = RoundRect(s, s, 120f - s, h - s, CornerRadius(14f - s), CornerRadius(14f - s), CornerRadius(3f - s), CornerRadius(14f - s))
+        for (aa in listOf(true, false)) for (h in listOf(33f, 34.5f)) for (t in listOf(0f, 0.2f, 0.7f)) {
+            val outer = RoundRect(0f, t, 120f, t + h, CornerRadius(14f), CornerRadius(14f), CornerRadius(3f), CornerRadius(14f))
+            val inner = RoundRect(1f, t + 1f, 119f, t + h - 1f, CornerRadius(13f), CornerRadius(13f), CornerRadius(2f), CornerRadius(13f))
             val border = Path().apply { addRoundRect(outer) }
             border.op(border, Path().apply { addRoundRect(inner) }, PathOperation.Difference)
-            val r = Recorder().apply { antiAlias(antiAliased) }
+            val r = Recorder().apply { antiAlias(aa) }
             PolyCanvas(r).drawPath(border, PolyPaint())
             val b = r.done()
-            assertEquals(0, b.alphaAt(60f, h / 2f), "hole at stroke $s, height $h")
-            assertTrue(b.alphaAt(60f, s / 2f) > 64, "band at stroke $s, height $h")
+            val at = "aa $aa, height $h, top $t"
+            assertEquals(0, b.alphaAt(60f, t + h / 2f), "hole at $at")
+            assertTrue(b.alphaAt(60f, t + 0.5f) > 64, "top band at $at")
+            assertTrue(b.alphaAt(60f, t + h - 0.5f) > 64, "bottom band at $at")
+            for (x in 0..240) for (dy in 0..8) for (y in listOf(t - 1f + dy * 0.5f, t + h - 3f + dy * 0.5f)) {
+                assertTrue(b.alphaAt(x * 0.5f + 0.13f, y + 0.07f) <= 256, "overdraw at ${x * 0.5f},$y $at")
+            }
         }
+    }
+
+    @Test
+    fun tightHoleKeepsAntiAliasingAwayFromTheGap() {
+        PolyCompose.install()
+        val shape = Path().apply { addRect(Rect(0f, 0f, 40f, 40f)) }
+        shape.op(shape, Path().apply { addRect(Rect(1f, 10f, 30f, 30f)) }, PathOperation.Difference)
+        val r = Recorder()
+        PolyCanvas(r).drawPath(shape, PolyPaint())
+        val b = r.done()
+        assertEquals(0, b.alphaAt(15f, 20f), "hole")
+        assertTrue(b.alphaAt(0.5f, 20f) > 64, "tight band")
+        assertTrue(b.alphaAt(30f, 20f) in 64..192, "distant hole edge is antialiased: ${b.alphaAt(30f, 20f)}")
     }
 
     private fun List<Batch>.alphaAt(px: Float, py: Float): Int {
