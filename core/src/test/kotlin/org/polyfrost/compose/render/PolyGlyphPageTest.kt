@@ -1,6 +1,8 @@
 package org.polyfrost.compose.render
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -32,8 +34,28 @@ class PolyGlyphPageTest {
         val atlas = PolyGlyphPage.atlas(face, 4000)
         repeat(5) { PolyGlyphPage.glyph(atlas, face, 4000, it) }
         val bitmap = PolyBitmap(200, 200, ByteArray(200 * 200 * 4))
+        PolyGlyphPage.bitmap(bitmap)
         val g = PolyGlyphPage.bitmap(bitmap)
         assertTrue(g != null && g.page === PolyGlyphPage.pages.last())
+    }
+
+    @Test
+    fun oneOffBitmapsLeaveTheAtlasAlone() {
+        val revision = PolyGlyphPage.revision
+        repeat(200) { assertNull(PolyGlyphPage.bitmap(PolyBitmap(256, 1, ByteArray(256 * 4)))) }
+        assertEquals(revision, PolyGlyphPage.revision)
+    }
+
+    @Test
+    fun bitmapsDrawnAgainGetAndKeepASlot() {
+        val bitmap = PolyBitmap(4, 4, ByteArray(64))
+        assertFalse(PolyGlyphPage.pending(bitmap))
+        assertNull(PolyGlyphPage.bitmap(bitmap))
+        assertTrue(PolyGlyphPage.pending(bitmap))
+        val g = PolyGlyphPage.bitmap(bitmap)
+        assertNotNull(g)
+        assertFalse(PolyGlyphPage.pending(bitmap))
+        repeat(3) { assertSame(g, PolyGlyphPage.bitmap(bitmap)) }
     }
 
     @Test
