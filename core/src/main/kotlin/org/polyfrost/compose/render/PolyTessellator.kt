@@ -21,6 +21,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
+import kotlin.math.withSign
 
 public abstract class PolyTessellator : PolyRenderer {
     // explicit API mode demands visibility on members of these protected classes, yet the
@@ -1219,8 +1220,8 @@ public abstract class PolyTessellator : PolyRenderer {
                 bucket = snapped
             }
         }
-        val kx = k * ax / big
-        val ky = k * ay / big
+        val kx = (k * ax / big).withSign(state.sx)
+        val ky = (k * ay / big).withSign(state.sy)
         runFace = face
         runBucket = bucket
         runOutline = outline
@@ -1572,6 +1573,9 @@ public abstract class PolyTessellator : PolyRenderer {
     private var shearBase = 0f
 
     private fun glyphQuad(x0: Float, y0: Float, x1: Float, y1: Float, u0: Float, v0: Float, u1: Float, v1: Float, c: Int) {
+        // a quad mirrored on one axis winds backwards, which culling pipelines drop
+        if (x1 < x0) return glyphQuad(x1, y0, x0, y1, u1, v0, u0, v1, c)
+        if (y1 < y0) return glyphQuad(x0, y1, x1, y0, u0, v1, u1, v0, c)
         if (shearX == 0f) return quadPx(x0, y0, x1, y1, u0, v0, u1, v1, c)
         val s0 = shearX * (shearBase - y0)
         val s1 = shearX * (shearBase - y1)

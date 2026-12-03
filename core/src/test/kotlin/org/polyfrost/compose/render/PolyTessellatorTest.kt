@@ -780,6 +780,35 @@ class PolyTessellatorTest {
     }
 
     @Test
+    fun mirroredTextFlipsGlyphsInPlace() {
+        val face = object : PolyGlyphPage.Face {
+            override fun glyph(codepoint: Int) = 1
+            override fun advance(glyph: Int) = 1f
+            // like stb, a non-positive pixel size rasterizes nothing
+            override fun raster(glyph: Int, pixelSize: Float) = if (pixelSize > 0f) PolyGlyphPage.Raster(0, -4, 2, 4, ByteArray(8) { -1 }) else null
+        }
+        val old = PolyGlyphPage.rasterizer
+        PolyGlyphPage.rasterizer = object : PolyGlyphPage.Rasterizer { override fun face(name: String) = face }
+        try {
+            for (sy in listOf(1f, -1f)) {
+                fun bounds(draw: Recorder.() -> Unit): List<Float> {
+                    val b = Recorder().run { scale(-1f, sy); draw(); done() }.single()
+                    assertWinding(b)
+                    val xs = (0 until 4).map { b.verts[it * 4] }
+                    val ys = (0 until 4).map { b.verts[it * 4 + 1] }
+                    assertTrue(b.verts[xs.indexOf(xs.max()) * 4 + 2] < b.verts[xs.indexOf(xs.min()) * 4 + 2], "texture not mirrored at scale -1, $sy")
+                    return listOf(xs.min(), ys.min(), xs.max(), ys.max())
+                }
+                val top = if (sy > 0f) 16f else -20f
+                assertEquals(listOf(-12f, top, -10f, top + 4f), bounds { text("a", 10f, 20f, -1, PolyFont("mirror", 4f)) })
+                assertEquals(listOf(-13f, top - 1f, -9f, top + 5f), bounds { textOutline("a", 10f, 20f, -1, PolyFont("mirror", 4f), 1f) })
+            }
+        } finally {
+            PolyGlyphPage.rasterizer = old
+        }
+    }
+
+    @Test
     fun mcOutlineCoversEachPixelOnce() {
         val face = object : PolyGlyphPage.Face {
             override fun glyph(codepoint: Int) = 1

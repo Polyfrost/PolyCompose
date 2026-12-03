@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fixed mirrored text drawing its letters unflipped
+
 ## [3.1.2]
 
 - Item icons on 1.21.8 and newer are drawn by vanilla's own GUI item renderer, so animated and enchanted items, oversized models such as tridents, and resource pack item models look the same as in vanilla menus
