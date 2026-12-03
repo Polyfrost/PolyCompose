@@ -3,6 +3,7 @@
 import dev.detekt.gradle.Detekt
 import net.ltgt.gradle.errorprone.errorprone
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
@@ -78,7 +79,11 @@ kotlin {
         allWarningsAsErrors = true
         extraWarnings = true
         progressiveMode = true
-        freeCompilerArgs.add("-Xwarning-level=REDUNDANT_VISIBILITY_MODIFIER:disabled")
+        returnValueCheckerMode.set(ReturnValueCheckerMode.Disabled)
+        freeCompilerArgs.addAll(
+            "-Xwarning-level=CAN_BE_VAL:disabled", // KT-90674
+            "-Xwarning-level=REDUNDANT_VISIBILITY_MODIFIER:disabled",
+        )
     }
     explicitApi()
     abiValidation {

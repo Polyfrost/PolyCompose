@@ -12,6 +12,7 @@ import net.ltgt.gradle.errorprone.errorprone
 import net.ornithemc.ploceus.api.PloceusGradleExtensionApi
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
+import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.nio.file.FileSystems
 import java.nio.file.Files
@@ -314,7 +315,11 @@ tasks.withType<KotlinCompile>().configureEach {
         allWarningsAsErrors = true
         extraWarnings = true
         progressiveMode = true
-        freeCompilerArgs.add("-Xdont-warn-on-error-suppression")
+        returnValueCheckerMode.set(ReturnValueCheckerMode.Disabled)
+        freeCompilerArgs.addAll(
+            "-Xdont-warn-on-error-suppression",
+            "-Xwarning-level=CAN_BE_VAL:disabled", // KT-90674
+        )
     }
 }
 

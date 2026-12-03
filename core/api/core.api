@@ -269,22 +269,6 @@ public final class org/polyfrost/compose/composables/BlurredImageKt {
 	public static synthetic fun drawBlurredImage-JqoCqck$default (Landroidx/compose/ui/graphics/drawscope/DrawScope;Lorg/polyfrost/compose/render/PolyBitmap;FJJFLandroidx/compose/ui/graphics/ColorFilter;ILjava/lang/Object;)V
 }
 
-public final class org/polyfrost/compose/composables/ComposableSingletons$ComposablesKt {
-	public static final field INSTANCE Lorg/polyfrost/compose/composables/ComposableSingletons$ComposablesKt;
-	public fun <init> ()V
-	public final fun getLambda$-1248108146$polycompose ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-669139357$polycompose ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1218149997$polycompose ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class org/polyfrost/compose/composables/ComposableSingletons$NodeComposablesKt {
-	public static final field INSTANCE Lorg/polyfrost/compose/composables/ComposableSingletons$NodeComposablesKt;
-	public fun <init> ()V
-	public final fun getLambda$-1746888551$polycompose ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-47418694$polycompose ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$882349627$polycompose ()Lkotlin/jvm/functions/Function2;
-}
-
 public final class org/polyfrost/compose/composables/ComposablesKt {
 	public static final fun PolyBox (Lorg/polyfrost/compose/composables/PolyModifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun PolyCanvas (Lorg/polyfrost/compose/composables/PolyModifier;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;I)V

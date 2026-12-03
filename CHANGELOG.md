@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- - Updated Kotlin to 2.5.0. PolyCompose now requires Fabric Language Kotlin 1.14.4+kotlin.2.5.0 or above
+
 ## [3.1.2]
 
 - Item icons on 1.21.8 and newer are drawn by vanilla's own GUI item renderer, so animated and enchanted items, oversized models such as tridents, and resource pack item models look the same as in vanilla menus

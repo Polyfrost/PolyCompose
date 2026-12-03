@@ -18,7 +18,7 @@ Add PolyCompose to `depends` in your `fabric.mod.json` (or `ornithe.mod.json` on
 }
 ```
 
-PolyCompose ships the Compose runtime itself, so don't bundle Compose in your own jar. Apply the Kotlin Compose compiler plugin with the same Kotlin version PolyCompose is built with (2.4.21), and keep Compose on `compileOnly`.
+PolyCompose ships the Compose runtime itself, so don't bundle Compose in your own jar. Apply the Kotlin Compose compiler plugin with the same Kotlin version PolyCompose is built with (2.5.0), and keep Compose on `compileOnly`.
 
 The examples in these pages use Mojang names from 26.3. Older versions use different class names in places (`GuiGraphics` instead of `GuiGraphicsExtractor`, and Feather names on 1.8.9), but the PolyCompose calls stay the same unless a page says otherwise.
 
