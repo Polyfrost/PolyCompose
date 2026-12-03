@@ -166,7 +166,7 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     override fun valid(captured: Any): Boolean {
         val c = captured as Captured
         val bitmaps = c.bitmaps
-        for (i in bitmaps.indices) if (BitmapTextures.get(bitmaps[i]) !== c.refs[i]) return false
+        for (i in bitmaps.indices) if (BitmapTextures.get(bitmaps[i]) !== c.refs[i] || PolyGlyphPage.pending(bitmaps[i])) return false
         val textures = c.textures ?: LayerOp.texturesOf(c.ops).also { c.textures = it }
         if (anyIndexed(textures) { it.isClosed }) return false
         if (c.glyphGeneration != GlyphAtlas.generation) {
@@ -2376,7 +2376,7 @@ object BlazeHud {
     @JvmStatic
     fun render(gfx: GuiGraphicsExtractor, draw: (stable: RenderContext, volatile: RenderContext) -> Unit) {
         val guiScale = Minecraft.getInstance().window.guiScale.toFloat()
-        if (dirty || guiScale != scale || stable.stale() || volatile.stale()) {
+        if (dirty || guiScale != scale || stable.stale() || volatile.stale() || stable.pending() || volatile.pending()) {
             scale = guiScale
             val a = reuse(stableRenderer, guiScale).also { stableRenderer = it }
             val b = reuse(volatileRenderer, guiScale).also { volatileRenderer = it }
@@ -2455,6 +2455,7 @@ internal class Recording(private val coalesce: Boolean = true, private val coale
     private var raw: List<(GuiGraphicsExtractor) -> Unit> = emptyList()
     private var stable = 0
     private var pin = BitmapTextures.unpinned
+    private var bitmaps: List<PolyBitmap> = emptyList()
     private var scale = 0f
     private var gameFrame = false
     private var lives: List<LiveDraw> = emptyList()
@@ -2466,7 +2467,7 @@ internal class Recording(private val coalesce: Boolean = true, private val coale
 
     fun render(gfx: GuiGraphicsExtractor, dirty: Boolean, draw: (RenderContext) -> Unit) {
         val guiScale = Minecraft.getInstance().window.guiScale.toFloat()
-        if (dirty || guiScale != scale || stale()) {
+        if (dirty || guiScale != scale || stale() || pending()) {
             scale = guiScale
             val reused = spare?.takeIf { it.matches(guiScale) }
             spare = null
@@ -2504,6 +2505,7 @@ internal class Recording(private val coalesce: Boolean = true, private val coale
         collectTextures(raw)
         pin.release()
         pin = BitmapTextures.pin(renderer.bitmaps, true)
+        bitmaps = ArrayList(renderer.bitmaps)
     }
 
     private fun sameOps(a: List<(GuiGraphicsExtractor) -> Unit>, b: List<(GuiGraphicsExtractor) -> Unit>): Boolean {
@@ -2530,6 +2532,9 @@ internal class Recording(private val coalesce: Boolean = true, private val coale
     }
 
     fun stale(): Boolean = anyIndexed(textures) { it.isClosed }
+
+    // bitmaps first drawn from their own textures get an atlas slot once drawn again, which needs a redraw
+    fun pending(): Boolean = anyIndexed(bitmaps, PolyGlyphPage::pending)
 
     fun idle() {
         pin.touch()

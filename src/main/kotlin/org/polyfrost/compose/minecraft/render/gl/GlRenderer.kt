@@ -1980,7 +1980,8 @@ internal object GlTextures {
 
     fun external(id: Int): Tex = external.getOrPut(id) { Tex(null, id) }
 
-    fun alive(key: Any): Boolean = key !is Tex || key.bitmap.let { it == null || bitmaps.peek(it)?.texture === key }
+    // a bitmap pending an atlas slot gets one once drawn again, so batches drawing it from its own texture are worth redrawing
+    fun alive(key: Any): Boolean = key !is Tex || key.bitmap.let { it == null || bitmaps.peek(it)?.texture === key && !PolyGlyphPage.pending(it) }
 
     fun itemAtlas(batches: List<GlProgram.Batch>): Boolean {
         for (i in batches.indices) {

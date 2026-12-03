@@ -1,6 +1,7 @@
 package org.polyfrost.compose.render
 
 import java.nio.IntBuffer
+import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
@@ -753,6 +754,7 @@ public object PolyGlyphPage {
 
     private val bitmaps = WeakHashMap<PolyBitmap, Glyph>()
     private val placedLineages = WeakHashMap<Any, Boolean>()
+    private val seenOnce = Collections.newSetFromMap(WeakHashMap<PolyBitmap, Boolean>())
     private var bitmapArea = 0
     private var placedSince = 0L
     private var placed = 0
@@ -763,20 +765,30 @@ public object PolyGlyphPage {
         if (b.width > BITMAP_MAX || b.height > BITMAP_MAX) return null
         val lineage = b.lineage
         if (lineage != null && placedLineages.containsKey(lineage)) return null
-        val now = System.nanoTime()
-        if (now - placedSince > 1_000_000_000L) { placedSince = now; placed = 0 }
-        if (++placed > 128) return null
         val area = (b.width + 2) * (b.height + 2)
         if (bitmapArea + area > BITMAP_AREA) {
             bitmapArea = bitmapArea()
             if (bitmapArea + area > BITMAP_AREA) return null
         }
+        // only bitmaps drawn again get a slot, so one-offs (such as a ramp per frame while a colour is dragged) don't use up the atlas
+        if (!seenOnce.remove(b)) {
+            seenOnce += b
+            return null
+        }
+        val now = System.nanoTime()
+        if (now - placedSince > 1_000_000_000L) { placedSince = now; placed = 0 }
+        if (++placed > 128) return null
         val g = current().place(b) ?: newPage().place(b) ?: return null
         bitmapArea += area
         bitmaps[b] = g
         if (lineage != null) placedLineages[lineage] = true
         return g
     }
+
+    /** Whether [b] is due a slot when next drawn, so recordings that drew it from its own texture are worth redrawing. */
+    @ApiStatus.Internal
+    @JvmStatic
+    public fun pending(b: PolyBitmap): Boolean = b in seenOnce
 
     private fun bitmapArea(): Int {
         var sum = 0

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fixed gradients and images that are only drawn once, such as the colour picker's gradients while a colour is dragged, gradually using up texture space shared by the UI and HUDs, which made later drawing slower and used more memory
+
 ## [3.1.2]
 
 - Item icons on 1.21.8 and newer are drawn by vanilla's own GUI item renderer, so animated and enchanted items, oversized models such as tridents, and resource pack item models look the same as in vanilla menus

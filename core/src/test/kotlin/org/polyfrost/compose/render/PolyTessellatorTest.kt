@@ -39,6 +39,12 @@ class PolyTessellatorTest {
         fun done() = also { flush() }.batches
     }
 
+    // Bitmaps only get an atlas slot once drawn again, so this draws a frame ahead to see what later frames look like
+    private fun secondFrame(draw: Recorder.() -> Unit): List<Batch> {
+        Recorder().draw()
+        return Recorder().apply(draw).done()
+    }
+
     private class Group(val items: List<Any>, val alpha: Float)
 
     private class GlyphRecorder : PolyTessellator() {
@@ -109,7 +115,7 @@ class PolyTessellatorTest {
     @Test
     fun nearestImageUvsSitOffTexelTies() {
         val bmp = PolyBitmap(16, 16, ByteArray(16 * 16 * 4) { -1 })
-        fun firstVertex(q: FilterQuality) = Recorder().run { image(bmp, 3f, 5f, 52f, 52f, 0f, 0f, 1f, 1f, -1, q); done() }.single().verts
+        fun firstVertex(q: FilterQuality) = secondFrame { image(bmp, 3f, 5f, 52f, 52f, 0f, 0f, 1f, 1f, -1, q) }.single().verts
         val linear = firstVertex(FilterQuality.Low)
         val nearest = firstVertex(FilterQuality.None)
         val texelU = abs(linear[10] - linear[2]) / 16f
@@ -527,9 +533,7 @@ class PolyTessellatorTest {
 
     @Test
     fun linearGradientMapsPositionToTheRamp() {
-        val r = Recorder()
-        r.rectGradient(0f, 0f, 100f, 10f, PolyGradient.horizontal(0xFFFF0000.toInt(), 0xFF0000FF.toInt()), 0f)
-        val b = r.done().single()
+        val b = secondFrame { rectGradient(0f, 0f, 100f, 10f, PolyGradient.horizontal(0xFFFF0000.toInt(), 0xFF0000FF.toInt()), 0f) }.single()
         val page = b.texture as PolyGlyphPage.Page
         val s = PolyGlyphPage.SIZE
         val left = b.verts[2] * s - (0.5f + 255f * b.verts[0] / 100f)
@@ -549,13 +553,13 @@ class PolyTessellatorTest {
     @Test
     fun gradientPathsSampleTheRampAndBatchWithShapes() {
         PolyCompose.install()
-        val r = Recorder()
-        val canvas = PolyCanvas(r)
         val gradient = PolyPaint().apply { shader = LinearGradientShader(Offset.Zero, Offset(100f, 0f), listOf(Color.Red, Color.Blue)) }
-        canvas.drawPath(Path().apply { moveTo(0f, 0f); lineTo(100f, 0f); lineTo(0f, 10f); close() }, gradient)
-        canvas.drawPath(Path().apply { moveTo(10f, 20f); lineTo(90f, 20f) }, gradient.copy().apply { style = PaintingStyle.Stroke; strokeWidth = 2f })
-        canvas.drawPath(Path().apply { moveTo(0f, 30f); lineTo(10f, 30f); lineTo(0f, 40f); close() }, PolyPaint())
-        val b = r.done().single()
+        val b = secondFrame {
+            val canvas = PolyCanvas(this)
+            canvas.drawPath(Path().apply { moveTo(0f, 0f); lineTo(100f, 0f); lineTo(0f, 10f); close() }, gradient)
+            canvas.drawPath(Path().apply { moveTo(10f, 20f); lineTo(90f, 20f) }, gradient.copy().apply { style = PaintingStyle.Stroke; strokeWidth = 2f })
+            canvas.drawPath(Path().apply { moveTo(0f, 30f); lineTo(10f, 30f); lineTo(0f, 40f); close() }, PolyPaint())
+        }.single()
         val page = b.texture as PolyGlyphPage.Page
         val s = PolyGlyphPage.SIZE
         var shaded = 0
@@ -576,6 +580,17 @@ class PolyTessellatorTest {
     }
 
     @Test
+    fun rampsReadPastTheirEndsStillTakeUpTheirPendingSlot() {
+        PolyCompose.install()
+        val paint = PolyPaint().apply { shader = LinearGradientShader(Offset(40f, 0f), Offset(60f, 0f), listOf(Color(0xFF102030), Color(0xFF302010))) }
+        fun draw(from: Float, to: Float) = Recorder().apply { PolyCanvas(this).drawRect(from, 0f, to, 10f, paint) }.done().single().texture
+        draw(45f, 55f)
+        val past = draw(0f, 100f)
+        assertTrue(past is PolyBitmap)
+        assertFalse(PolyGlyphPage.pending(past as PolyBitmap))
+    }
+
+    @Test
     fun strokeGradientFollowsGradientDirectionUnderTransform() {
         val r = Recorder()
         r.translate(30f, 5f)
@@ -593,9 +608,7 @@ class PolyTessellatorTest {
 
     @Test
     fun shadowIsNineSlicesOfABlurredMask() {
-        val r = Recorder()
-        r.shadow(10f, 10f, 40f, 60f, 4f, PolyShadow(PolyColor(0x80000000.toInt()), 6f, 0f, 0f, 0f))
-        val b = r.done().single()
+        val b = secondFrame { shadow(10f, 10f, 40f, 60f, 4f, PolyShadow(PolyColor(0x80000000.toInt()), 6f, 0f, 0f, 0f)) }.single()
         assertEquals(9 * 4, b.colors.size)
         assertTrue(b.colors.all { it == 0x80000000.toInt() })
         val page = b.texture as PolyGlyphPage.Page
@@ -606,15 +619,13 @@ class PolyTessellatorTest {
         val xs = b.verts.filterIndexed { i, _ -> i % 4 == 0 }
         assertEquals(30f, (xs.min() + xs.max()) / 2f, 1e-3f)
         assertTrue(xs.min() < 10f - 6f)
-        val small = Recorder().apply { shadow(0f, 0f, 4f, 4f, 2f, PolyShadow(PolyColor(0x80000000.toInt()), 6f, 0f, 4f, 0f)) }.done().single()
+        val small = secondFrame { shadow(0f, 0f, 4f, 4f, 2f, PolyShadow(PolyColor(0x80000000.toInt()), 6f, 0f, 4f, 0f)) }.single()
         assertEquals(4 * 4, small.colors.size)
     }
 
     @Test
     fun bigShadowMaskIsDownsampledButKeepsItsExtent() {
-        val r = Recorder()
-        r.shadow(0f, 0f, 400f, 300f, 20f, PolyShadow(PolyColor(0x80000000.toInt()), 50f, 0f, 0f, 0f))
-        val b = r.done().single()
+        val b = secondFrame { shadow(0f, 0f, 400f, 300f, 20f, PolyShadow(PolyColor(0x80000000.toInt()), 50f, 0f, 0f, 0f)) }.single()
         assertEquals(9 * 4, b.colors.size)
         val page = b.texture as PolyGlyphPage.Page
         val s = PolyGlyphPage.SIZE
@@ -631,8 +642,8 @@ class PolyTessellatorTest {
     @Test
     fun shadowWithHoleSkipsOnlyTheInsideOfTheHole() {
         val sh = PolyShadow(PolyColor(0x80000000.toInt()), 50f, 0f, 0f, 0f)
-        val full = Recorder().apply { shadow(-4f, 9f, 408f, 308f, 24f, sh) }.done().single()
-        val holed = Recorder().apply { shadowWithHole(-4f, 9f, 408f, 308f, 24f, sh, 0f, 0f, 400f, 300f, 20f) }.done().single()
+        val full = secondFrame { shadow(-4f, 9f, 408f, 308f, 24f, sh) }.single()
+        val holed = secondFrame { shadowWithHole(-4f, 9f, 408f, 308f, 24f, sh, 0f, 0f, 400f, 300f, 20f) }.single()
         fun hits(b: Batch, x: Float, y: Float): Int {
             var n = 0
             for (q in 0 until b.colors.size / 4) {
@@ -679,13 +690,13 @@ class PolyTessellatorTest {
 
     @Test
     fun imageCarriesUvAndTint() {
-        val r = Recorder()
         val bmp = PolyBitmap(4, 4, ByteArray(64) { -1 })
-        r.saveLayerAlpha(0.5f)
-        r.image(bmp, 0f, 0f, 8f, 8f, 0.25f, 0f, 0.75f, 1f, 0xFF00FF00.toInt())
-        r.restore()
-        r.rect(0f, 0f, 2f, 2f, -1, 0f)
-        val b = r.done().single()
+        val b = secondFrame {
+            saveLayerAlpha(0.5f)
+            image(bmp, 0f, 0f, 8f, 8f, 0.25f, 0f, 0.75f, 1f, 0xFF00FF00.toInt())
+            restore()
+            rect(0f, 0f, 2f, 2f, -1, 0f)
+        }.single()
         assertTrue(b.texture is PolyGlyphPage.Page)
         val us = (0 until 4).map { b.verts[it * 4 + 2] * PolyGlyphPage.SIZE }.toSet()
         assertEquals(2, us.size)
@@ -931,6 +942,8 @@ class PolyTessellatorTest {
             override fun raster(glyph: Int, pixelSize: Float) = PolyGlyphPage.Raster(0, -4, 2, 4, ByteArray(8) { -1 })
         }
         val sheet = PolyBitmap(16, 16, ByteArray(16 * 16 * 4) { -1 })
+        // the sheet only gets its atlas slot once drawn again
+        PolyGlyphPage.bitmap(sheet)
         val glyph = McGlyph(sheet, 0f, 0f, 0.125f, 0.5f, 0f, 2f, 8f, 6f, 1f)
         val standIn = McGlyph(sheet, 0f, 0f, 0.25f, 0.5f, 0f, 4f, 8f, 6f, 1f)
         val rasterizer = PolyGlyphPage.rasterizer
@@ -966,6 +979,8 @@ class PolyTessellatorTest {
     @Test
     fun nearestMcGlyphsStartOnWholePixelsAndKeepTheirScale() {
         val sheet = PolyBitmap(16, 16, ByteArray(16 * 16 * 4) { -1 })
+        // the sheet only gets its atlas slot once drawn again
+        PolyGlyphPage.bitmap(sheet)
         val glyph = McGlyph(sheet, 0f, 0f, 0.5f, 0.5f, 0f, 8f, 8f, 8f, 1f)
         val source = McGlyphs.source
         McGlyphs.source = { glyph }
@@ -1078,10 +1093,9 @@ class PolyTessellatorTest {
     @Test
     fun nearestImagesBatchApart() {
         val bmp = PolyBitmap(4, 4, ByteArray(64) { -1 })
-        val b = Recorder().run {
+        val b = secondFrame {
             image(bmp, 0f, 0f, 8f, 8f, FilterQuality.None)
             image(bmp, 8f, 0f, 8f, 8f)
-            done()
         }
         assertEquals(listOf(true, false), b.map { it.nearest })
         assertEquals(b[0].texture, b[1].texture)

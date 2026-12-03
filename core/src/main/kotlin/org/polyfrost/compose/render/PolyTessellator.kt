@@ -478,8 +478,9 @@ public abstract class PolyTessellator : PolyRenderer {
         val k = deviceScale()
         val tex = fill?.bitmap ?: if (gradient.linear) ramp(gradient) else boxRaster(gradient, w / h, w * k, h * k)
         if (cpuOnly) return
-        // The atlas packs other textures next to the ramp, so a ramp read past its ends needs a texture of its own to clamp
-        val g = if (fill != null || gradient.linear && !inRamp(gradient, x, y, w, h)) null else atlasBitmap(tex)
+        // The atlas packs other textures next to the ramp, so a ramp read past its ends needs a texture of its own to clamp; it's still
+        // asked for, or a slot left pending by an earlier draw would keep recordings of this one redrawing
+        val g = if (fill != null) null else atlasBitmap(tex)?.takeUnless { gradient.linear && !inRamp(gradient, x, y, w, h) }
         begin(g?.page ?: bitmapTexture(tex), false)
         val s = state
         shadeSx = s.sx; shadeSy = s.sy; shadeTx = s.tx; shadeTy = s.ty

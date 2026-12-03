@@ -692,7 +692,7 @@ object GlHost {
         backdropFresh = fresh
         //? if < 1.21.8
         //if (drawsGuiOverScreen) glUnderlay?.let { gl.restored { drawGui(it) } }
-        val reuse = screenFrame?.takeUnless { glScreenDirty }
+        val reuse = screenFrame?.takeUnless { glScreenDirty || it.stale() }
         glScreenDirty = false
         screenFrame = drawGl(fbo, reuse, screenFrame, true, paint)
     }
