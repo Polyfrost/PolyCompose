@@ -69,11 +69,12 @@ internal object ProfilerKeybind {
 
     //? if > 1.8.9 {
     fun matches(key: Int): Boolean {
+        if (key == InputConstants.UNKNOWN.value) return false
         val bound = mapping ?: return !useMapping && key == InputConstants.KEY_F9
         return bound.saveString() == InputConstants.UNKNOWN.type.getOrCreate(key).name
     }
     //?} else {
-    /*fun matches(key: Int): Boolean = mapping?.let { KeyCodes.fromLegacy(it.keyCode).value } == key || (mapping == null && !useMapping && key == InputConstants.KEY_F9)
+    /*fun matches(key: Int): Boolean = key != InputConstants.UNKNOWN.value && mapping?.let { KeyCodes.fromLegacy(it.keyCode).value } == key || (mapping == null && !useMapping && key == InputConstants.KEY_F9)
     *///?}
 
     fun poll() {
