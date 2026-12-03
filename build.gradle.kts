@@ -1,8 +1,6 @@
 @file:Suppress("UnstableApiUsage")
 
 import dev.detekt.gradle.Detekt
-import java.nio.file.FileSystems
-import java.nio.file.Files
 import dev.kikugie.loomx.LoomCompatDependencyExtension
 import dev.kikugie.loomx.LoomCompatProjectExtension
 import dev.kikugie.stonecutter.build.StonecutterBuildExtension
@@ -12,9 +10,11 @@ import net.fabricmc.loom.build.nesting.NestableJarGenerationTask
 import net.fabricmc.loom.task.NestJarsAction
 import net.ltgt.gradle.errorprone.errorprone
 import net.ornithemc.ploceus.api.PloceusGradleExtensionApi
-import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import java.nio.file.FileSystems
+import java.nio.file.Files
 
 plugins {
     java
