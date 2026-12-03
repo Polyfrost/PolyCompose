@@ -1,11 +1,14 @@
 package org.polyfrost.compose.render
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.PaintingStyle
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -693,6 +696,27 @@ class PolyTessellatorTest {
         assertTrue(b.colors.take(4).all { it == 0x8000FF00.toInt() })
         val big = PolyBitmap(300, 2, ByteArray(300 * 2 * 4))
         assertEquals(big, Recorder().apply { image(big, 0f, 0f, 8f, 8f, 0f, 0f, 1f, 1f, -1) }.done().single().texture)
+    }
+
+    @Test
+    fun onePixelRoundRectBorderKeepsItsHole() = thinRoundRectBorderKeepsItsHole(antiAliased = true)
+
+    @Test
+    fun onePixelRoundRectBorderKeepsItsHoleWithoutAntiAliasing() = thinRoundRectBorderKeepsItsHole(antiAliased = false)
+
+    private fun thinRoundRectBorderKeepsItsHole(antiAliased: Boolean) {
+        PolyCompose.install()
+        for (s in listOf(1f, 1.01f, 0.6f)) for (h in listOf(33f, 34.5f, 40f)) {
+            val outer = RoundRect(0f, 0f, 120f, h, CornerRadius(14f), CornerRadius(14f), CornerRadius(3f), CornerRadius(14f))
+            val inner = RoundRect(s, s, 120f - s, h - s, CornerRadius(14f - s), CornerRadius(14f - s), CornerRadius(3f - s), CornerRadius(14f - s))
+            val border = Path().apply { addRoundRect(outer) }
+            border.op(border, Path().apply { addRoundRect(inner) }, PathOperation.Difference)
+            val r = Recorder().apply { antiAlias(antiAliased) }
+            PolyCanvas(r).drawPath(border, PolyPaint())
+            val b = r.done()
+            assertEquals(0, b.alphaAt(60f, h / 2f), "hole at stroke $s, height $h")
+            assertTrue(b.alphaAt(60f, s / 2f) > 64, "band at stroke $s, height $h")
+        }
     }
 
     private fun List<Batch>.alphaAt(px: Float, py: Float): Int {

@@ -831,9 +831,10 @@ public abstract class PolyTessellator : PolyRenderer {
         val c = mulAlpha(color, state.alpha)
         if (invisible(c)) return
         val rings = ArrayList<FloatArray>(holes.size * 2 + 2)
+        val reach = if (antiAliased) min(0.5f, narrowestGap(loops, o, holes) / 4f) else 0f
         fun ring(p: FloatArray, dir: Float): FloatArray {
             val inner = FloatArray(p.size); val outer = FloatArray(p.size)
-            offsetPolygon(p, p.size / 2, dir, inner, outer)
+            offsetPolygon(p, p.size / 2, dir, inner, outer, reach)
             rings += inner; rings += outer
             return inner
         }
@@ -861,6 +862,37 @@ public abstract class PolyTessellator : PolyRenderer {
                 quadVerts(inner[a], inner[a + 1], w, w, c, outer[a], outer[a + 1], w, w, clear, outer[b], outer[b + 1], w, w, clear, inner[b], inner[b + 1], w, w, c)
             }
         }
+    }
+
+    private fun narrowestGap(loops: List<FloatArray>, o: Int, holes: List<Int>): Float {
+        var gap = Float.MAX_VALUE
+        fun between(a: FloatArray, b: FloatArray) {
+            gap = min(gap, vertexToEdges(a, b))
+            gap = min(gap, vertexToEdges(b, a))
+        }
+        for ((k, h) in holes.withIndex()) {
+            between(loops[o], loops[h])
+            for (k2 in k + 1 until holes.size) between(loops[h], loops[holes[k2]])
+        }
+        return gap
+    }
+
+    private fun vertexToEdges(v: FloatArray, e: FloatArray): Float {
+        var best = Float.MAX_VALUE
+        val n = e.size / 2
+        for (i in v.indices step 2) {
+            val px = v[i]; val py = v[i + 1]
+            for (j in 0 until n) {
+                val ax = e[j * 2]; val ay = e[j * 2 + 1]
+                val bx = e[(j + 1) % n * 2]; val by = e[(j + 1) % n * 2 + 1]
+                val dx = bx - ax; val dy = by - ay
+                val l2 = dx * dx + dy * dy
+                val t = if (l2 > 0f) (((px - ax) * dx + (py - ay) * dy) / l2).coerceIn(0f, 1f) else 0f
+                val ex = ax + dx * t - px; val ey = ay + dy * t - py
+                best = min(best, ex * ex + ey * ey)
+            }
+        }
+        return sqrt(best)
     }
 
     private fun minX(p: FloatArray): Float {
@@ -3508,7 +3540,7 @@ public abstract class PolyTessellator : PolyRenderer {
         return a / 2f
     }
 
-    private fun offsetPolygon(p: FloatArray, n: Int, dir: Float, inner: FloatArray, outer: FloatArray) {
+    private fun offsetPolygon(p: FloatArray, n: Int, dir: Float, inner: FloatArray, outer: FloatArray, reach: Float = if (antiAliased) 0.5f else 0f) {
         fun same(a: Int, b: Int) = abs(p[a * 2] - p[b * 2]) < 1e-4f && abs(p[a * 2 + 1] - p[b * 2 + 1]) < 1e-4f
         for (i in 0 until n) {
             var prev = (i + n - 1) % n
@@ -3530,7 +3562,6 @@ public abstract class PolyTessellator : PolyRenderer {
                 mx *= scale; my *= scale
             }
             val x = p[i * 2]; val y = p[i * 2 + 1]
-            val reach = if (antiAliased) 0.5f else 0f
             inner[i * 2] = x + mx * reach; inner[i * 2 + 1] = y + my * reach
             outer[i * 2] = x - mx * reach; outer[i * 2 + 1] = y - my * reach
         }
