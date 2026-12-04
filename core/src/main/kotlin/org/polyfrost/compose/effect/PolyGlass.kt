@@ -177,13 +177,24 @@ public fun Modifier.polyGlassSplit(
             return@onDrawWithContent
         }
         val fill = tint()
-        clipRect(right = split) {
-            drawBackdropGlass(size, radius, bandPx, refraction, leftAlpha)
-            drawGlassTint(fill, radius, leftAlpha)
-        }
-        clipRect(left = split) {
-            drawBackdropGlass(size, radius, bandPx, refraction, rightAlpha)
-            drawGlassTint(fill, radius, rightAlpha)
+        if (leftAlpha == rightAlpha) {
+            if (leftAlpha > 0f) {
+                drawBackdropGlass(size, radius, bandPx, refraction, leftAlpha)
+                drawGlassTint(fill, radius, leftAlpha)
+            }
+        } else {
+            if (split > 0f && leftAlpha > 0f) {
+                clipRect(right = split) {
+                    drawBackdropGlass(size, radius, bandPx, refraction, leftAlpha)
+                    drawGlassTint(fill, radius, leftAlpha)
+                }
+            }
+            if (split < size.width && rightAlpha > 0f) {
+                clipRect(left = split) {
+                    drawBackdropGlass(size, radius, bandPx, refraction, rightAlpha)
+                    drawGlassTint(fill, radius, rightAlpha)
+                }
+            }
         }
         drawContent()
     }
