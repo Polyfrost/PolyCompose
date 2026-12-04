@@ -118,7 +118,9 @@ import org.polyfrost.compose.minecraft.legacy.KeyCodes
 import org.polyfrost.compose.minecraft.legacy.LegacyInputDrain
 import org.polyfrost.compose.minecraft.platform.GameKeyRouter
 import org.polyfrost.compose.minecraft.legacy.LegacyPanoramaTracker
+import org.polyfrost.compose.minecraft.render.gl.GlRenderer
 import org.polyfrost.compose.minecraft.render.gl.StoredGLState
+import kotlin.math.roundToInt
 *///?}
 
 private val LOGGER = LogManager.getLogger("PolyCompose/Compose")
@@ -154,7 +156,11 @@ abstract class ComposeScreen(
 
     private val uiOversample = mutableFloatStateOf(1f)
 
-    private val tickActivity = TickActivity { showing }
+    private var detachedAt = 0L
+
+    private val tickActivity = TickActivity {
+        showing || (detachedAt != 0L && System.nanoTime() - detachedAt < DETACHED_ACTIVITY_NANOS)
+    }
 
     private var sceneContextOrNull: SceneContext? = null
 
@@ -280,7 +286,16 @@ abstract class ComposeScreen(
     }
 
     @Volatile
+    private var sceneRevision = 0
+
+    private var screenRevision = -1
+
+    @Volatile
     private var sceneDirty = true
+        set(value) {
+            if (value) sceneRevision++
+            field = value
+        }
 
     private var controllerFocusVisible = false
 
@@ -654,27 +669,7 @@ abstract class ComposeScreen(
         //? if < 1.21.8 && > 1.8.9
         //renderBackground(ctx, mouseX, mouseY, tickDelta)
 
-        if (scenePoisoned) {
-            if (sceneRebuilds >= MAX_SCENE_REBUILDS) {
-                LOGGER.error(
-                    "Compose scene for {} failed {} times without a good frame in between; closing it.",
-                    this::class.java.simpleName, sceneRebuilds,
-                )
-                closeSceneQuietly()
-                closeWithMessage(options.messages.renderError)
-                return
-            }
-            sceneRebuilds++
-            onSceneRebuilding()
-            val rebuilt = ensureScene()
-            if (rebuilt == null || !bindContent()) {
-                closeSceneQuietly()
-                closeWithMessage(ComposeSupport.unavailableReason(options.messages) ?: options.messages.renderError)
-                return
-            }
-            sceneDirty = true
-            hasLastPointer = false
-        }
+        if (!rebuildPoisonedScene()) return
         val metricsChanged = syncSceneMetrics()
 
         val focused = (McWindow.isActive() || testPointer != null) && coveredBy == null
@@ -721,7 +716,9 @@ abstract class ComposeScreen(
             sceneDirty = true
         }
         //?}
-        val wasDirty = sceneDirty || awaitingFirstFrame || renderMode == RenderMode.CONTINUOUS
+        val revision = sceneRevision
+        val wasDirty = sceneDirty || revision != screenRevision || awaitingFirstFrame || renderMode == RenderMode.CONTINUOUS
+        screenRevision = revision
         sceneDirty = false
         awaitingFirstFrame = false
         //? if >= 1.21.8 {
@@ -729,6 +726,98 @@ abstract class ComposeScreen(
         //?} else
         //profile.within { GlHost.screen(wasDirty, blurAlpha(), underlay, wantsBackdrop(), beneathBlur, paintFrame) }
     }
+
+    private fun rebuildPoisonedScene(): Boolean {
+        if (!scenePoisoned) return true
+        if (sceneRebuilds >= MAX_SCENE_REBUILDS) {
+            LOGGER.error(
+                "Compose scene for {} failed {} times without a good frame in between; closing it.",
+                this::class.java.simpleName, sceneRebuilds,
+            )
+            closeSceneQuietly()
+            closeWithMessage(options.messages.renderError)
+            return false
+        }
+        sceneRebuilds++
+        onSceneRebuilding()
+        val rebuilt = ensureScene()
+        if (rebuilt == null || !bindContent()) {
+            closeSceneQuietly()
+            closeWithMessage(ComposeSupport.unavailableReason(options.messages) ?: options.messages.renderError)
+            return false
+        }
+        sceneDirty = true
+        hasLastPointer = false
+        return true
+    }
+
+    //? if = 1.8.9 {
+    /*private var detachedFrame: GlRenderer? = null
+    private var detachedWidth = 0
+    private var detachedHeight = 0
+    private var detachedRatio = 0f
+    private var detachedRevision = -1
+    private var detachedFailed = false
+
+    fun drawDetached(fbo: Int, width: Int, height: Int, scale: Float, pointerX: Float, pointerY: Float) {
+        cachedSurfaceScale = -1f
+        val ratio = surfaceScale() * scale
+        if (width <= 0 || height <= 0 || !(ratio > 0f) || !ratio.isFinite()) return
+        val sceneW = (width / ratio).roundToInt()
+        val sceneH = (height / ratio).roundToInt()
+        if (sceneW <= 0 || sceneH <= 0 || detachedFailed) return
+        if (!rebuildPoisonedScene()) {
+            detachedFailed = true
+            return
+        }
+        if (ensureScene() == null || !bindContent()) return
+        val density = scaledDensity()
+        withScene { sceneHandle?.resize(sceneW, sceneH, density) } ?: return
+        sceneContextOrNull?.updateContainerSize(sceneW, sceneH, density)
+        if (sceneW != lastSceneW || sceneH != lastSceneH) {
+            lastSceneW = -1
+            lastSceneH = -1
+        }
+        uiOversample.floatValue = ratio
+        val resized = width != detachedWidth || height != detachedHeight || ratio != detachedRatio
+        detachedWidth = width
+        detachedHeight = height
+        detachedRatio = ratio
+        if (!pointerX.isNaN() && !pointerY.isNaN()) {
+            val position = Offset(pointerX / ratio, pointerY / ratio)
+            if (!hasLastPointer || position != lastPointer) {
+                lastPointer = position
+                hasLastPointer = true
+                pointerInside = true
+                notifyPointer(position)
+                withScene { it.sendPointerEvent(PointerEventType.Move, position) }
+            }
+        } else if (hasLastPointer) {
+            val pointer = lastPointer
+            hasLastPointer = false
+            pointerInside = false
+            notifyPointer(null)
+            withScene { it.sendPointerEvent(PointerEventType.Exit, pointer) }
+        }
+        detachedAt = System.nanoTime()
+        tickActivity.resume()
+        val recomposer = sceneHandle?.recomposer
+        withScene { scene ->
+            if (recomposer != null && (resized || sceneDirty || awaitingFirstFrame || frames.hasWork(recomposer, scene))) {
+                frames.advance(recomposer, scene, System.nanoTime(), null)
+            }
+        }
+        if (notifyFrame()) sceneDirty = true
+        if (liveScene() == null) return
+        val revision = sceneRevision
+        val dirty = resized || sceneDirty || revision != detachedRevision || awaitingFirstFrame || renderMode == RenderMode.CONTINUOUS
+        detachedRevision = revision
+        sceneDirty = false
+        awaitingFirstFrame = false
+        val previous = detachedFrame
+        detachedFrame = GlHost.paintDetached(fbo, width, height, previous.takeUnless { dirty }, previous) { paint(it, ratio) }
+    }
+    *///?}
 
     private var screenProfile: ProfileHost? = null
 
@@ -758,11 +847,10 @@ abstract class ComposeScreen(
     //? if >= 1.21.8
     private val recording = Recording()
 
-    private val paintFrame: (RenderContext) -> Unit = { paint(it) }
+    private val paintFrame: (RenderContext) -> Unit = { paint(it, surfaceScale()) }
 
-    private fun paint(ctx: RenderContext) {
+    private fun paint(ctx: RenderContext, pixelRatio: Float) {
         try {
-            val pixelRatio = surfaceScale()
             if (pixelRatio != 1f) ctx.renderer.scale(pixelRatio, pixelRatio)
             val canvas = PolyCanvas(ctx.renderer)
             val rendered = withScene { frames.draw(it, canvas) }
@@ -1314,10 +1402,10 @@ abstract class ComposeScreen(
         val fbH = McWindow.viewportHeight()
         if (changed || fbW != lastFbWidth || fbH != lastFbHeight) {
             cachedSurfaceScale = -1f
-            uiOversample.floatValue = surfaceScale()
             settleFrames = SETTLE_FRAMES
             sceneDirty = true
         }
+        uiOversample.floatValue = surfaceScale()
         if (settleFrames > 0) {
             settleFrames--
             sceneDirty = true
@@ -1578,6 +1666,8 @@ abstract class ComposeScreen(
         fun isWheelStep(value: Double) = abs(value * 120 - round(value * 120)) < 1e-3
 
         const val MAX_SCENE_REBUILDS = 3
+
+        const val DETACHED_ACTIVITY_NANOS = 250_000_000L
 
         const val MAX_FOCUS_TRAIL = 32
 

@@ -55,8 +55,14 @@ import org.joml.Matrix4f
 import org.lwjgl.system.MemoryUtil
 *///?}
 
-class GlRenderer private constructor(private val inLive: Boolean) : PolyTessellator(), TextureRenderer, CapturingRenderer {
+class GlRenderer private constructor(
+    private val inLive: Boolean, private val screenW: Int, private val screenH: Int,
+) : PolyTessellator(), TextureRenderer, CapturingRenderer {
+    private constructor(inLive: Boolean) : this(inLive, McWindow.viewportWidth(), McWindow.viewportHeight())
+
     constructor() : this(false)
+
+    internal constructor(screenW: Int, screenH: Int) : this(false, screenW, screenH)
 
     private val batches = ArrayList<GlProgram.Batch>()
 
@@ -118,8 +124,6 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
     }
     private val lives = ArrayList<Live>()
 
-    private val screenW = McWindow.viewportWidth()
-    private val screenH = McWindow.viewportHeight()
     private val guiW = McWindow.guiWidth()
 
     var usesGameFrame = false
@@ -298,7 +302,7 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
         if (run.isEmpty() && runLives.isEmpty()) return null
         val keys = IntArray(runLives.size)
         val segs = if (runLives.isEmpty()) null else Segments()
-        val live = if (segs == null) null else ({ segments(runLives, segs).also { for (i in runLives.indices) keys[i] = runLives[i].stamp } })
+        val live = if (segs == null) null else ({ segments(runLives, segs, screenW, screenH).also { for (i in runLives.indices) keys[i] = runLives[i].stamp } })
         return Group.of(run, live, { anyChanged(runLives, keys) }, liveBox(runLives), alpha, screenW, screenH, effect)
     }
 
@@ -549,7 +553,7 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
         if (profile == null) {
             try {
                 flush()
-                drawBatches(fbo, w, h, topDown, clear, batches, segments(lives, segs), kept, false, vbo, behind)
+                drawBatches(fbo, w, h, topDown, clear, batches, segments(lives, segs, screenW, screenH), kept, false, vbo, behind)
             } finally {
                 segs.clear()
             }
@@ -559,7 +563,7 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
         val query = GlGpuTimer.begin(profile)
         try {
             flush()
-            drawBatches(fbo, w, h, topDown, clear, batches, segments(lives, segs), kept, false, vbo, behind)
+            drawBatches(fbo, w, h, topDown, clear, batches, segments(lives, segs, screenW, screenH), kept, false, vbo, behind)
         } finally {
             segs.clear()
             GlGpuTimer.end(query)
@@ -572,7 +576,7 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
         flush()
         val segs = ownSegments()
         try {
-            val segments = segments(lives, segs)
+            val segments = segments(lives, segs, screenW, screenH)
             if (batches.isNotEmpty() || segments.isNotEmpty()) VanillaProgram.draw(batches, w, h, topDown, segments)
         } finally {
             segs.clear()
@@ -1093,11 +1097,12 @@ class GlRenderer private constructor(private val inLive: Boolean) : PolyTessella
 
         private val OBFUSCATION_FRAME = IntSupplier { (System.nanoTime() / 50_000_000L).toInt() }
 
-        fun replayer(): GlRenderer = liveRenderer?.takeIf { it.matches() } ?: GlRenderer(true).also { liveRenderer = it }
+        fun replayer(w: Int = McWindow.viewportWidth(), h: Int = McWindow.viewportHeight()): GlRenderer =
+            liveRenderer?.takeIf { it.matches(w, h, McWindow.guiWidth()) } ?: GlRenderer(true, w, h).also { liveRenderer = it }
 
-        fun segments(lives: List<Live>, out: Segments): List<GlProgram.Segment> {
+        fun segments(lives: List<Live>, out: Segments, w: Int, h: Int): List<GlProgram.Segment> {
             out.clear()
-            if (lives.isNotEmpty()) replayer().replay(lives, 0, out)
+            if (lives.isNotEmpty()) replayer(w, h).replay(lives, 0, out)
             return out.list
         }
 
