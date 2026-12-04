@@ -1,8 +1,13 @@
 # Changelog
 
-## [Unreleased]
+## [3.1.3]
 
-- - Updated Kotlin to 2.5.0. PolyCompose now requires Fabric Language Kotlin 1.14.4+kotlin.2.5.0 or above
+- Fixed a crash with VulkanMod when drawing oversized item icons
+- Fixed media and volume keys opening the profiler overlay when the profiler keybind is unbound
+- Thin rounded borders, such as chat bubbles at low GUI scale, keep their hole instead of filling solid
+- Added `ComposeScreen.drawDetached` on 1.8.9 for drawing a screen into another framebuffer at its own size
+- `Modifier.polyGlassSplit` draws once when both halves have the same alpha and skips empty halves
+- Updated Kotlin to 2.5.0. PolyCompose now requires Fabric Language Kotlin 1.14.4+kotlin.2.5.0 or above
 
 ## [3.1.2]
 
