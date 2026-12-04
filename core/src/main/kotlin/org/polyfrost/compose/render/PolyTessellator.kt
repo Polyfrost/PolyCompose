@@ -840,7 +840,16 @@ public abstract class PolyTessellator : PolyRenderer {
         val cw = area[o] > 0f
         var merged = ring(loops[o], if (cw) 1f else -1f).let { if (cw) it else reversed(it) }
         for (h in holes.sortedBy { minX(loops[it]) }) {
-            val inner = ring(loops[h], if (area[h] > 0f) -1f else 1f)
+            val p = loops[h]
+            val inner = ring(p, if (area[h] > 0f) -1f else 1f)
+            if (antiAliased) {
+                val outer = rings.last()
+                for (i in p.indices step 2) {
+                    val x = p[i]; val y = p[i + 1]
+                    if (!nearPolyline(x, y, loops[o], TIGHT_GAP) && holes.none { it != h && nearPolyline(x, y, loops[it], TIGHT_GAP) }) continue
+                    inner[i] = x; inner[i + 1] = y; outer[i] = x; outer[i + 1] = y
+                }
+            }
             merged = bridge(merged, if (area[h] > 0f) reversed(inner) else inner)
         }
         if (!recording) beginWhite()
@@ -861,6 +870,19 @@ public abstract class PolyTessellator : PolyRenderer {
                 quadVerts(inner[a], inner[a + 1], w, w, c, outer[a], outer[a + 1], w, w, clear, outer[b], outer[b + 1], w, w, clear, inner[b], inner[b + 1], w, w, c)
             }
         }
+    }
+
+    private fun nearPolyline(x: Float, y: Float, q: FloatArray, d: Float): Boolean {
+        val n = q.size / 2
+        for (j in 0 until n) {
+            val ax = q[j * 2]; val ay = q[j * 2 + 1]
+            val ex = q[(j + 1) % n * 2] - ax; val ey = q[(j + 1) % n * 2 + 1] - ay
+            val l2 = ex * ex + ey * ey
+            val t = if (l2 > 0f) (((x - ax) * ex + (y - ay) * ey) / l2).coerceIn(0f, 1f) else 0f
+            val dx = x - ax - ex * t; val dy = y - ay - ey * t
+            if (dx * dx + dy * dy < d * d) return true
+        }
+        return false
     }
 
     private fun minX(p: FloatArray): Float {
@@ -4367,6 +4389,7 @@ public abstract class PolyTessellator : PolyRenderer {
         private const val CLIP_BEGIN = -4
         private const val MAX_PATH_MESHES = 64
         private const val MAX_PATH_MESH_VERTICES = 16384
+        private const val TIGHT_GAP = 1.25f
         private const val ALIGN_EPSILON = 1e-3f
         private const val MAX_REGIONS = 16
         private const val SIDE_TOP = 0
