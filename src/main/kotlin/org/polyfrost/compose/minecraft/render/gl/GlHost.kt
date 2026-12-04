@@ -492,6 +492,18 @@ object GlHost {
         GlStateManager.pushMatrix()
         GlStateManager.popMatrix()
     }
+
+    private val detachedGl = StoredGLState(exact = true)
+
+    fun paintDetached(fbo: Int, w: Int, h: Int, cached: GlRenderer?, spare: GlRenderer?, paint: (RenderContext) -> Unit): GlRenderer? =
+        try {
+            paintGl(fbo, w, h, cached, spare, true, null, paint, detachedGl)
+        } catch (e: VirtualMachineError) {
+            throw e
+        } catch (e: Throwable) {
+            HostErrors.warn("GlHost.paintDetached() error", e)
+            null
+        }
     *///?}
 
     fun drawAtPresent() {
@@ -744,22 +756,23 @@ object GlHost {
 
     private fun paintGl(
         fbo: Int, w: Int, h: Int, cached: GlRenderer?, spare: GlRenderer?, kept: Boolean, vbo: GlProgram.Vbo?, draw: (RenderContext) -> Unit,
+        state: StoredGLState = gl,
     ): GlRenderer? {
         //? if = 1.21.1 {
         /*if (vanillaPipeline) {
-            val renderer = cached ?: reuse(spare).also { record(it, draw) }
+            val renderer = cached ?: reuse(spare, w, h).also { record(it, draw) }
             client.mainRenderTarget.bindWrite(true)
             renderer.drawVanilla(w, h, topDown = false)
             return renderer
         }
         *///?}
-        gl.capture()
+        state.capture()
         try {
-            val renderer = cached ?: reuse(spare).also { record(it, draw) }
+            val renderer = cached ?: reuse(spare, w, h).also { record(it, draw) }
             renderer.draw(fbo, w, h, topDown = false, clear = false, kept = kept, vbo = vbo)
             return renderer
         } finally {
-            gl.restore()
+            state.restore()
         }
     }
 
@@ -817,8 +830,8 @@ object GlHost {
     //? if > 1.8.9
     private var hudAtlasGeneration = 0
 
-    private fun reuse(renderer: GlRenderer?): GlRenderer {
-        if (renderer == null || !renderer.matches()) return GlRenderer()
+    private fun reuse(renderer: GlRenderer?, w: Int = McWindow.viewportWidth(), h: Int = McWindow.viewportHeight()): GlRenderer {
+        if (renderer == null || !renderer.matches(w, h, McWindow.guiWidth())) return GlRenderer(w, h)
         renderer.reset()
         return renderer
     }
