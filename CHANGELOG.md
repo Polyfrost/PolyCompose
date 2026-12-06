@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Dropped support for Minecraft 1.21.4–1.21.10
+- API: Restored GUI accessors
 
 ## [3.1.3]
 
