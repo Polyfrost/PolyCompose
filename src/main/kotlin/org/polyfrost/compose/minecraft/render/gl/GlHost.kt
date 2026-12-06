@@ -22,8 +22,6 @@ import org.polyfrost.compose.profile.measure
 import org.polyfrost.compose.profile.within
 import org.polyfrost.compose.render.RenderContext
 import org.slf4j.LoggerFactory
-//? if < 1.21.8
-//import org.polyfrost.compose.minecraft.screen.ComposeScreen
 
 //? if >= 26.2 {
 import com.mojang.renderpearl.api.GpuFormat
@@ -83,9 +81,6 @@ import com.mojang.blaze3d.vertex.VertexFormat
 /*import net.minecraft.resources.ResourceLocation
 *///?}
 
-//? if < 1.21.8
-//import net.minecraft.client.gui.components.DebugScreenOverlay
-
 //? if > 1.8.9 && < 1.21.8
 //import net.minecraft.client.gui.screens.Screen
 
@@ -94,7 +89,6 @@ import com.mojang.blaze3d.vertex.VertexFormat
 
 //? if = 1.8.9 {
 /*import org.lwjgl.opengl.GL30
-import net.minecraft.client.render.Window
 import net.minecraft.client.render.platform.GLX
 import org.polyfrost.compose.minecraft.compat.ArgentumFramebuffer
 *///?}
@@ -409,17 +403,6 @@ object GlHost {
     //? if < 1.21.8 {
     /*private var drawingGui = false
 
-    //~ if = 1.8.9 'DebugScreenOverlay' -> 'DebugOverlay'
-    private var deferredDebugScreen: DebugScreenOverlay? = null
-
-    /** Holds back the F3 overlay while a OneConfig screen will be drawn over it, to draw it on top instead */
-    //~ if = 1.8.9 'DebugScreenOverlay' -> 'DebugOverlay'
-    fun deferDebugScreen(overlay: DebugScreenOverlay): Boolean {
-        if (drawingGui || !drawsGuiOverScreen || McScreens.current() !is ComposeScreen) return false
-        deferredDebugScreen = overlay
-        return true
-    }
-
     var drawingCover = false
         private set
 
@@ -561,13 +544,6 @@ object GlHost {
         }
         shownOverlays.clear()
         shownPasses.clear()
-        //? if < 1.21.8 {
-        /*deferredDebugScreen?.let { overlay ->
-            deferredDebugScreen = null
-            //~ if = 1.8.9 'overlay.render(it)' -> 'overlay.render(Window(client))'
-            drawGui { overlay.render(it) }
-        }
-        *///?}
     }
 
     //? if < 1.21.8 {

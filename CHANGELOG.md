@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- The F3 debug screen draws under PolyCompose screens on 1.8.9 and 1.21.1-1.21.5, like on newer versions, instead of over them
+
 ## [3.1.3]
 
 - Fixed a crash with VulkanMod when drawing oversized item icons
