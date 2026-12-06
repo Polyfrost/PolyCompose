@@ -78,6 +78,7 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         //?}
         //? if >= 1.21.8 {
         mixins.add("render.GameRendererAccessor");
+        mixins.add("render.GuiRendererAccessor");
         mixins.add("render.Mixin_GuiRendererLegacyTarget");
         //?}
         //? if > 1.8.9 && < 1.21.8
