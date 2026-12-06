@@ -53,24 +53,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import org.polyfrost.compose.minecraft.mc.McItemAtlas
 //?}
 
-//? if = 1.21.5 {
-/*import com.mojang.blaze3d.pipeline.BlendFunction
-import com.mojang.blaze3d.pipeline.RenderPipeline
-import com.mojang.blaze3d.platform.DestFactor
-import com.mojang.blaze3d.platform.SourceFactor
-*///?}
-
-//? if >= 1.21.4 && < 1.21.8 {
-/*import net.minecraft.client.renderer.RenderStateShard
-import net.minecraft.client.renderer.RenderType
-import net.minecraft.util.TriState
-*///?}
-
-//? if = 1.21.4 {
-/*import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import com.mojang.blaze3d.vertex.VertexFormat
-*///?}
-
 //? if < 1.21.5 {
 /*import com.mojang.blaze3d.platform.GlStateManager
 *///?}
@@ -149,7 +131,6 @@ object GlHost {
             this.texture = t
         }
 
-        //? if >= 1.21.8 {
         fun setGpuTextureView(v: GpuTextureView?) {
             this.textureView = v
             //? if >= 26.1 {
@@ -157,94 +138,20 @@ object GlHost {
                 .getClampToEdge(FilterMode.LINEAR)
             //? }
         }
-        //? }
 
         override fun close() {
             this.texture = null
-            //? if >= 1.21.8
             this.textureView = null
         }
     }
     //?} elif > 1.8.9 {
     /*private val HUD_TEXTURE_LOC = ResourceLocation.fromNamespaceAndPath("polycompose", "hud_skia")
     private var hudTextureWrapper: HudGlTexture? = null
-    //? if >= 1.21.4 {
     private class HudGlTexture : AbstractTexture() {
-        fun setGlTexId(id: Int) { this.id = id }
-        override fun close() { this.id = -1 }
-    }
-    //? } else {
-    /*private class HudGlTexture : AbstractTexture() {
         fun setGlTexId(id: Int) { this.id = id }
         override fun load(manager: ResourceManager) {}
         override fun close() { this.id = -1 }
     }
-    *///? }
-    *///? }
-
-    //? if >= 1.21.4 && < 1.21.8 {
-    /*private val premulRenderTypes = HashMap<Identifier, RenderType>()
-
-    private fun premulGuiTextured(loc: Identifier): RenderType = premulRenderTypes.getOrPut(loc) {
-        //? if >= 1.21.5 {
-        /*RenderType.create(
-            "polycompose_gui_textured_premultiplied",
-            786432,
-            premulGuiPipeline,
-            RenderType.CompositeState.builder()
-                .setTextureState(RenderStateShard.TextureStateShard(loc, TriState.FALSE, false))
-                .createCompositeState(false),
-        )
-        *///? } else {
-        RenderType.create(
-            "polycompose_gui_textured_premultiplied",
-            DefaultVertexFormat.POSITION_TEX_COLOR,
-            VertexFormat.Mode.QUADS,
-            786432,
-            RenderType.CompositeState.builder()
-                .setTextureState(RenderStateShard.TextureStateShard(loc, TriState.FALSE, false))
-                .setShaderState(RenderStateShard.POSITION_TEXTURE_COLOR_SHADER)
-                .setTransparencyState(premulTransparency)
-                .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-                .createCompositeState(false),
-        )
-        //? }
-    }
-
-    //? if >= 1.21.5 {
-    /*private val premulGuiPipeline by lazy {
-        RenderPipelines.register(
-            RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
-                .withLocation(Identifier.fromNamespaceAndPath("polycompose", "pipeline/gui_textured_premultiplied"))
-                .withBlend(
-                    BlendFunction(
-                        SourceFactor.ONE,
-                        DestFactor.ONE_MINUS_SRC_ALPHA,
-                        SourceFactor.ONE,
-                        DestFactor.ONE_MINUS_SRC_ALPHA,
-                    )
-                )
-                .build()
-        )
-    }
-    *///? } else {
-    private val premulTransparency = RenderStateShard.TransparencyStateShard(
-        "polycompose_premultiplied_transparency",
-        {
-            RenderSystem.enableBlend()
-            RenderSystem.blendFuncSeparate(
-                GlStateManager.SourceFactor.ONE,
-                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                GlStateManager.SourceFactor.ONE,
-                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-            )
-        },
-        {
-            RenderSystem.disableBlend()
-            RenderSystem.defaultBlendFunc()
-        },
-    )
-    //? }
     *///? }
 
     //? if > 1.8.9 {
@@ -273,7 +180,6 @@ object GlHost {
             client.textureManager.register(HUD_TEXTURE_LOC, wrapper)
         }
         wrapper.setGpuTexture(colorTex)
-        //? if >= 1.21.8 {
         wrapper.setGpuTextureView(rt.getColorTextureView())
         guiGraphics.pose().pushMatrix()
         try {
@@ -282,15 +188,6 @@ object GlHost {
         } finally {
             guiGraphics.pose().popMatrix()
         }
-        //? } else {
-        /*guiGraphics.pose().pushPose()
-        try {
-            guiGraphics.pose().scale(1f / guiScale, 1f / guiScale, 1f)
-            guiGraphics.blit(::premulGuiTextured, HUD_TEXTURE_LOC, 0, 0, 0f, 0f, w, h, w, h)
-        } finally {
-            guiGraphics.pose().popPose()
-        }
-        *///? }
         //? } else {
         /*var wrapper = hudTextureWrapper
         if (wrapper == null) {
@@ -302,10 +199,7 @@ object GlHost {
         guiGraphics.pose().pushPose()
         try {
         guiGraphics.pose().scale(1f / guiScale, 1f / guiScale, 1f)
-        //? if >= 1.21.4 {
-        guiGraphics.blit(::premulGuiTextured, HUD_TEXTURE_LOC, 0, 0, 0f, 0f, w, h, w, h)
-        //?} else {
-        /*RenderSystem.enableBlend()
+        RenderSystem.enableBlend()
         RenderSystem.blendFuncSeparate(
             GlStateManager.SourceFactor.ONE,
             GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
@@ -315,7 +209,6 @@ object GlHost {
         guiGraphics.blit(HUD_TEXTURE_LOC, 0, 0, 0f, 0f, w, h, w, h)
         RenderSystem.disableBlend()
         RenderSystem.defaultBlendFunc()
-        *///?}
         } finally {
             guiGraphics.pose().popPose()
         }
@@ -579,17 +472,11 @@ object GlHost {
         try {
             withGuiProjection(McWindow.guiWidth(), McWindow.guiHeight()) {
                 // depth left by the GUI pass would hide this behind HUD elements
-                //? if = 1.21.5 {
-                client.mainRenderTarget.depthTexture?.let { RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(it, 1.0) }
-                //?} else {
-                /*client.mainRenderTarget.bindWrite(true)
-                //? if >= 1.21.4 {
-                GlStateManager._clear(GL11.GL_DEPTH_BUFFER_BIT)
-                //?} elif > 1.8.9 {
+                client.mainRenderTarget.bindWrite(true)
+                //? if > 1.8.9 {
                 /*GlStateManager._clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX)
                 *///?} else
                 //GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT)
-                *///?}
                 //? if > 1.8.9 {
                 val graphics = GuiGraphicsExtractor(client, client.renderBuffers().bufferSource())
                 guiFlush = graphics::flush
@@ -597,8 +484,7 @@ object GlHost {
                 graphics.flush()
                 //?} else
                 //draw()
-                //? if < 1.21.5
-                //client.mainRenderTarget.unbindWrite()
+                client.mainRenderTarget.unbindWrite()
             }
         } catch (e: Throwable) {
             HostErrors.warn("GlHost.drawGui() error", e)
@@ -932,8 +818,6 @@ object GlHost {
                 /*TextureTarget(null, w, h, true, GpuFormat.RGBA8_UNORM)
                 *///? } else if >= 1.21.5 {
                 /*TextureTarget(null, w, h, true)
-                *///? } else if >= 1.21.4 {
-                /*TextureTarget(w, h, true)
                 *///? } elif > 1.8.9 {
                 /*TextureTarget(w, h, true, Minecraft.ON_OSX)
                 *///? } else

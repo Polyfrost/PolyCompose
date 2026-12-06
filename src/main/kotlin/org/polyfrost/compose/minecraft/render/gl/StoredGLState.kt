@@ -126,22 +126,14 @@ class StoredGLState(val exact: Boolean = false) {
     }
 
     private fun saveBindingsFromCache(): Boolean {
-        //? if >= 1.21.5 {
-        /^drawFramebuffer = GlStateManager.getFrameBuffer(GL_DRAW_FRAMEBUFFER)
-        readFramebuffer = GlStateManager.getFrameBuffer(GL_READ_FRAMEBUFFER)
-        return true
-        ^///?} else
-        //return false
+        return false
     }
 
     private fun saveFromCache() {
         texture = GlStateManager.TEXTURES[0].binding
         saveCapsFromCache()
         scissor = GlStateManager.SCISSOR.mode.enabled
-        //? if < 1.21.5
-        //viewport.let { it[0] = Viewport.x(); it[1] = Viewport.y(); it[2] = Viewport.width(); it[3] = Viewport.height() }
-        //? if >= 1.21.5
-        //glGetIntegerv(GL_VIEWPORT, viewport)
+        viewport.let { it[0] = Viewport.x(); it[1] = Viewport.y(); it[2] = Viewport.width(); it[3] = Viewport.height() }
         saveUntracked()
     }
 
@@ -191,8 +183,7 @@ class StoredGLState(val exact: Boolean = false) {
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFramebuffer)
         glBindFramebuffer(GL_READ_FRAMEBUFFER, readFramebuffer)
         glUseProgram(program)
-        //? if < 1.21.5
-        //BufferUploader.invalidate()
+        BufferUploader.invalidate()
         glBindBuffer(GL_ARRAY_BUFFER, arrayBuffer)
         if (unpackBuffer != 0) glBindBuffer(GL_PIXEL_UNPACK_BUFFER, unpackBuffer)
         glActiveTexture(GL_TEXTURE0)

@@ -43,10 +43,6 @@ stonecutter.create(rootProject) {
         "26.2-fabric" to "26.2",
         "26.1-fabric" to "26.1",
         "1.21.11-fabric" to "1.21.11",
-        "1.21.10-fabric" to "1.21.10",
-        "1.21.8-fabric" to "1.21.8",
-        "1.21.5-fabric" to "1.21.5",
-        "1.21.4-fabric" to "1.21.4",
         "1.21.1-fabric" to "1.21.1",
         "1.8.9-ornithe" to "1.8.9",
     ))

@@ -370,7 +370,6 @@ tasks.withType<ProcessResources>().configureEach {
         exclude("assets/polycompose/post_effect/**")
         exclude("assets/polycompose/shaders/core/**", "assets/polycompose/shaders/post/**")
     }
-    if (!stonecutter.eval(mcVersion, "= 1.21.8")) exclude("assets/minecraft/shaders/core/screenquad.vsh")
 }
 
 tasks.matching { it.name == "createMinecraftArtifacts" }.configureEach {

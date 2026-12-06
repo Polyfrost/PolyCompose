@@ -44,10 +44,7 @@ class GuiItemCut(@JvmField val pipeline: RenderPipeline, private val pose: Matri
             val o = i * 4
             val u = u0 + (ox + 16f * verts[o + 2]) * su
             val v = v0 + (oy + 16f * verts[o + 3]) * sv
-            //? if >= 1.21.10 {
             consumer.addVertexWith2DPose(pose, verts[o], verts[o + 1]).setUv(u, v).setColor(colors[i])
-            //?} else
-            //consumer.addVertexWith2DPose(pose, verts[o], verts[o + 1], z).setUv(u, v).setColor(colors[i])
         }
     }
 }
