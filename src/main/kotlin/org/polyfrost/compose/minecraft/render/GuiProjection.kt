@@ -9,9 +9,7 @@ import org.joml.Matrix4f
 import org.lwjgl.opengl.GL11
 *///?}
 
-//? if >= 1.21.4 {
-import com.mojang.blaze3d.ProjectionType
-//?} elif > 1.8.9
+//? if > 1.8.9
 //import com.mojang.blaze3d.vertex.VertexSorting
 
 /** Sets up vanilla's GUI projection for drawing GUI elements outside the GUI pass */
@@ -29,19 +27,13 @@ inline fun withGuiProjection(guiWidth: Int, guiHeight: Int, render: () -> Unit) 
             1000f,
             21000f,
         )
-        //? if >= 1.21.4 {
-        RenderSystem.setProjectionMatrix(projection, ProjectionType.ORTHOGRAPHIC)
-        //? } else {
-        /*RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z)
-        *///? }
+        RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z)
         modelView.translation(0f, 0f, -11000f)
-        //? if < 1.21.4
-        //RenderSystem.applyModelViewMatrix()
+        RenderSystem.applyModelViewMatrix()
         render()
     } finally {
         modelView.popMatrix()
-        //? if < 1.21.4
-        //RenderSystem.applyModelViewMatrix()
+        RenderSystem.applyModelViewMatrix()
         RenderSystem.restoreProjectionMatrix()
     }
     //?} else {

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Dropped support for Minecraft 1.21.4–1.21.10
+
 ## [3.1.3]
 
 - Fixed a crash with VulkanMod when drawing oversized item icons

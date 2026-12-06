@@ -52,14 +52,9 @@ public class Mixin_BlitRenderStateWarp implements WarpedBlit {
         if (cut != null) cir.setReturnValue(cut.pipeline);
     }
 
-    //? if >= 1.21.10 {
     @Inject(method = "buildVertices", at = @At("HEAD"), cancellable = true)
     private void polycompose$warpVertices(VertexConsumer consumer, CallbackInfo ci) {
         float z = 0f;
-    //?} else {
-    /*@Inject(method = "buildVertices", at = @At("HEAD"), cancellable = true)
-    private void polycompose$warpVertices(VertexConsumer consumer, float z, CallbackInfo ci) {
-    *///?}
         BlitRenderState self = (BlitRenderState) (Object) this;
         GuiItemCut cut = this.polycompose$cut;
         if (cut != null) {

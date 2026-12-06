@@ -16,7 +16,6 @@ public interface RenderPipelinesAccessor {
         throw new AssertionError();
     }
 
-    //~ if < 1.21.10 '"GUI_TEXT_SNIPPET"' -> '"TEXT_SNIPPET"'
     @Accessor("GUI_TEXT_SNIPPET")
     static RenderPipeline.Snippet polycompose$getGuiTextSnippet() {
         throw new AssertionError();

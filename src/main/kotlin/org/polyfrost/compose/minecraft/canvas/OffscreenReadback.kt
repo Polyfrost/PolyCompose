@@ -88,10 +88,7 @@ object OffscreenReadback {
         val size = width * height * BYTES_PER_PIXEL
         val device = RenderSystem.getDevice()
         val usage = GpuBuffer.USAGE_MAP_READ or GpuBuffer.USAGE_COPY_DST
-        //? if >= 1.21.11 {
         val buffer = device.createBuffer({ "polycompose offscreen readback" }, usage, size.toLong())
-        //?} else
-        //val buffer = device.createBuffer({ "polycompose offscreen readback" }, usage, size)
         val encoder = device.createCommandEncoder()
         val topDown = topDownTargets
         val done = Runnable {
@@ -112,10 +109,7 @@ object OffscreenReadback {
             }
         }
         try {
-            //? if >= 1.21.11 {
             encoder.copyTextureToBuffer(texture, buffer, 0L, done, 0)
-            //?} else
-            //encoder.copyTextureToBuffer(texture, buffer, 0, done, 0)
         } catch (t: Exception) {
             buffer.close()
             throw t

@@ -5,7 +5,6 @@ package org.polyfrost.compose.minecraft.mixin.render;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 //?} else
 //import com.mojang.blaze3d.shaders.ShaderType;
-//~ if < 1.21.11 'Identifier;' -> 'ResourceLocation;'
 import net.minecraft.resources.Identifier;
 import org.polyfrost.compose.minecraft.render.blaze.EffectShaders;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,7 +23,6 @@ public class Mixin_EffectShaderSource {
     @Inject(method = "getShader", at = @At("HEAD"), cancellable = true, require = 0)
     //?} else
     //@Inject(method = "getShaderSource", at = @At("HEAD"), cancellable = true, require = 0)
-    //~ if < 1.21.11 'Identifier id' -> 'ResourceLocation id'
     private void polycompose$effectSource(Identifier id, ShaderType type, CallbackInfoReturnable<String> cir) {
         if (type != ShaderType.FRAGMENT || !"polycompose".equals(id.getNamespace())) return;
         String source = EffectShaders.source(id.getPath());

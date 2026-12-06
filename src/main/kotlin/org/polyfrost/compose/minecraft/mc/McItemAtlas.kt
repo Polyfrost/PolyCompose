@@ -38,15 +38,6 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.item.ItemDisplayContext
 *///?}
 
-//? if = 1.21.5 {
-/*import com.mojang.renderpearl.api.textures.GpuTexture
-import com.mojang.renderpearl.api.textures.TextureFormat
-*///?}
-
-//? if >= 1.21.4 && < 1.21.8 {
-/*import net.minecraft.client.renderer.item.ItemStackRenderState
-*///?}
-
 //? if < 1.21.8 && > 1.8.9 {
 /*import com.mojang.blaze3d.platform.Lighting
 import java.util.IdentityHashMap
@@ -361,9 +352,7 @@ internal object McItemAtlas {
         var scratchIdentity = IdentityBuffer()
         var decorationKey = Long.MIN_VALUE
         override var decorations: Boolean = true
-        //? if >= 1.21.4 {
-        /*val resolutionState = ItemStackRenderState()
-        *///?} elif > 1.8.9 {
+        //? if > 1.8.9 {
         /*var resolvedGuiModel: BakedModel? = null
         var resolvedUsesBlockLight = true
         *///?}
@@ -499,8 +488,6 @@ internal object McItemAtlas {
     private fun pageSizeFor(size: Int) = ((size + PAGE_STEP_PX - 1) / PAGE_STEP_PX * PAGE_STEP_PX).coerceAtMost(MAX_CELL_PX)
 
     private val atlases = HashMap<Int, AtlasState>()
-    //? if = 1.21.5
-    //private val clearTiles = HashMap<Int, GpuTexture>()
     @Volatile
     private var topologyDirty = true
     @Volatile
@@ -817,21 +804,7 @@ internal object McItemAtlas {
         val client = Minecraft.getInstance()
         val scratch = entry.scratchIdentity
         scratch.clear()
-        //? if >= 1.21.4 {
-        /*val state = entry.resolutionState
-        client.itemModelResolver.updateForTopItem(
-            state,
-            stack,
-            ItemDisplayContext.GUI,
-            //? if = 1.21.4
-            //false,
-            client.level,
-            client.player,
-            0,
-        )
-        val animated = appendStateIdentity(scratch, state)
-        val special = false
-        *///?} elif > 1.8.9 {
+        //? if > 1.8.9 {
         /*val renderer = client.itemRenderer
         val resolvedModel = renderer.getModel(stack, client.level, client.player, 0)
         val guiModel = when {
@@ -906,65 +879,11 @@ internal object McItemAtlas {
         return changed || animationChanged
     }
 
-    //? if = 1.21.5 {
-    /*private fun appendStateIdentity(scratch: IdentityBuffer, state: ItemStackRenderState): Boolean {
-        val count = state.activeLayerCount
-        val layers = state.layers
-        var animated = false
-        scratch.int(count)
-        for (index in 0 until count) {
-            val layer = layers[index]
-            val quads = layer.quads
-            scratch.int(quads.size)
-            for (quadIndex in quads.indices) {
-                val quad = quads[quadIndex]
-                scratch.ref(quad)
-                if (animatedSprite(quad.sprite())) animated = true
-            }
-            scratch.ref(layer.particleIcon)
-            scratch.ref(layer.transform)
-            scratch.int(if (layer.usesBlockLight) 1 else 0)
-            if (appendLayerIdentity(scratch, layer)) animated = true
-        }
-        return animated
-    }
-    *///?} elif = 1.21.4 {
-    /*private fun appendStateIdentity(scratch: IdentityBuffer, state: ItemStackRenderState): Boolean {
-        val count = state.activeLayerCount
-        val layers = state.layers
-        var animated = false
-        scratch.int(count)
-        for (index in 0 until count) {
-            val layer = layers[index]
-            val model = layer.model
-            scratch.ref(model)
-            if (model != null && animatedSprite(model.particleIcon)) animated = true
-            if (appendLayerIdentity(scratch, layer)) animated = true
-        }
-        return animated
-    }
-    *///?}
-
-    //? if >= 1.21.4 && < 1.21.8 {
-    /*private fun appendLayerIdentity(scratch: IdentityBuffer, layer: ItemStackRenderState.LayerRenderState): Boolean {
-        val foil = layer.foilType
-        scratch.ref(layer.renderType)
-        scratch.ref(foil)
-        val tints = layer.tintLayers
-        scratch.int(tints.size)
-        for (tint in tints) scratch.int(tint)
-        scratch.ref(layer.specialRenderer)
-        scratch.value(layer.argumentForSpecialRendering)
-        return foil != ItemStackRenderState.FoilType.NONE
-    }
-    *///?}
-
     private fun renderItemsIsolated(atlasState: AtlasState, target: RenderTarget, layout: AtlasLayout, changed: List<IconEntry>, guiSize: Int, clearFirst: Boolean) {
         val renderable = if (changed.any { it.failed }) changed.filter { !it.failed } else changed
         if (renderable.isEmpty()) {
             if (clearFirst) clearCells(target, changed, layout)
-            //? if < 1.21.5
-            //Minecraft.getInstance().mainRenderTarget.bindWrite(true)
+            Minecraft.getInstance().mainRenderTarget.bindWrite(true)
             return
         }
         //? if > 1.8.9 {
@@ -1008,10 +927,8 @@ internal object McItemAtlas {
             GuiTargetRedirect.target = target
             GuiTargetRedirect.scissorTransform = atlasScissorTransform(target, renderSizePx, CELL_SIZE.toFloat())
 
-            //? if < 1.21.5 {
-            /*target.bindWrite(true)
+            target.bindWrite(true)
             RenderSystem.disableScissor()
-            *///?}
 
             try {
                 for (index in entries.indices) {
@@ -1023,22 +940,13 @@ internal object McItemAtlas {
                         pose.translate(entry.x + 8f, entry.y + 8f, 150f)
                         try {
                             pose.scale(16f, -16f, 16f)
-                            //? if >= 1.21.4 {
-                            val flat = !entry.resolutionState.usesBlockLight()
-                            if (flat) {
-                                graphics.flush()
-                                Lighting.setupForFlatItems()
-                            }
-                            entry.resolutionState.render(pose, bufferSource, 15728880, OverlayTexture.NO_OVERLAY)
-                            //?} else {
-                            /*val model = checkNotNull(entry.resolvedGuiModel)
+                            val model = checkNotNull(entry.resolvedGuiModel)
                             val flat = !entry.resolvedUsesBlockLight
                             if (flat) Lighting.setupForFlatItems()
                             mc.itemRenderer.render(
                                 entry.stack, ItemDisplayContext.GUI, false, pose, bufferSource,
                                 15728880, OverlayTexture.NO_OVERLAY, model,
                             )
-                            *///?}
                             graphics.flush()
                             if (flat) Lighting.setupFor3DItems()
                         } finally {
@@ -1048,14 +956,11 @@ internal object McItemAtlas {
                 }
                 graphics.flush()
             } finally {
-                //? if < 1.21.5 {
-                /*Lighting.setupFor3DItems()
+                Lighting.setupFor3DItems()
                 RenderSystem.disableScissor()
-                *///?}
                 GuiTargetRedirect.scissorTransform = previousScissor
                 GuiTargetRedirect.target = previousTarget
-                //? if < 1.21.5
-                //(previousTarget ?: mc.mainRenderTarget).bindWrite(true)
+                (previousTarget ?: mc.mainRenderTarget).bindWrite(true)
             }
         }
         *///?} else {
@@ -1117,14 +1022,7 @@ internal object McItemAtlas {
     *///?}
 
     private fun clearTarget(target: RenderTarget) {
-        //? if >= 1.21.5 {
-        val encoder = RenderSystem.getDevice().createCommandEncoder()
-        val colorTexture = target.colorTexture ?: return
-        val depthTexture = target.depthTexture ?: return
-        encoder.clearColorAndDepthTextures(colorTexture, 0, depthTexture, 1.0)
-        //?} else if >= 1.21.4 {
-        /*target.clear()
-        *///?} elif > 1.8.9 {
+        //? if > 1.8.9 {
         /*target.clear(Minecraft.ON_OSX)
         *///?} else {
         /*target.clear()
@@ -1135,36 +1033,7 @@ internal object McItemAtlas {
     private fun clearCells(target: RenderTarget, entries: List<IconEntry>, layout: AtlasLayout) {
         val guiSize = layout.iconsPerSide * CELL_SIZE
 
-        //? if = 1.21.5 {
-        /*val colorTexture = target.colorTexture ?: return
-        val device = RenderSystem.getDevice()
-        val encoder = device.createCommandEncoder()
-        val clearTile = clearTiles.getOrPut(layout.iconSizePx) {
-            device.createTexture(
-                "PolyCompose item icon clear tile",
-                TextureFormat.RGBA8,
-                layout.iconSizePx,
-                layout.iconSizePx,
-                1,
-            ).also { encoder.clearColorTexture(it, 0) }
-        }
-
-        for (index in entries.indices) {
-            val entry = entries[index]
-            val left = entry.x * target.width / guiSize
-            val top = entry.y * target.height / guiSize
-            val right = (entry.x + CELL_SIZE) * target.width / guiSize
-            val bottom = (entry.y + CELL_SIZE) * target.height / guiSize
-
-            encoder.copyTextureToTexture(
-                clearTile, colorTexture, 0,
-                left, target.height - bottom, 0, 0,
-                right - left, bottom - top,
-            )
-        }
-        target.depthTexture?.let { encoder.clearDepthTexture(it, 1.0) }
-        *///?} else {
-        /*target.bindWrite(false)
+        target.bindWrite(false)
         //? if > 1.8.9 {
         GlStateManager._clearColor(0f, 0f, 0f, 0f)
         GlStateManager._clearDepth(1.0)
@@ -1190,10 +1059,7 @@ internal object McItemAtlas {
                 val height = bottom - top
                 //? if > 1.8.9 {
                 GlStateManager._scissorBox(left, target.height - bottom, width, height)
-                //? if >= 1.21.4 {
-                GlStateManager._clear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
-                //?} else
-                //GlStateManager._clear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX)
+                GlStateManager._clear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX)
                 //?} else {
                 /*GL11.glScissor(left, target.height - bottom, width, height)
                 GlStateManager.clear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
@@ -1206,7 +1072,6 @@ internal object McItemAtlas {
             //GL11.glDisable(GL11.GL_SCISSOR_TEST)
             Minecraft.getInstance().mainRenderTarget.bindWrite(true)
         }
-        *///?}
     }
 
     private fun reconcileTopology() {
@@ -1244,16 +1109,6 @@ internal object McItemAtlas {
                 }
             }
 
-            //? if = 1.21.5 {
-            /*val tileIterator = clearTiles.iterator()
-            while (tileIterator.hasNext()) {
-                val (size, texture) = tileIterator.next()
-                if (atlases.values.none { it.layout?.iconSizePx == size }) {
-                    texture.close()
-                    tileIterator.remove()
-                }
-            }
-            *///?}
             topologyDirty = false
         }
     }
@@ -1294,9 +1149,7 @@ internal object McItemAtlas {
     }
 
     private fun maxSupportedTextureSize(): Int {
-        //? if >= 1.21.5 {
-        return RenderSystem.getDevice().getMaxTextureSize()
-        //?} elif > 1.8.9 {
+        //? if > 1.8.9 {
         /*return RenderSystem.maxSupportedTextureSize()
         *///?} else
         //return Minecraft.getMaxTextureSize()
@@ -1315,10 +1168,6 @@ internal object McItemAtlas {
             atlases.values.forEach { page ->
                 disposeAtlas(page)
             }
-            //? if = 1.21.5 {
-            /*clearTiles.values.forEach(GpuTexture::close)
-            clearTiles.clear()
-            *///?}
             atlases.clear()
             topologyDirty = true
         }

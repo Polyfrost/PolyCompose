@@ -63,7 +63,6 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
     /*@Shadow @Final private List<?> meshesToDraw;
 
     @Inject(method = "addElementToMesh", at = @At("TAIL"))
-    //~ if < 1.21.10 'element,' -> 'element, int layer,'
     private void polycompose$noteKept(GuiElementRenderState element, CallbackInfo ci) {
         if (!KeptMeshes.submitted) return;
         KeptMeshes.added(meshesToDraw.size(), element);
