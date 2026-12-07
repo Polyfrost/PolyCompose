@@ -2255,6 +2255,16 @@ internal object KeptMeshes {
 }
 
 object BlazeHud {
+    private val default = BlazeHudLayer()
+
+    @JvmStatic
+    fun markDirty() = default.markDirty()
+
+    @JvmStatic
+    fun render(gfx: GuiGraphicsExtractor, draw: (stable: RenderContext, volatile: RenderContext) -> Unit) = default.render(gfx, draw)
+}
+
+class BlazeHudLayer {
     private var dirty = true
     private var scale = 0f
     private val stable = Recording(coalesceFrames = COALESCE_FRAMES)
@@ -2262,12 +2272,10 @@ object BlazeHud {
     private var stableRenderer: BlazeRenderer? = null
     private var volatileRenderer: BlazeRenderer? = null
 
-    @JvmStatic
     fun markDirty() {
         dirty = true
     }
 
-    @JvmStatic
     fun render(gfx: GuiGraphicsExtractor, draw: (stable: RenderContext, volatile: RenderContext) -> Unit) {
         val guiScale = Minecraft.getInstance().window.guiScale.toFloat()
         if (dirty || guiScale != scale || stable.stale() || volatile.stale()) {
