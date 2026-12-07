@@ -12,7 +12,7 @@ import org.polyfrost.compose.minecraft.compat.controlify.ControllerBridge
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.platform.McScreens
 
-//? if >= 26.3 || = 1.8.9 {
+//? if sdl {
 import org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_APPLICATION
 //?} else
 //import org.lwjgl.glfw.GLFW.GLFW_KEY_MENU
@@ -20,7 +20,7 @@ import org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_APPLICATION
 internal object ScreenNavigator : NavigationBackend {
     private const val SCROLL_STEP = 60f
 
-    //? if >= 26.3 || = 1.8.9 {
+    //? if sdl {
     private const val MENU_KEY = SDL_SCANCODE_APPLICATION
     //?} else
     //private const val MENU_KEY = GLFW_KEY_MENU
@@ -45,7 +45,7 @@ internal object ScreenNavigator : NavigationBackend {
     override fun scroll(x: Float, y: Float): Boolean = current()?.let { scroll(it, Offset(x, y)) } ?: false
 
     fun tick(screen: ComposeScreen) {
-        if (!ControllerBridge.tracksSemantics) return
+        if (ControllerBridge.screens != null || !ControllerNavigation.isEnabled) return
         screen.controllerRetryPending()
         screen.controllerKeepFocus(restore = Controllers.isActive)
     }

@@ -1436,7 +1436,7 @@ abstract class ComposeScreen(
     }
 
     private fun controllerShortcut(key: Int): Int {
-        //? if >= 26.3 || = 1.8.9 {
+        //? if sdl {
         return SDL_GetKeyFromScancode(key, 0, true)
         //?} else
         //return key

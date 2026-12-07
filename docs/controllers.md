@@ -95,7 +95,7 @@ The stick goes straight to the focused element's `controllerPan`, or to the near
 
 ## Driving screens from another controller mod
 
-Mods that read the controller themselves, without Controlify, can steer the open `ComposeScreen` through `ControllerNavigation`. Controlify goes through the same calls, so focus moves, actions and scrolling behave the same.
+Mods that read the controller themselves, without Controlify, can steer the open `ComposeScreen` through `ControllerNavigation`. With Controlify, PolyCompose drives screens through the same internal navigator, so focus moves, actions and scrolling behave the same. Controlify does not need `ControllerNavigation`.
 
 ```kotlin
 ControllerNavigation.enable()

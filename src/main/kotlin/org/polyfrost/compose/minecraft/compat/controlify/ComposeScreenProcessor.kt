@@ -19,6 +19,7 @@ import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.host.controller.ControllerButton
 import org.polyfrost.compose.host.controller.ControllerGuide
+import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.host.controller.NavigationDirection
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.compose.minecraft.screen.ScreenNavigator
@@ -38,6 +39,8 @@ internal class ComposeScreenProcessor(screen: ComposeScreen) : ScreenProcessor<C
     override fun handleComponentButtonOverride(controller: ControllerEntity): Boolean = false
 
     override fun handleComponentNavigation(controller: ControllerEntity) {
+        screen.controllerRetryPending()
+        screen.controllerKeepFocus(restore = Controllers.isActive)
         val input = controller.input().orElse(null) ?: return
         val now = input.stateNow()
         val then = input.stateThen()
