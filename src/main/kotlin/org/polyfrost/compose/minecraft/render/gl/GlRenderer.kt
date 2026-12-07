@@ -702,7 +702,7 @@ class GlRenderer private constructor(
             private val target = GlTarget()
             private var vbo: GlProgram.Vbo? = null
             private var quad: List<GlProgram.Batch> = emptyList()
-            private var quadTex = 0
+            private var tiles = BooleanArray(0)
             private var valid = false
             private var touched = false
             private var streak = 0
@@ -731,7 +731,7 @@ class GlRenderer private constructor(
                         val cached = reads?.observe(run) ?: run.run()
                         if (!cached) return
                     }
-                    drawBatches(fbo, w, h, false, false, quad(w, h), emptyList(), false, false, vbo ?: GlProgram.retain().also { vbo = it })
+                    drawBatches(fbo, w, h, false, false, quad, emptyList(), false, false, vbo ?: GlProgram.retain().also { vbo = it })
                 } finally {
                     all.clear()
                     allSegments.clear()
@@ -746,6 +746,7 @@ class GlRenderer private constructor(
                 }
                 drawBatches(target.fbo, w, h, true, true, all, segs, false, true)
                 valid = true
+                quad = coverage(w, h, segs)
                 return true
             }
 
@@ -754,20 +755,75 @@ class GlRenderer private constructor(
                 drawBatches(fbo, w, h, false, false, all, segs, false, true)
             }
 
-            private fun quad(w: Int, h: Int): List<GlProgram.Batch> {
-                val q = quad.firstOrNull()
+            private fun coverage(w: Int, h: Int, segs: List<GlProgram.Segment>): List<GlProgram.Batch> {
+                val cols = (w + TILE - 1) / TILE
+                val rows = (h + TILE - 1) / TILE
+                val count = cols * rows
+                if (tiles.size < count) tiles = BooleanArray(count) else tiles.fill(false, 0, count)
+                mark(all, w, h, cols)
+                for (i in segs.indices) mark(segs[i].batches, w, h, cols)
+
+                var runs = 0
+                forEachRun(cols, rows) { _, _, _ -> runs++ }
+                if (runs == 0) return emptyList()
+                val verts = FloatArray(runs * 16)
+                var o = 0
                 val fw = w.toFloat()
                 val fh = h.toFloat()
-                if (q != null && quadTex == target.tex && q.verts[8] == fw && q.verts[9] == fh) return quad
-                quadTex = target.tex
-                quad = listOf(
-                    GlProgram.Batch(
-                        GlTextures.external(target.tex), true, false,
-                        floatArrayOf(0f, 0f, 0f, 0f, 0f, fh, 0f, 1f, fw, fh, 1f, 1f, fw, 0f, 1f, 0f),
-                        IntArray(4) { -1 },
-                    )
-                )
-                return quad
+                forEachRun(cols, rows) { row, start, end ->
+                    val x0 = (start * TILE).toFloat()
+                    val x1 = min(end * TILE, w).toFloat()
+                    val y0 = (row * TILE).toFloat()
+                    val y1 = min((row + 1) * TILE, h).toFloat()
+                    val u0 = x0 / fw
+                    val u1 = x1 / fw
+                    val v0 = y0 / fh
+                    val v1 = y1 / fh
+                    verts[o++] = x0; verts[o++] = y0; verts[o++] = u0; verts[o++] = v0
+                    verts[o++] = x0; verts[o++] = y1; verts[o++] = u0; verts[o++] = v1
+                    verts[o++] = x1; verts[o++] = y1; verts[o++] = u1; verts[o++] = v1
+                    verts[o++] = x1; verts[o++] = y0; verts[o++] = u1; verts[o++] = v0
+                }
+                return listOf(GlProgram.Batch(GlTextures.external(target.tex), true, false, verts, IntArray(runs * 4) { -1 }))
+            }
+
+            private fun mark(batches: List<GlProgram.Batch>, w: Int, h: Int, cols: Int) {
+                for (i in batches.indices) {
+                    val v = batches[i].verts
+                    val quads = batches[i].colors.size / 4
+                    for (q in 0 until quads) {
+                        val at = q * 16
+                        val minX = min(min(v[at], v[at + 4]), min(v[at + 8], v[at + 12]))
+                        val maxX = max(max(v[at], v[at + 4]), max(v[at + 8], v[at + 12]))
+                        val minY = min(min(v[at + 1], v[at + 5]), min(v[at + 9], v[at + 13]))
+                        val maxY = max(max(v[at + 1], v[at + 5]), max(v[at + 9], v[at + 13]))
+                        if (!(maxX > 0f && maxY > 0f && minX < w && minY < h)) continue
+                        val c0 = (max(minX, 0f) / TILE).toInt()
+                        val c1 = (min(maxX, w - 1f) / TILE).toInt()
+                        val r0 = (max(minY, 0f) / TILE).toInt()
+                        val r1 = (min(maxY, h - 1f) / TILE).toInt()
+                        for (r in r0..r1) tiles.fill(true, r * cols + c0, r * cols + c1 + 1)
+                    }
+                }
+            }
+
+            private inline fun forEachRun(cols: Int, rows: Int, run: (row: Int, start: Int, end: Int) -> Unit) {
+                for (r in 0 until rows) {
+                    var c = 0
+                    while (c < cols) {
+                        if (!tiles[r * cols + c]) {
+                            c++
+                            continue
+                        }
+                        val start = c
+                        while (c < cols && tiles[r * cols + c]) c++
+                        run(r, start, c)
+                    }
+                }
+            }
+
+            private companion object {
+                const val TILE = 32
             }
         }
 
