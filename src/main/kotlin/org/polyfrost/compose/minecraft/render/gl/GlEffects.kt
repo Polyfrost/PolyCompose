@@ -3,6 +3,7 @@ package org.polyfrost.compose.minecraft.render.gl
 import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL12
+import org.lwjgl.opengl.GL14
 import org.lwjgl.opengl.GL15
 import org.lwjgl.opengl.GL20
 import org.lwjgl.opengl.GL30
@@ -531,10 +532,32 @@ internal object GlEffects {
         val t = acquire(cw, ch)
         GlFbo.bind(GL30.GL_READ_FRAMEBUFFER, GlGlass.source)
         GlFbo.bind(GL30.GL_DRAW_FRAMEBUFFER, t.fbo)
-        GlFbo.blit(gx, gy, gx + rw, gy + rh, 0, 0, cw, ch, GL11.GL_COLOR_BUFFER_BIT, if (ds > 1) GL11.GL_LINEAR else GL11.GL_NEAREST)
+        val filter = if (ds > 1) GL11.GL_LINEAR else GL11.GL_NEAREST
+        GlFbo.blit(gx, gy, gx + rw, gy + rh, 0, 0, cw, ch, GL11.GL_COLOR_BUFFER_BIT, filter)
+        if (GlGlass.source != GlGlass.target) overlayTarget(t, gx, gy, rw, rh, cw, ch, filter)
         val sx = rw.toFloat() / cw
         val sy = rh.toFloat() / ch
         return Src(t.tex, t.fbo, t.w, t.h, cw, ch, r[0].toFloat(), (if (flipped) r[3] else r[1]).toFloat(), sx, if (flipped) -sy else sy, t)
+    }
+
+    private fun overlayTarget(t: Target, gx: Int, gy: Int, rw: Int, rh: Int, cw: Int, ch: Int, filter: Int) {
+        val p = passProgram(0) ?: return
+        val over = acquire(cw, ch)
+        try {
+            GlFbo.bind(GL30.GL_READ_FRAMEBUFFER, GlGlass.target)
+            GlFbo.bind(GL30.GL_DRAW_FRAMEBUFFER, over.fbo)
+            GlFbo.blit(gx, gy, gx + rw, gy + rh, 0, 0, cw, ch, GL11.GL_COLOR_BUFFER_BIT, filter)
+            beginPasses()
+            GL11.glEnable(GL11.GL_BLEND)
+            GL14.glBlendEquation(GL14.GL_FUNC_ADD)
+            GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA)
+            GL20.glUseProgram(p.id)
+            GL20.glUniform2f(p.step, 0f, 0f)
+            pass(p, Src(over.tex, over.fbo, over.w, over.h, cw, ch, 0f, 0f, 1f, 1f, over), t, cw, ch, 0f, 0f, 1f, null, false)
+            GL11.glDisable(GL11.GL_BLEND)
+        } finally {
+            recycle(over)
+        }
     }
 
     private fun texelRect(s: Src, r: IntArray): IntArray {

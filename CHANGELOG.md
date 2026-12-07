@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fixed glass panels on 1.8.9 hiding HUD elements drawn under them while a HUD cache such as Polydium's renders into its own framebuffer
+
 ## [3.1.4]
 
 - Dropped support for Minecraft 1.21.4–1.21.10
