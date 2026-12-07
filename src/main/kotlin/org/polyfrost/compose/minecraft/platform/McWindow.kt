@@ -67,10 +67,15 @@ object McWindow {
         //return Minecraft.getInstance().window.guiScale.toInt()
     }
 
+    private var lastPixelRatio = 1f
+
     @JvmStatic
     fun pixelRatio(): Float {
         val window = windowWidth()
-        return if (window > 0) viewportWidth().toFloat() / window else 1f
+        if (window <= 0 || windowHeight() <= 0) return lastPixelRatio
+        val ratio = viewportWidth().toFloat() / window
+        if (ratio > 0f && ratio.isFinite()) lastPixelRatio = ratio
+        return lastPixelRatio
     }
 
     @JvmStatic

@@ -1419,9 +1419,7 @@ abstract class ComposeScreen(
 
     private fun surfaceScale(): Float {
         if (cachedSurfaceScale > 0f) return cachedSurfaceScale
-        val screenW = McWindow.windowWidth()
-        val scale = if (screenW <= 0) positiveOrOne(McWindow.pixelRatio())
-        else (McWindow.viewportWidth().toFloat() / screenW).coerceAtLeast(0.01f)
+        val scale = McWindow.pixelRatio().coerceAtLeast(0.01f)
         cachedSurfaceScale = scale
         return scale
     }
