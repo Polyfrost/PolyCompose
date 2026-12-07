@@ -78,6 +78,9 @@ val fabricLoaderVersion = dep("fabric_loader")
 val fabricLanguageKotlinVersion = dep("fabric_language_kotlin")
 val compose = dep("compose")
 val twelvemonkeys = dep("twelvemonkeys")
+val controlifyVersion = optionalProperty("deps.controlify")
+
+stonecutter.constants["controlify"] = controlifyVersion != null
 
 group = property("mod.group") as String
 version = modVersion
@@ -172,7 +175,7 @@ dependencies {
             modImplementation(dependency)
             include(dependency)
         }
-        optionalProperty("deps.controlify")?.let { modCompileOnly("maven.modrinth:controlify:$it") { isTransitive = false } }
+        controlifyVersion?.let { modCompileOnly("maven.modrinth:controlify:$it") { isTransitive = false } }
     }
 
     api("org.jetbrains.compose.runtime:runtime-desktop:$compose")
