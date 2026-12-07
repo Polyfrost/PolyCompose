@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- API: Added `BlazeHudLayer` and `GlHost.newHudLayer()` for a second cached HUD layer that can be drawn at another point in the frame
+
 ## [3.1.4]
 
 - Dropped support for Minecraft 1.21.4–1.21.10
