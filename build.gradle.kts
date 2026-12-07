@@ -59,10 +59,7 @@ val ploceus = if (isOrnithe) {
     null
 }
 
-run {
-    val (version, loader) = node.split("-", limit = 2)
-    stonecutter.properties.tags(version, loader)
-}
+stonecutter.properties.tags(mcVersion, loader)
 
 fun dep(name: String): String = property("deps.$name") as String
 
@@ -368,6 +365,12 @@ tasks.withType<ProcessResources>().configureEach {
         }
     } else {
         exclude("ornithe.mod.json")
+    }
+    if (stonecutter.eval(mcVersion, ">= 26.4-alpha")) {
+        // Stonecutter doesn't process JSON, and 26.4 renamed vanilla's fullscreen vertex shader
+        filesMatching("assets/polycompose/post_effect/*.json") {
+            filter { it.replace("minecraft:core/screenquad", "minecraft:core/screentriangle") }
+        }
     }
     if (stonecutter.eval(mcVersion, "< 1.21.8")) {
         exclude("assets/polycompose/post_effect/**")

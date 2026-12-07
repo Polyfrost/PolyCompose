@@ -4,11 +4,18 @@ package org.polyfrost.compose.minecraft.render.blaze
 import com.mojang.blaze3d.pipeline.PipelineCache
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline
+//? if 26.3 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.pipeline.ShaderSource
+//?} else {
+/*import com.mojang.blaze3d.pipeline.RenderPipeline
+import com.mojang.blaze3d.pipeline.ShaderSource
+*///?}
 import java.lang.reflect.Field
 import java.util.concurrent.CompletableFuture
 import net.minecraft.util.Util
+//? if >= 26.4-alpha
+//import net.minecraft.client.renderer.RenderPassLayouts
 import org.slf4j.LoggerFactory
 
 internal class PipelinePrecompile(private val pipelines: List<RenderPipeline>) {
@@ -33,13 +40,16 @@ internal class PipelinePrecompile(private val pipelines: List<RenderPipeline>) {
         val current = currentCache()
         val source = current?.let(::sourceOf)
         if (current == null || source == null) {
+            //~ if >= 26.4-alpha '(p)' -> '(p, SUBPASS)'
             for (p in pipelines) RenderSystem.getCompiledPipeline(p)
             return true
         }
         cache = current
+        //? if < 26.4-alpha
         val device = RenderSystem.getDevice()
         val started = ArrayList<Job>(pipelines.size)
         for (p in pipelines) {
+            //~ if >= 26.4-alpha 'device.compilePipeline(p,' -> 'RenderSystem.getPipelineBuilder().compilePipeline(p, SUBPASS,'
             if (!isCached(current, p)) started.add(Job(p, device.compilePipeline(p, source, Util.backgroundExecutor())))
         }
         jobs = started
@@ -55,11 +65,17 @@ internal class PipelinePrecompile(private val pipelines: List<RenderPipeline>) {
             null
         } ?: return
         val target = cache
+        //~ if >= 26.4-alpha 'insert(job.pipeline,' -> 'insert(PipelineCache.Key(job.pipeline, SUBPASS),'
         if (target != null && target === currentCache() && !isCached(target, job.pipeline)) target.insert(job.pipeline, compiled) else compiled.close()
     }
 
     private companion object {
         val LOG = LoggerFactory.getLogger("PolyCompose/Warmup")
+
+        //? if >= 26.4-alpha {
+        /*// every PolyCompose pipeline draws into a single colour attachment, like vanilla's GUI pass
+        val SUBPASS = RenderPassLayouts.COLOR_ONLY.subpass(0)
+        *///?}
 
         val currentField: Field? by lazy { reflect { RenderSystem::class.java.getDeclaredField("currentPipelineCache") } }
         val sourceField: Field? by lazy { reflect { PipelineCache::class.java.declaredFields.first { it.type == ShaderSource::class.java } } }
@@ -75,6 +91,7 @@ internal class PipelinePrecompile(private val pipelines: List<RenderPipeline>) {
             if (mapField == null) null else sourceField?.let { runCatching { it.get(cache) as? ShaderSource }.getOrNull() }
 
         fun isCached(cache: PipelineCache, pipeline: RenderPipeline): Boolean =
+            //~ if >= 26.4-alpha 'containsKey(pipeline)' -> 'containsKey(PipelineCache.Key(pipeline, SUBPASS))'
             (mapField?.get(cache) as? Map<*, *>)?.containsKey(pipeline) == true
     }
 }

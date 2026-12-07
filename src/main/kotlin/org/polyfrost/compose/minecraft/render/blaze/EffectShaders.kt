@@ -2,12 +2,14 @@ package org.polyfrost.compose.minecraft.render.blaze
 
 //? if >= 1.21.8 {
 //? if >= 26.3 {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.pipeline.ShaderType
 //?} else {
-/*import com.mojang.blaze3d.pipeline.RenderPipeline
-import com.mojang.blaze3d.shaders.ShaderType
+/*import com.mojang.blaze3d.shaders.ShaderType
 *///?}
+//? if 26.3 {
+import com.mojang.renderpearl.api.pipeline.RenderPipeline
+//?} else
+//import com.mojang.blaze3d.pipeline.RenderPipeline
 import java.util.concurrent.ConcurrentHashMap
 //? if < 26.3
 //import net.minecraft.client.Minecraft

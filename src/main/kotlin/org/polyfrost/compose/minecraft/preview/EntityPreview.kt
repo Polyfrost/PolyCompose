@@ -50,6 +50,8 @@ import net.minecraft.client.renderer.SubmitNodeStorage
 import java.util.Optional
 import java.util.OptionalDouble
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher
+//? if >= 26.4-alpha
+//import net.minecraft.client.renderer.RenderPassLayouts
 //?}
 
 private const val FULL_BRIGHT = 0xF000F0
@@ -269,6 +271,8 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
     client.gameRenderer.featureRenderDispatcher().prepareFrame(storage).use { frame ->
         RenderSystem.getDevice().createCommandEncoder().createRenderPass(
             { "polycompose_entity_preview" },
+            //? if >= 26.4-alpha
+            //RenderPassLayouts.COLOR_DEPTH,
             colorView,
             Optional.empty(),
             depthView,

@@ -1,10 +1,12 @@
 package org.polyfrost.compose.minecraft.render.blaze
 
 //? if >= 1.21.8 {
-//? if >= 26.3 {
+//? if 26.3 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
 //?} else
 //import com.mojang.blaze3d.pipeline.RenderPipeline
+//? if >= 26.4-alpha
+//import net.minecraft.client.gui.GuiPipeline
 import com.mojang.blaze3d.vertex.VertexConsumer
 import org.joml.Matrix3x2f
 import org.joml.Matrix3x2fc
@@ -29,6 +31,10 @@ object GuiItemTint {
 }
 
 class GuiItemCut(@JvmField val pipeline: RenderPipeline, private val pose: Matrix3x2f, private val verts: FloatArray, private val colors: IntArray) {
+    //? if >= 26.4-alpha {
+    /*fun guiPipeline(): GuiPipeline = guiPipelineOf(pipeline)
+
+    *///?}
     fun faded(alpha: Float) = GuiItemCut(pipeline, pose, verts, IntArray(colors.size) { ColorMath.fadeColor(colors[it], alpha, true) })
 
     fun shifted(dx: Int, dy: Int) = GuiItemCut(pipeline, Matrix3x2f().translation(-dx.toFloat(), -dy.toFloat()).mul(pose), verts, colors)
