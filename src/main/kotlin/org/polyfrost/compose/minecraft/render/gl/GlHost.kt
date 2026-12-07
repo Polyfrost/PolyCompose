@@ -62,7 +62,12 @@ import org.polyfrost.compose.minecraft.mc.McItemAtlas
 *///?}
 
 //? if < 1.21.5 && > 1.8.9 {
-/*import net.minecraft.resources.ResourceLocation
+/*import com.mojang.blaze3d.vertex.BufferUploader
+import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import com.mojang.blaze3d.vertex.Tesselator
+import com.mojang.blaze3d.vertex.VertexFormat
+import net.minecraft.client.renderer.GameRenderer
+import net.minecraft.resources.ResourceLocation
 *///?}
 
 //? if < 1.21.8
@@ -666,6 +671,9 @@ object GlHost {
                 textureWrapper = wrapper
                 client.textureManager.register(textureLoc, wrapper)
             }
+            val runs = coverage.count
+            if (runs == 0) return
+            val r = coverage.rects
             wrapper.setGlTexId(rt.colorTextureId)
             guiGraphics.pose().pushPose()
             try {
@@ -677,7 +685,23 @@ object GlHost {
                 GlStateManager.SourceFactor.ONE,
                 GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
             )
-            guiGraphics.blit(textureLoc, 0, 0, 0f, 0f, w, h, w, h)
+            RenderSystem.setShaderTexture(0, textureLoc)
+            RenderSystem.setShader(GameRenderer::getPositionTexShader)
+            val matrix = guiGraphics.pose().last().pose()
+            val fw = w.toFloat()
+            val fh = h.toFloat()
+            val buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX)
+            for (i in 0 until runs) {
+                val x0 = r[i * 4].toFloat()
+                val y0 = r[i * 4 + 1].toFloat()
+                val x1 = r[i * 4 + 2].toFloat()
+                val y1 = r[i * 4 + 3].toFloat()
+                buf.addVertex(matrix, x0, y0, 0f).setUv(x0 / fw, y0 / fh)
+                buf.addVertex(matrix, x0, y1, 0f).setUv(x0 / fw, y1 / fh)
+                buf.addVertex(matrix, x1, y1, 0f).setUv(x1 / fw, y1 / fh)
+                buf.addVertex(matrix, x1, y0, 0f).setUv(x1 / fw, y0 / fh)
+            }
+            BufferUploader.drawWithShader(buf.buildOrThrow())
             RenderSystem.disableBlend()
             RenderSystem.defaultBlendFunc()
             } finally {
@@ -732,6 +756,7 @@ object GlHost {
         private var volatileRenderer: GlRenderer? = null
         private val stableLayer = GlRenderer.Layer(coalesce = true)
         private val volatileLayer = GlRenderer.Layer()
+        private val coverage = GlRenderer.Layer.Coverage()
         //? if = 1.8.9
         //private var layersReady = false
         //? if = 1.8.9
@@ -756,7 +781,7 @@ object GlHost {
         private fun paint(fbo: Int, w: Int, h: Int) {
             liveStale = false
             liveReads.observeReads(this, onLiveStateChanged) {
-                GlRenderer.Layer.draw(fbo, w, h, topDown = true, clear = true, stableLayer, volatileLayer)
+                GlRenderer.Layer.draw(fbo, w, h, topDown = true, clear = true, stableLayer, volatileLayer, coverage = coverage)
             }
         }
 
