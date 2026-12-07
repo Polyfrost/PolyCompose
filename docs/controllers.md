@@ -108,7 +108,7 @@ ControllerNavigation.press(ControllerButton.RIGHT_BUMPER)
 ControllerNavigation.scroll(stickX, stickY)
 ```
 
-Call these from the client thread. Call `enable()` while the game starts. Screens opened after it track focus the way they do with Controlify; screens opened before it fall back to Compose's own focus search.
+Call these from the client thread. Call `enable()` while the game starts, before any Compose screen opens. Screens opened before it aren't supported until they are reopened. This includes `retainsScene` screens, which also need `disposeRetainedScene()` first, because reopening one reuses its old scene.
 
 | Call | Does |
 | --- | --- |
@@ -116,9 +116,9 @@ Call these from the client thread. Call `enable()` while the game starts. Screen
 | `activate()` | Same as A: sends Enter to the focused element. Returns `true` whenever a Compose screen is open |
 | `back()` | Same as B: closes the top `BackStack` entry, then the screen |
 | `press(button)` | Runs the focused element's action for that button, or the screen-wide one. X falls back to the Menu key, bumpers and triggers to cycling focus |
-| `scroll(x, y)` | Same as the right stick, from -1 to 1 on each axis, once per tick |
+| `scroll(x, y)` | Same as the right stick, from -1 to 1 on each axis, once per tick. Returns `true` whenever a Compose screen is open |
 
-Each call returns `false` when no Compose screen is open or nothing handled it. `scroll(0f, 0f)` does nothing and leaves the controller state alone. `isAvailable` tells you whether a Compose screen is open. The calls mark the controller as in use, so `Controllers.isActive` turns `true` and controller-only focus targets become reachable. Call `setActive(false)` when the player goes back to the mouse. Hold-to-repeat is up to the caller.
+Each call returns `false` when no Compose screen is open. `move`, `back` and `press` also return `false` when nothing handled them. `scroll(0f, 0f)` does nothing and leaves the controller state alone. `isAvailable` tells you whether a Compose screen is open. The calls mark the controller as in use, so `Controllers.isActive` turns `true` and controller-only focus targets become reachable. Call `setActive(false)` when the player goes back to the mouse. Hold-to-repeat is up to the caller.
 
 ## Actions outside screens
 

@@ -26,6 +26,10 @@ public object ControllerNavigation {
     public val isAvailable: Boolean
         get() = backend?.isAvailable() == true
 
+    /**
+     * Must be called before any Compose screen opens. Screens opened earlier aren't tracked until reopened,
+     * and a `retainsScene` screen opened earlier stays untracked until its scene is disposed with `disposeRetainedScene()`.
+     */
     @JvmStatic
     public fun enable() {
         enabled = true

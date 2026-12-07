@@ -11,7 +11,6 @@ import dev.isxander.controlify.controller.input.GamepadInputs
 import dev.isxander.controlify.screenop.ScreenProcessor
 import dev.isxander.controlify.virtualmouse.VirtualMouseHandler
 import java.util.Optional
-import kotlin.math.abs
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
@@ -19,7 +18,6 @@ import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.host.controller.ControllerButton
 import org.polyfrost.compose.host.controller.ControllerGuide
-import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.host.controller.NavigationDirection
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.compose.minecraft.screen.ScreenNavigator
@@ -39,8 +37,7 @@ internal class ComposeScreenProcessor(screen: ComposeScreen) : ScreenProcessor<C
     override fun handleComponentButtonOverride(controller: ControllerEntity): Boolean = false
 
     override fun handleComponentNavigation(controller: ControllerEntity) {
-        screen.controllerRetryPending()
-        screen.controllerKeepFocus(restore = Controllers.isActive)
+        ScreenNavigator.trackFromControlify(screen)
         val input = controller.input().orElse(null) ?: return
         val now = input.stateNow()
         val then = input.stateThen()
@@ -163,7 +160,7 @@ internal class ComposeScreenProcessor(screen: ComposeScreen) : ScreenProcessor<C
             ControlifyBindings.GUI_SECONDARY_NAVI_LEFT.on(controller).analogueNow()
         val y = ControlifyBindings.GUI_SECONDARY_NAVI_DOWN.on(controller).analogueNow() -
             ControlifyBindings.GUI_SECONDARY_NAVI_UP.on(controller).analogueNow()
-        return Offset(x * abs(x), y * abs(y))
+        return Offset(x, y)
     }
 
     private companion object {

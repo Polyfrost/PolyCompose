@@ -3,12 +3,12 @@ package org.polyfrost.compose.minecraft.screen
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.geometry.Offset
 import com.mojang.blaze3d.platform.InputConstants
+import kotlin.math.abs
 import org.polyfrost.compose.host.controller.ControllerButton
 import org.polyfrost.compose.host.controller.ControllerNavigation
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.host.controller.NavigationBackend
 import org.polyfrost.compose.host.controller.NavigationDirection
-import org.polyfrost.compose.minecraft.compat.controlify.ControllerBridge
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.platform.McScreens
 
@@ -26,6 +26,8 @@ internal object ScreenNavigator : NavigationBackend {
     //private const val MENU_KEY = GLFW_KEY_MENU
 
     private var tickHandle: AutoCloseable? = null
+
+    private var controlifyTracked = false
 
     fun install() {
         ControllerNavigation.install(this)
@@ -45,7 +47,16 @@ internal object ScreenNavigator : NavigationBackend {
     override fun scroll(x: Float, y: Float): Boolean = current()?.let { scroll(it, Offset(x, y)) } ?: false
 
     fun tick(screen: ComposeScreen) {
-        if (ControllerBridge.screens != null || !ControllerNavigation.isEnabled) return
+        if (controlifyTracked) controlifyTracked = false
+        else if (ControllerNavigation.isEnabled) track(screen)
+    }
+
+    fun trackFromControlify(screen: ComposeScreen) {
+        controlifyTracked = true
+        track(screen)
+    }
+
+    private fun track(screen: ComposeScreen) {
         screen.controllerRetryPending()
         screen.controllerKeepFocus(restore = Controllers.isActive)
     }
@@ -91,7 +102,7 @@ internal object ScreenNavigator : NavigationBackend {
 
     fun scroll(screen: ComposeScreen, stick: Offset): Boolean {
         if (stick == Offset.Zero) return false
-        screen.controllerScroll(stick * SCROLL_STEP)
+        screen.controllerScroll(Offset(stick.x * abs(stick.x), stick.y * abs(stick.y)) * SCROLL_STEP)
         return true
     }
 
