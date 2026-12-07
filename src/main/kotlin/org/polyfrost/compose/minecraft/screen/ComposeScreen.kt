@@ -201,7 +201,10 @@ abstract class ComposeScreen(
             null
         } finally {
             busyScene = outer
-            if (outer == null) closeRetiredScenes()
+            if (outer == null && retiredScenes.isNotEmpty()) {
+                closeRetiredScenes()
+                if (showing && !bindContent()) closeWithMessage(options.messages.failedToStart)
+            }
         }
     }
 
@@ -370,6 +373,7 @@ abstract class ComposeScreen(
 
     private fun bindContent(): Boolean {
         if (contentSet) return true
+        if (retiredScenes.isNotEmpty()) return true
         withScene { setContentOn(it) } ?: return false
         contentSet = true
         return true
