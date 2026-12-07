@@ -702,7 +702,7 @@ class GlRenderer private constructor(
             private val target = GlTarget()
             private var vbo: GlProgram.Vbo? = null
             private var quad: List<GlProgram.Batch> = emptyList()
-            private var quadTex = 0
+            private val coverage = Coverage()
             private var valid = false
             private var touched = false
             private var streak = 0
@@ -731,7 +731,7 @@ class GlRenderer private constructor(
                         val cached = reads?.observe(run) ?: run.run()
                         if (!cached) return
                     }
-                    drawBatches(fbo, w, h, false, false, quad(w, h), emptyList(), false, false, vbo ?: GlProgram.retain().also { vbo = it })
+                    drawBatches(fbo, w, h, false, false, quad, emptyList(), false, false, vbo ?: GlProgram.retain().also { vbo = it })
                 } finally {
                     all.clear()
                     allSegments.clear()
@@ -746,6 +746,8 @@ class GlRenderer private constructor(
                 }
                 drawBatches(target.fbo, w, h, true, true, all, segs, false, true)
                 valid = true
+                coverage.update(w, h, all, segs)
+                quad = composite(w, h)
                 return true
             }
 
@@ -754,20 +756,94 @@ class GlRenderer private constructor(
                 drawBatches(fbo, w, h, false, false, all, segs, false, true)
             }
 
-            private fun quad(w: Int, h: Int): List<GlProgram.Batch> {
-                val q = quad.firstOrNull()
+            private fun composite(w: Int, h: Int): List<GlProgram.Batch> {
+                val runs = coverage.count
+                if (runs == 0) return emptyList()
+                val r = coverage.rects
+                val verts = FloatArray(runs * 16)
                 val fw = w.toFloat()
                 val fh = h.toFloat()
-                if (q != null && quadTex == target.tex && q.verts[8] == fw && q.verts[9] == fh) return quad
-                quadTex = target.tex
-                quad = listOf(
-                    GlProgram.Batch(
-                        GlTextures.external(target.tex), true, false,
-                        floatArrayOf(0f, 0f, 0f, 0f, 0f, fh, 0f, 1f, fw, fh, 1f, 1f, fw, 0f, 1f, 0f),
-                        IntArray(4) { -1 },
-                    )
-                )
-                return quad
+                var o = 0
+                for (i in 0 until runs) {
+                    val x0 = r[i * 4].toFloat()
+                    val y0 = r[i * 4 + 1].toFloat()
+                    val x1 = r[i * 4 + 2].toFloat()
+                    val y1 = r[i * 4 + 3].toFloat()
+                    val u0 = x0 / fw
+                    val u1 = x1 / fw
+                    val v0 = y0 / fh
+                    val v1 = y1 / fh
+                    verts[o++] = x0; verts[o++] = y0; verts[o++] = u0; verts[o++] = v0
+                    verts[o++] = x0; verts[o++] = y1; verts[o++] = u0; verts[o++] = v1
+                    verts[o++] = x1; verts[o++] = y1; verts[o++] = u1; verts[o++] = v1
+                    verts[o++] = x1; verts[o++] = y0; verts[o++] = u1; verts[o++] = v0
+                }
+                return listOf(GlProgram.Batch(GlTextures.external(target.tex), true, false, verts, IntArray(runs * 4) { -1 }))
+            }
+        }
+
+        class Coverage {
+            private var tiles = BooleanArray(0)
+
+            var rects = IntArray(0)
+                private set
+            var count = 0
+                private set
+
+            internal fun update(w: Int, h: Int, batches: List<GlProgram.Batch>, segs: List<GlProgram.Segment>) {
+                val cols = (w + TILE - 1) / TILE
+                val rows = (h + TILE - 1) / TILE
+                val cells = cols * rows
+                if (tiles.size < cells) tiles = BooleanArray(cells) else tiles.fill(false, 0, cells)
+                mark(batches, w, h, cols)
+                for (i in segs.indices) mark(segs[i].batches, w, h, cols)
+                count = 0
+                for (r in 0 until rows) {
+                    var c = 0
+                    while (c < cols) {
+                        if (!tiles[r * cols + c]) {
+                            c++
+                            continue
+                        }
+                        val start = c
+                        while (c < cols && tiles[r * cols + c]) c++
+                        add(start * TILE, r * TILE, min(c * TILE, w), min((r + 1) * TILE, h))
+                    }
+                }
+            }
+
+            private fun add(x0: Int, y0: Int, x1: Int, y1: Int) {
+                val at = count * 4
+                if (rects.size < at + 4) rects = rects.copyOf(max(16, rects.size * 2))
+                rects[at] = x0
+                rects[at + 1] = y0
+                rects[at + 2] = x1
+                rects[at + 3] = y1
+                count++
+            }
+
+            private fun mark(batches: List<GlProgram.Batch>, w: Int, h: Int, cols: Int) {
+                for (i in batches.indices) {
+                    val v = batches[i].verts
+                    val quads = batches[i].colors.size / 4
+                    for (q in 0 until quads) {
+                        val at = q * 16
+                        val minX = min(min(v[at], v[at + 4]), min(v[at + 8], v[at + 12]))
+                        val maxX = max(max(v[at], v[at + 4]), max(v[at + 8], v[at + 12]))
+                        val minY = min(min(v[at + 1], v[at + 5]), min(v[at + 9], v[at + 13]))
+                        val maxY = max(max(v[at + 1], v[at + 5]), max(v[at + 9], v[at + 13]))
+                        if (!(maxX > 0f && maxY > 0f && minX < w && minY < h)) continue
+                        val c0 = (max(minX, 0f) / TILE).toInt()
+                        val c1 = (min(maxX, w - 1f) / TILE).toInt()
+                        val r0 = (max(minY, 0f) / TILE).toInt()
+                        val r1 = (min(maxY, h - 1f) / TILE).toInt()
+                        for (r in r0..r1) tiles.fill(true, r * cols + c0, r * cols + c1 + 1)
+                    }
+                }
+            }
+
+            private companion object {
+                const val TILE = 32
             }
         }
 
@@ -862,11 +938,16 @@ class GlRenderer private constructor(
 
             fun samplesAtlas(first: Layer, second: Layer): Boolean = first.samplesAtlas() || second.samplesAtlas()
 
-            fun draw(fbo: Int, w: Int, h: Int, topDown: Boolean, clear: Boolean, first: Layer, second: Layer, behind: Int = fbo) {
+            fun draw(
+                fbo: Int, w: Int, h: Int, topDown: Boolean, clear: Boolean, first: Layer, second: Layer,
+                behind: Int = fbo, coverage: Coverage? = null,
+            ) {
                 try {
                     first.appendTo(all)
                     second.appendTo(all)
-                    drawBatches(fbo, w, h, topDown, clear, all, liveSegments(first, second), false, true, behind = behind)
+                    val segs = liveSegments(first, second)
+                    drawBatches(fbo, w, h, topDown, clear, all, segs, false, true, behind = behind)
+                    coverage?.update(w, h, all, segs)
                 } finally {
                     all.clear()
                     allSegments.clear()
