@@ -2,6 +2,7 @@ package org.polyfrost.compose.minecraft.compat.controlify
 
 import java.util.function.Consumer
 import org.polyfrost.compose.host.HostCallbacks
+import org.polyfrost.compose.host.controller.ControllerNavigation
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 
 internal interface ScreenControllerSupport {
@@ -13,7 +14,7 @@ internal object ControllerBridge {
     var screens: ScreenControllerSupport? = null
 
     val tracksSemantics: Boolean
-        get() = screens != null
+        get() = screens != null || ControllerNavigation.isEnabled
 
     fun collectSnapPoints(screen: ComposeScreen, consumer: Consumer<Any?>) {
         val support = screens ?: return

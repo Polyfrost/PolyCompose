@@ -1,9 +1,7 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
 //? if > 1.8.9 {
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.geometry.Offset
-import com.mojang.blaze3d.platform.InputConstants
 import dev.isxander.controlify.Controlify
 import dev.isxander.controlify.api.bind.InputBindingSupplier
 import dev.isxander.controlify.bindings.ControlifyBindings
@@ -13,7 +11,6 @@ import dev.isxander.controlify.controller.input.GamepadInputs
 import dev.isxander.controlify.screenop.ScreenProcessor
 import dev.isxander.controlify.virtualmouse.VirtualMouseHandler
 import java.util.Optional
-import kotlin.math.abs
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
@@ -21,22 +18,18 @@ import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.host.controller.ControllerButton
 import org.polyfrost.compose.host.controller.ControllerGuide
-import org.polyfrost.compose.host.controller.Controllers
+import org.polyfrost.compose.host.controller.NavigationDirection
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
-
-//? if >= 26.3 {
-import org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_APPLICATION
-//?} else
-//import org.lwjgl.glfw.GLFW.GLFW_KEY_MENU
+import org.polyfrost.compose.minecraft.screen.ScreenNavigator
 
 internal class ComposeScreenProcessor(screen: ComposeScreen) : ScreenProcessor<ComposeScreen>(screen) {
-    private class Direction(val binding: InputBindingSupplier, val dpad: Identifier, val focus: FocusDirection, val arrow: Int)
+    private class Direction(val binding: InputBindingSupplier, val dpad: Identifier, val direction: NavigationDirection)
 
     private val directions = listOf(
-        Direction(ControlifyBindings.GUI_NAVI_UP, GamepadInputs.DPAD_UP_BUTTON, FocusDirection.Up, InputConstants.KEY_UP),
-        Direction(ControlifyBindings.GUI_NAVI_DOWN, GamepadInputs.DPAD_DOWN_BUTTON, FocusDirection.Down, InputConstants.KEY_DOWN),
-        Direction(ControlifyBindings.GUI_NAVI_LEFT, GamepadInputs.DPAD_LEFT_BUTTON, FocusDirection.Left, InputConstants.KEY_LEFT),
-        Direction(ControlifyBindings.GUI_NAVI_RIGHT, GamepadInputs.DPAD_RIGHT_BUTTON, FocusDirection.Right, InputConstants.KEY_RIGHT),
+        Direction(ControlifyBindings.GUI_NAVI_UP, GamepadInputs.DPAD_UP_BUTTON, NavigationDirection.Up),
+        Direction(ControlifyBindings.GUI_NAVI_DOWN, GamepadInputs.DPAD_DOWN_BUTTON, NavigationDirection.Down),
+        Direction(ControlifyBindings.GUI_NAVI_LEFT, GamepadInputs.DPAD_LEFT_BUTTON, NavigationDirection.Left),
+        Direction(ControlifyBindings.GUI_NAVI_RIGHT, GamepadInputs.DPAD_RIGHT_BUTTON, NavigationDirection.Right),
     )
 
     override fun handleComponentNavOverride(controller: ControllerEntity): Boolean = false
@@ -44,8 +37,7 @@ internal class ComposeScreenProcessor(screen: ComposeScreen) : ScreenProcessor<C
     override fun handleComponentButtonOverride(controller: ControllerEntity): Boolean = false
 
     override fun handleComponentNavigation(controller: ControllerEntity) {
-        screen.controllerRetryPending()
-        screen.controllerKeepFocus(restore = Controllers.isActive)
+        ScreenNavigator.trackFromControlify(screen)
         val input = controller.input().orElse(null) ?: return
         val now = input.stateNow()
         val then = input.stateThen()
@@ -59,7 +51,7 @@ internal class ComposeScreenProcessor(screen: ComposeScreen) : ScreenProcessor<C
                 holdRepeatHelper.reset()
                 MixedInput.usedController()
             }
-            if (screen.controllerNavigate(direction.focus, direction.arrow)) {
+            if (ScreenNavigator.move(screen, direction.direction)) {
                 holdRepeatHelper.onNavigate()
                 input.notifyGuiPressOutputsOfNavigate()
             }
@@ -74,20 +66,13 @@ internal class ComposeScreenProcessor(screen: ComposeScreen) : ScreenProcessor<C
         val backPressed = back.guiPressed().get()
         val guarded = screen.swallowControllerPress(pressed || backPressed || press.digitalNow() || back.digitalNow())
         if (!guarded && pressed && !ComposeKeyboard.tryOpen(screen, controller)) screen.controllerPress()
-        if (!guarded && backPressed) {
-            if (!screen.controllerBack() && screen.shouldCloseOnEsc()) {
-                playClackSound()
-                screen.onClose()
-            }
-        }
+        if (!guarded && backPressed) ScreenNavigator.back(screen) { playClackSound() }
         if (!guarded) {
             for (button in ComposeGuiBindings.ACTION_BUTTONS) {
-                if (!ComposeGuiBindings.justPressed(controller, button)) continue
-                if (!screen.controllerButton(button) && button == ControllerButton.X) screen.controllerTap(MENU_KEY)
+                if (ComposeGuiBindings.justPressed(controller, button)) ScreenNavigator.press(screen, button)
             }
         }
-        val scroll = stickScroll(controller)
-        if (scroll != Offset.Zero) screen.controllerScroll(scroll * SCROLL_STEP)
+        ScreenNavigator.scroll(screen, stickScroll(controller))
     }
 
     override fun handleTabNavigation(controller: ControllerEntity) {
@@ -97,8 +82,7 @@ internal class ComposeScreenProcessor(screen: ComposeScreen) : ScreenProcessor<C
             val pressed = ComposeGuiBindings.justPressed(controller, button) ||
                 state != null && fallbackTrigger(button, state.stateNow(), state.stateThen())
             if (!pressed || screen.controllerButton(button)) continue
-            val forward = button == ControllerButton.RIGHT_BUMPER || button == ControllerButton.RIGHT_TRIGGER
-            screen.controllerMoveFocus(if (forward) FocusDirection.Next else FocusDirection.Previous)
+            ScreenNavigator.cycleFocus(screen, button)
             return
         }
     }
@@ -176,20 +160,14 @@ internal class ComposeScreenProcessor(screen: ComposeScreen) : ScreenProcessor<C
             ControlifyBindings.GUI_SECONDARY_NAVI_LEFT.on(controller).analogueNow()
         val y = ControlifyBindings.GUI_SECONDARY_NAVI_DOWN.on(controller).analogueNow() -
             ControlifyBindings.GUI_SECONDARY_NAVI_UP.on(controller).analogueNow()
-        return Offset(x * abs(x), y * abs(y))
+        return Offset(x, y)
     }
 
     private companion object {
-        const val SCROLL_STEP = 60f
         const val TRIGGER_THRESHOLD = 0.5f
         const val GUIDE_MARGIN = 4
         const val GUIDE_LINE_GAP = 2
         const val GUIDE_SPACING = 12
-
-        //? if >= 26.3 {
-        const val MENU_KEY = SDL_SCANCODE_APPLICATION
-        //?} else
-        //const val MENU_KEY = GLFW_KEY_MENU
 
         val SELECT: Component = Component.translatableWithFallback("polycompose.controller.select", "Select")
         val BACK: Component = Component.translatable("gui.back")

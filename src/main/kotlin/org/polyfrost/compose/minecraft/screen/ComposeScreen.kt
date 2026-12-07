@@ -1436,7 +1436,7 @@ abstract class ComposeScreen(
     }
 
     private fun controllerShortcut(key: Int): Int {
-        //? if >= 26.3 {
+        //? if sdl {
         return SDL_GetKeyFromScancode(key, 0, true)
         //?} else
         //return key
@@ -1456,8 +1456,8 @@ abstract class ComposeScreen(
         }
     }
 
-    internal fun controllerPress() {
-        if (!showing) return
+    internal fun controllerPress(): Boolean {
+        if (!showing) return false
         reportInputKind(InputKind.Controller)
         val key = InputConstants.KEY_RETURN
         val shortcut = controllerShortcut(key)
@@ -1465,6 +1465,7 @@ abstract class ComposeScreen(
             if (!sendKeyPressedEvent(key, shortcut, 0)) handleKeyPressed(key, 0)
             sendKeyReleasedEvent(key, shortcut, 0)
         }
+        return true
     }
 
     internal fun controllerTap(key: Int): Boolean {
