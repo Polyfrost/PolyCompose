@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Added support for Minecraft 26.4-rc-2. Controlify integration isn't available there yet, since Controlify has no 26.4 build
+- Added support for Minecraft 26.4. Controlify integration isn't available there yet, since Controlify has no 26.4 build
 
 ## [3.1.4]
 
