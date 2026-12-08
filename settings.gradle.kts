@@ -39,6 +39,7 @@ dependencyResolutionManagement {
 
 stonecutter.create(rootProject) {
     versions(mapOf(
+        "26.4-fabric" to "26.4",
         "26.3-fabric" to "26.3",
         "26.2-fabric" to "26.2",
         "26.1-fabric" to "26.1",

@@ -1,11 +1,13 @@
 package org.polyfrost.compose.minecraft.mixin.render;
 
 //? if >= 1.21.8 {
-//? if >= 26.3 {
+//? if 26.3 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //?} else
 //import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+//? if >= 26.4-alpha
+//import net.minecraft.client.gui.GuiPipeline;
 //? if >= 26.1 {
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 //?} else
@@ -47,8 +49,10 @@ public class Mixin_BlitRenderStateWarp implements WarpedBlit {
     }
 
     @Inject(method = "pipeline", at = @At("HEAD"), cancellable = true)
+    //~ if >= 26.4-alpha '<RenderPipeline>' -> '<GuiPipeline>'
     private void polycompose$cutPipeline(CallbackInfoReturnable<RenderPipeline> cir) {
         GuiItemCut cut = this.polycompose$cut;
+        //~ if >= 26.4-alpha 'cut.pipeline)' -> 'cut.guiPipeline())'
         if (cut != null) cir.setReturnValue(cut.pipeline);
     }
 
