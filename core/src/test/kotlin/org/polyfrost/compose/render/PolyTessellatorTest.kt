@@ -566,6 +566,44 @@ class PolyTessellatorTest {
     }
 
     @Test
+    fun sharedRampFollowsColorChanges() {
+        val r = Recorder()
+        val blue = 0xFF0000FD.toInt()
+        r.rectGradient(0f, 0f, 100f, 100f, PolyGradient.Linear(listOf(PolyColor(0xFFFD0000.toInt()), PolyColor(blue))), 0f)
+        val start = PolyColor(0xFFFD0000.toInt())
+        val g = PolyGradient.Linear(listOf(start, PolyColor(blue)))
+        r.rectGradient(0f, 0f, 100f, 100f, g, 0f)
+        start.argb = 0xFF00FD00.toInt()
+        r.rectGradient(0f, 0f, 100f, 100f, g, 0f)
+        val ramp = g.rampBitmap!!
+        assertEquals(0, ramp.pixels[0].toInt() and 0xFF)
+        assertEquals(0xFD, ramp.pixels[1].toInt() and 0xFF)
+    }
+
+    @Test
+    fun rerasteredDiscKeepsItsTextureLineage() {
+        val center = PolyColor(0xFFFC0000.toInt())
+        val g = PolyGradient.Radial(listOf(center, PolyColor(0xFF0000FC.toInt())))
+        Recorder().rectGradient(0f, 0f, 100f, 100f, g, 0f)
+        center.argb = 0xFF00FC00.toInt()
+        val first = g.discBitmap!!
+        center.argb = 0xFF0000FC.toInt()
+        val second = g.discBitmap!!
+        assertTrue(first !== second && first.lineage === g && second.lineage === g)
+    }
+
+    @Test
+    fun sharedDiscCacheEvictsAfterColorChanges() {
+        val r = Recorder()
+        val center = PolyColor(0xFFFE0000.toInt())
+        r.rectGradient(0f, 0f, 100f, 100f, PolyGradient.Radial(listOf(center, PolyColor(0xFF0000FE.toInt()))), 0f)
+        center.argb = 0xFF00FE00.toInt()
+        for (i in 0 until 40) r.rectGradient(0f, 0f, 100f, 100f, PolyGradient.Radial(listOf(PolyColor(0xFF800000.toInt() or i), PolyColor(0xFF000000.toInt()))), 0f)
+        val discs = PolyTessellator::class.java.getDeclaredField("discs").apply { isAccessible = true }.get(null) as Map<*, *>
+        assertTrue(discs.size <= 32)
+    }
+
+    @Test
     fun gradientPathsSampleTheRampAndBatchWithShapes() {
         PolyCompose.install()
         val r = Recorder()

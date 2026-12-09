@@ -54,6 +54,7 @@ public sealed class PolyGradient {
             }
         }
         set(value) {
+            argbs()
             field = value
             rampVersion = version
         }
@@ -82,6 +83,7 @@ public sealed class PolyGradient {
             argbs()
             if (discVersion == version) return b
             return rasterDisc().also {
+                it.lineage = this
                 field = it
                 discVersion = version
             }
