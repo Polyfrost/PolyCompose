@@ -1,7 +1,7 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
 //? if controlify {
-import dev.isxander.controlify.api.ControlifyApi
+/*import dev.isxander.controlify.api.ControlifyApi
 import dev.isxander.controlify.api.entrypoint.ControlifyEntrypoint
 import dev.isxander.controlify.api.entrypoint.InitContext
 import dev.isxander.controlify.api.entrypoint.PreInitContext
@@ -108,4 +108,4 @@ private object ComposeSnapPoints : ScreenControllerSupport {
 
     private const val SNAP_PADDING = 10
 }
-//?}
+*///?}

@@ -1,7 +1,7 @@
 package org.polyfrost.compose.minecraft.mixin.compat;
 
 //? if controlify {
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.compose.minecraft.compat.controlify.ControllerBridge;
@@ -21,4 +21,4 @@ public class Mixin_ControlifyBack {
         original.call(screen);
     }
 }
-//?}
+*///?}

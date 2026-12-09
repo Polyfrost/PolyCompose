@@ -4,7 +4,7 @@ plugins {
     kotlin("plugin.compose") apply false
 }
 
-stonecutter active "26.3-fabric"
+stonecutter active "26.4-fabric"
 
 stonecutter handlers {
     inherit("aw", "classtweaker")

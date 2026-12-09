@@ -47,7 +47,7 @@ stonecutter.create(rootProject) {
         "1.21.1-fabric" to "1.21.1",
         "1.8.9-ornithe" to "1.8.9",
     ))
-    vcsVersion = "26.3-fabric"
+    vcsVersion = "26.4-fabric"
 }
 
 include(":core")

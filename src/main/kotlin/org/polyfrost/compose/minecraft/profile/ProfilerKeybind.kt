@@ -7,7 +7,7 @@ import org.polyfrost.compose.minecraft.screen.isKeyDown
 //? if > 1.8.9
 import com.mojang.blaze3d.platform.InputConstants
 //? if = 1.8.9
-//import org.polyfrost.compose.minecraft.legacy.InputConstants
+//import com.mojang.blaze3d.platform.InputConstants
 
 //? if >= 1.21.9 {
 import net.minecraft.resources.Identifier

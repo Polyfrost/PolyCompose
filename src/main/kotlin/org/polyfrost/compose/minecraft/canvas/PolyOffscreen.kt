@@ -208,14 +208,14 @@ class PolyOffscreen(width: Int, height: Int) : AutoCloseable {
         //? }
 
         //? if < 26.4 {
-        val scissor = RenderSystem.getScissorStateForRenderTypeDraws()
+        /*val scissor = RenderSystem.getScissorStateForRenderTypeDraws()
         val hadScissor = scissor.enabled()
         val scissorX = scissor.x()
         val scissorY = scissor.y()
         val scissorW = scissor.width()
         val scissorH = scissor.height()
         RenderSystem.disableScissorForRenderTypeDraws()
-        //?}
+        *///?}
 
         //? if >= 26.2 || < 1.21.10 {
         val modelView = RenderSystem.getModelViewStack()
@@ -238,7 +238,7 @@ class PolyOffscreen(width: Int, height: Int) : AutoCloseable {
             savedLights?.let { RenderSystem.setShaderLights(it) }
             savedFog?.let { RenderSystem.setShaderFog(it) }
             //? if < 26.4
-            if (hadScissor) RenderSystem.enableScissorForRenderTypeDraws(scissorX, scissorY, scissorW, scissorH)
+            //if (hadScissor) RenderSystem.enableScissorForRenderTypeDraws(scissorX, scissorY, scissorW, scissorH)
         }
         return true
     }

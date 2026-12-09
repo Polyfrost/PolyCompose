@@ -1,7 +1,7 @@
 package org.polyfrost.compose.minecraft.render.blaze
 
 //? if >= 26.4 {
-/*import com.mojang.blaze3d.pipeline.RenderPipeline
+import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.renderpearl.api.pipeline.BlendFunction
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
@@ -35,4 +35,4 @@ internal object GuiSnippets {
         .withPrimitiveTopology(PrimitiveTopology.QUADS)
         .buildSnippet()
 }
-*///?}
+//?}

@@ -17,9 +17,9 @@ import org.polyfrost.compose.minecraft.render.blaze.PipelinePrecompile
 /*import com.mojang.blaze3d.systems.RenderSystem
 *///?}
 //? if 26.3 {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
-//?} else
-//import com.mojang.blaze3d.pipeline.RenderPipeline
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline
+*///?} else
+import com.mojang.blaze3d.pipeline.RenderPipeline
 import org.polyfrost.compose.minecraft.mixin.render.PostChainAccessor
 import org.polyfrost.compose.minecraft.mixin.render.PostPassAccessor
 import org.polyfrost.compose.minecraft.render.blaze.BlazeBackdrop

@@ -39,7 +39,7 @@ import org.slf4j.LoggerFactory
 //? if >= 1.21.4 {
 import com.mojang.blaze3d.platform.NativeImage
 //? if < 26.4
-import net.minecraft.client.renderer.texture.DynamicTexture
+//import net.minecraft.client.renderer.texture.DynamicTexture
 //?} else {
 /*import com.mojang.blaze3d.platform.GlStateManager
 import org.lwjgl.BufferUtils
@@ -49,7 +49,7 @@ import org.lwjgl.opengl.GL11
 //? if > 1.8.9
 import net.minecraft.client.resources.DefaultPlayerSkin
 //? if = 1.8.9 {
-/*import net.minecraft.client.render.texture.HttpTexture
+/*import net.minecraft.client.renderer.texture.DynamicTexture
 import org.polyfrost.compose.minecraft.mixin.render.HttpTextureAccessor
 *///?}
 
@@ -476,14 +476,14 @@ object McPlayerFaces {
 
     private fun readTexture(location: Identifier): PolyBitmap? {
         //? if >= 26.4 {
-        /*// shortcut: 26.4 keeps no CPU copy of uploaded textures, so downloaded skins fall back to the HTTP fetch; add a GPU readback if that proves insufficient
+        // shortcut: 26.4 keeps no CPU copy of uploaded textures, so downloaded skins fall back to the HTTP fetch; add a GPU readback if that proves insufficient
         return null
-        *///?} elif >= 1.21.4 {
-        val texture = Minecraft.getInstance().textureManager.getTexture(location) as? DynamicTexture ?: return null
+        //?} elif >= 1.21.4 {
+        /*val texture = Minecraft.getInstance().textureManager.getTexture(location) as? DynamicTexture ?: return null
         val image: NativeImage? = texture.pixels
         if (image == null) return null
         return fromNative(image)
-        //?} elif > 1.8.9 {
+        *///?} elif > 1.8.9 {
         /*val texture = Minecraft.getInstance().textureManager.getTexture(location) ?: return null
         return glRead(texture.id)
         *///?} else {

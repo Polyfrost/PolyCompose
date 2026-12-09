@@ -1,7 +1,7 @@
 package org.polyfrost.compose.minecraft.mixin.compat;
 
 //? if controlify {
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+/*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.isxander.controlify.api.bind.InputBinding;
 import org.polyfrost.compose.minecraft.compat.controlify.GameplayCapture;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,4 +19,4 @@ public class Mixin_ControlifyGameplayBindings {
         return original || GameplayCapture.suppresses((InputBinding) (Object) this);
     }
 }
-//?}
+*///?}

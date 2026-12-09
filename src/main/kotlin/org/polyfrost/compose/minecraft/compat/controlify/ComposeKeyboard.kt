@@ -1,7 +1,7 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
 //? if controlify {
-import androidx.compose.ui.geometry.Rect
+/*import androidx.compose.ui.geometry.Rect
 import com.mojang.blaze3d.platform.InputConstants
 import dev.isxander.controlify.controller.ControllerEntity
 import dev.isxander.controlify.screenop.keyboard.InputTarget
@@ -102,4 +102,4 @@ private class ComposeInputTarget(private val screen: ComposeScreen) : InputTarge
         return true
     }
 }
-//?}
+*///?}

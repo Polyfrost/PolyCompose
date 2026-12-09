@@ -1,11 +1,11 @@
 package org.polyfrost.compose.minecraft.mixin.render;
 
 //? if >= 1.21.8 && < 26.4 {
-//? if 26.3 {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-//?} else
-//import com.mojang.blaze3d.pipeline.RenderPipeline;
-import net.minecraft.client.renderer.RenderPipelines;
+/*//? if 26.3 {
+/^import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+^///?} else
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
@@ -22,10 +22,10 @@ public interface RenderPipelinesAccessor {
     }
     //? if < 26.2 {
 
-    /*    @Accessor("FOG_SNIPPET")
+    /^    @Accessor("FOG_SNIPPET")
     static RenderPipeline.Snippet polycompose$getFogSnippet() {
         throw new AssertionError();
     }
-    *///?}
+    ^///?}
 }
-//?}
+*///?}
