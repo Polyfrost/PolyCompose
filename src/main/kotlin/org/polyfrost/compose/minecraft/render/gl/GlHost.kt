@@ -3,7 +3,7 @@ package org.polyfrost.compose.minecraft.render.gl
 import androidx.compose.runtime.snapshots.SnapshotStateObserver
 import com.mojang.blaze3d.pipeline.RenderTarget
 import net.minecraft.client.Minecraft
-//? if >= 26.4-alpha {
+//? if >= 26.4 {
 /*import com.mojang.renderpearl.api.textures.GpuSampler
 import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.renderer.texture.ExternalTextureProvider
@@ -132,7 +132,7 @@ object GlHost {
     private val HUD_TEXTURE_LOC = Identifier.fromNamespaceAndPath("polycompose", "hud_skia")
     private var hudTextureWrapper: HudGpuTexture? = null
 
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*private class HudGpuTexture(var view: GpuTextureView) : TextureHandle {
         override fun textureView() = view
         override fun sampler(): GpuSampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
@@ -185,7 +185,7 @@ object GlHost {
         val guiScale = client.window.guiScale.toFloat()
 
         //? if >= 1.21.5 {
-        //? if >= 26.4-alpha {
+        //? if >= 26.4 {
         /*val colorView = rt.getColorTextureView() ?: return
         var wrapper = hudTextureWrapper
         if (wrapper == null) {
@@ -208,7 +208,7 @@ object GlHost {
         guiGraphics.pose().pushMatrix()
         try {
             guiGraphics.pose().scale(1f / guiScale, 1f / guiScale)
-            //~ if >= 26.4-alpha 'RenderPipelines.GUI_' -> 'GuiPipeline.'
+            //~ if >= 26.4 'RenderPipelines.GUI_' -> 'GuiPipeline.'
             guiGraphics.blit(RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, HUD_TEXTURE_LOC, 0, 0, 0f, 0f, w, h, w, h)
         } finally {
             guiGraphics.pose().popMatrix()

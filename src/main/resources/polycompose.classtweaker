@@ -45,7 +45,7 @@ accessible field net/minecraft/client/gui/GuiGraphicsExtractor guiRenderState Ln
 #accessible field net/minecraft/client/gui/GuiGraphics guiRenderState Lnet/minecraft/client/gui/render/state/GuiRenderState;
 #?}
 
-#? if >= 26.4-alpha {
+#? if >= 26.4 {
 #accessible field net/minecraft/client/MouseHandler xpos D
 #accessible field net/minecraft/client/MouseHandler ypos D
 #?}

@@ -37,7 +37,7 @@ import org.joml.Vector4fc
 import java.util.OptionalInt
 *///?}
 import net.minecraft.client.renderer.RenderPipelines
-//? if >= 26.4-alpha {
+//? if >= 26.4 {
 /*import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
 import net.minecraft.client.renderer.RenderPassLayouts
 *///?}
@@ -121,10 +121,10 @@ internal object BlazeBackdrop {
     }
 
     fun pipeline(location: String, fragment: String, blend: Boolean, vararg uniforms: String): RenderPipeline {
-        //~ if >= 26.4-alpha 'POST_PROCESSING_SNIPPET)' -> 'GLOBALS_SNIPPET).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)'
+        //~ if >= 26.4 'POST_PROCESSING_SNIPPET)' -> 'GLOBALS_SNIPPET).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)'
         val builder = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("polycompose", location))
-            //~ if >= 26.4-alpha 'screenquad' -> 'screentriangle'
+            //~ if >= 26.4 'screenquad' -> 'screentriangle'
             .withVertexShader("core/screenquad")
             .withFragmentShader(Identifier.fromNamespaceAndPath("polycompose", fragment))
         //? if >= 26.2 {
@@ -153,7 +153,7 @@ internal object BlazeBackdrop {
         if (pipeline in failed) return false
         val ok = try {
             //? if >= 26.3 {
-            //~ if >= 26.4-alpha '(pipeline)' -> '(pipeline, RenderPassLayouts.COLOR_ONLY.subpass(0))'
+            //~ if >= 26.4 '(pipeline)' -> '(pipeline, RenderPassLayouts.COLOR_ONLY.subpass(0))'
             RenderSystem.getCompiledPipelineNullable(pipeline) != null
             //?} else
             //RenderSystem.getDevice().precompilePipeline(pipeline).isValid
@@ -480,7 +480,7 @@ internal object BlazeBackdrop {
         //?} else
         //val clearColor = if (clear) OptionalInt.of(0) else OptionalInt.empty()
         EffectGpuTimer.count(EffectGpuTimer.PASSES)
-        //~ if >= 26.4-alpha ', out,' -> ', RenderPassLayouts.COLOR_ONLY, out,'
+        //~ if >= 26.4 ', out,' -> ', RenderPassLayouts.COLOR_ONLY, out,'
         RenderSystem.getDevice().createCommandEncoder().createRenderPass({ "PolyCompose backdrop" }, out, clearColor).use { rp ->
             RenderSystem.bindDefaultUniforms(rp)
             block(rp)
@@ -489,7 +489,7 @@ internal object BlazeBackdrop {
 
     private fun setPipeline(rp: RenderPass, pipeline: RenderPipeline) {
         //? if >= 26.3 {
-        //~ if >= 26.4-alpha '(pipeline))' -> '(pipeline, rp.activeSubpass()))'
+        //~ if >= 26.4 '(pipeline))' -> '(pipeline, rp.activeSubpass()))'
         rp.setPipeline(RenderSystem.getCompiledPipeline(pipeline))
         //?} else
         //rp.setPipeline(pipeline)
@@ -591,7 +591,7 @@ internal object BlazeBackdrop {
                 ?: device.createBuffer({ "PolyCompose backdrop sample" }, GpuBuffer.USAGE_COPY_DST or GpuBuffer.USAGE_MAP_READ, SAMPLE_BYTES)
             buffer = b
             val read = PendingRead(b, key, frame)
-            //? if >= 26.4-alpha {
+            //? if >= 26.4 {
             /*device.createCommandEncoder().copyTextureToBuffer(target.texture, b, 0L, 0, 0, 0, SAMPLE_GRID, SAMPLE_GRID)
             RenderSystem.queueFencedTask { read.done = true }
             *///?} else

@@ -14,7 +14,7 @@ import net.minecraft.client.gui.render.GuiRenderer;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?}
-//? if >= 26.4-alpha
+//? if >= 26.4
 //import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 //? if < 1.21.8 {
@@ -26,7 +26,7 @@ import net.minecraft.client.gui.GuiGraphics;
 //~ if < 1.21.8 'GuiRenderer' -> 'GuiGraphics'
 @Mixin(GuiRenderer.class)
 public class Mixin_ItemAtlasScissor {
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*@Inject(method = "tryEnableScissor", at = @At("HEAD"), cancellable = true, order = 900)
     private void polycompose$targetScissorBeforeScalers(ScreenRectangle rectangle, RenderPass pass, CallbackInfoReturnable<Boolean> cir) {
         GuiTargetRedirect.ScissorTransform transform = GuiTargetRedirect.scissorTransform;

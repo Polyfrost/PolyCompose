@@ -181,7 +181,7 @@ internal object HudPointer {
     fun position(): Offset {
         //? if > 1.8.9 {
         val mouse = Minecraft.getInstance().mouseHandler
-        //? if >= 26.4-alpha {
+        //? if >= 26.4 {
         /*return Offset(mouse.xpos.toFloat(), mouse.ypos.toFloat())
         *///?} else
         return Offset(mouse.xpos().toFloat(), mouse.ypos().toFloat())

@@ -5,7 +5,7 @@ package org.polyfrost.compose.minecraft.render.blaze
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
 //?} else
 //import com.mojang.blaze3d.pipeline.RenderPipeline
-//? if >= 26.4-alpha
+//? if >= 26.4
 //import net.minecraft.client.gui.GuiPipeline
 import com.mojang.blaze3d.vertex.VertexConsumer
 import org.joml.Matrix3x2f
@@ -31,7 +31,7 @@ object GuiItemTint {
 }
 
 class GuiItemCut(@JvmField val pipeline: RenderPipeline, private val pose: Matrix3x2f, private val verts: FloatArray, private val colors: IntArray) {
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*fun guiPipeline(): GuiPipeline = guiPipelineOf(pipeline)
 
     *///?}

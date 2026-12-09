@@ -434,7 +434,7 @@ abstract class ComposeScreen(
     override fun isPauseScreen(): Boolean = false
 
     //? if > 1.8.9 {
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*override fun extractBackground(ctx: GuiGraphicsExtractor) {
     *///?} else {
     //~ if >= 26.1 'renderBackground' -> 'extractBackground'
@@ -443,7 +443,7 @@ abstract class ComposeScreen(
         //? if < 1.21.8
         //if (GlHost.coverPainted) return
         if (client.level == null && drawsPanorama()) {
-            //? if >= 26.4-alpha {
+            //? if >= 26.4 {
             /*extractPanorama(ctx)
             *///?} else {
             //~ if >= 26.1 'renderPanorama' -> 'extractPanorama'
@@ -640,7 +640,7 @@ abstract class ComposeScreen(
         //return current === this || (current === coveredBy && GlHost.drawingCover)
     }
 
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*override fun extractRenderState(ctx: GuiGraphicsExtractor) {
     *///?} elif > 1.8.9 {
     //~ if >= 26.1 'render' -> 'extractRenderState'
@@ -1661,7 +1661,7 @@ abstract class ComposeScreen(
         testPointer?.let { return it }
         //? if > 1.8.9 {
         val mouse = client.mouseHandler
-        //? if >= 26.4-alpha {
+        //? if >= 26.4 {
         /*return Offset(mouse.xpos.toFloat(), mouse.ypos.toFloat())
         *///?} else
         return Offset(mouse.xpos().toFloat(), mouse.ypos().toFloat())

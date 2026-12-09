@@ -50,7 +50,7 @@ import net.minecraft.client.renderer.SubmitNodeStorage
 import java.util.Optional
 import java.util.OptionalDouble
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher
-//? if >= 26.4-alpha
+//? if >= 26.4
 //import net.minecraft.client.renderer.RenderPassLayouts
 //?}
 
@@ -271,7 +271,7 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
     client.gameRenderer.featureRenderDispatcher().prepareFrame(storage).use { frame ->
         RenderSystem.getDevice().createCommandEncoder().createRenderPass(
             { "polycompose_entity_preview" },
-            //? if >= 26.4-alpha
+            //? if >= 26.4
             //RenderPassLayouts.COLOR_DEPTH,
             colorView,
             Optional.empty(),

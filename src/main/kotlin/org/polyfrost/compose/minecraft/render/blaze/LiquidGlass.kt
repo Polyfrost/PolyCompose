@@ -15,12 +15,12 @@ import net.minecraft.client.renderer.state.gui.GuiElementRenderState
 //?} else
 //import net.minecraft.client.gui.render.state.GuiElementRenderState
 import net.minecraft.resources.Identifier
-//? if < 26.4-alpha
+//? if < 26.4
 import org.polyfrost.compose.minecraft.mixin.render.RenderPipelinesAccessor
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect
 
 internal object LiquidGlass {
-    //~ if >= 26.4-alpha 'RenderPipelinesAccessor.`polycompose$getGuiTexturedSnippet`()' -> 'GuiSnippets.textured'
+    //~ if >= 26.4 'RenderPipelinesAccessor.`polycompose$getGuiTexturedSnippet`()' -> 'GuiSnippets.textured'
     val pipeline: RenderPipeline = RenderPipeline.builder(RenderPipelinesAccessor.`polycompose$getGuiTexturedSnippet`())
         .withLocation(Identifier.fromNamespaceAndPath("polycompose", "pipeline/liquid_glass"))
         //? if >= 26.3 {

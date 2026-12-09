@@ -207,7 +207,7 @@ class PolyOffscreen(width: Int, height: Int) : AutoCloseable {
         GuiTargetRedirect.target = rt
         //? }
 
-        //? if < 26.4-alpha {
+        //? if < 26.4 {
         val scissor = RenderSystem.getScissorStateForRenderTypeDraws()
         val hadScissor = scissor.enabled()
         val scissorX = scissor.x()
@@ -237,7 +237,7 @@ class PolyOffscreen(width: Int, height: Int) : AutoCloseable {
             RenderSystem.restoreProjectionMatrix()
             savedLights?.let { RenderSystem.setShaderLights(it) }
             savedFog?.let { RenderSystem.setShaderFog(it) }
-            //? if < 26.4-alpha
+            //? if < 26.4
             if (hadScissor) RenderSystem.enableScissorForRenderTypeDraws(scissorX, scissorY, scissorW, scissorH)
         }
         return true

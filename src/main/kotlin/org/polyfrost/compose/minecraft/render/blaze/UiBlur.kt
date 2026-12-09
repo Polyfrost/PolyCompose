@@ -11,7 +11,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.renderer.PostChain
 import net.minecraft.client.renderer.PostPass
-//? if >= 26.4-alpha
+//? if >= 26.4
 //import net.minecraft.client.renderer.RenderPassLayouts
 import net.minecraft.resources.Identifier
 import org.lwjgl.system.MemoryStack
@@ -232,10 +232,10 @@ object UiBlur {
         val clear = Optional.empty<Vector4fc>()
         //?} else
         //val clear = OptionalInt.empty()
-        //~ if >= 26.4-alpha ', view,' -> ', RenderPassLayouts.COLOR_ONLY, view,'
+        //~ if >= 26.4 ', view,' -> ', RenderPassLayouts.COLOR_ONLY, view,'
         RenderSystem.getDevice().createCommandEncoder().createRenderPass({ "PolyCompose UI blur" }, view, clear).use { rp ->
             //? if >= 26.3 {
-            //~ if >= 26.4-alpha '`polycompose$getPipeline`())' -> '`polycompose$getPipeline`(), rp.activeSubpass())'
+            //~ if >= 26.4 '`polycompose$getPipeline`())' -> '`polycompose$getPipeline`(), rp.activeSubpass())'
             rp.setPipeline(RenderSystem.getCompiledPipeline(access.`polycompose$getPipeline`()))
             //?} else
             //rp.setPipeline(access.`polycompose$getPipeline`())

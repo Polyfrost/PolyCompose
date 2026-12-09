@@ -109,7 +109,7 @@ object OffscreenReadback {
             }
         }
         try {
-            //? if >= 26.4-alpha {
+            //? if >= 26.4 {
             /*encoder.copyTextureToBuffer(texture, buffer, 0L, 0)
             RenderSystem.queueFencedTask(done)
             *///?} else

@@ -41,7 +41,7 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
     @Unique private static int polycompose$renderDepth;
     @Unique private static boolean polycompose$detachedPrepare;
 
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*@Shadow
     private boolean tryEnableScissor(ScreenRectangle area, RenderPass pass) {
         throw new AssertionError();
@@ -110,7 +110,7 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
     }
     *///?}
 
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*@Override
     public boolean polycompose$enableScissor(ScreenRectangle area, RenderPass pass) {
         return tryEnableScissor(area, pass);

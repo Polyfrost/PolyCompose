@@ -87,7 +87,7 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         //mixins.add("render.Mixin_GlHostPresent");
         //? if >= 1.21.8 {
         mixins.add("render.BufferBuilderAccessor");
-        //? if < 26.4-alpha
+        //? if < 26.4
         mixins.add("render.RenderPipelinesAccessor");
         mixins.add("render.PostChainAccessor");
         mixins.add("render.PostPassAccessor");

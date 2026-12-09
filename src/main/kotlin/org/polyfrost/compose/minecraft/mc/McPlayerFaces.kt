@@ -38,7 +38,7 @@ import org.slf4j.LoggerFactory
 
 //? if >= 1.21.4 {
 import com.mojang.blaze3d.platform.NativeImage
-//? if < 26.4-alpha
+//? if < 26.4
 import net.minecraft.client.renderer.texture.DynamicTexture
 //?} else {
 /*import com.mojang.blaze3d.platform.GlStateManager
@@ -475,7 +475,7 @@ object McPlayerFaces {
     }
 
     private fun readTexture(location: Identifier): PolyBitmap? {
-        //? if >= 26.4-alpha {
+        //? if >= 26.4 {
         /*// shortcut: 26.4 keeps no CPU copy of uploaded textures, so downloaded skins fall back to the HTTP fetch; add a GPU readback if that proves insufficient
         return null
         *///?} elif >= 1.21.4 {

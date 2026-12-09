@@ -83,7 +83,7 @@ stonecutter parameters {
             replace("com/mojang/blaze3d/textures/GpuTextureView", "com/mojang/renderpearl/api/textures/GpuTextureView")
         }
 
-        string(eval(current.version, ">= 26.4-alpha")) {
+        string(eval(current.version, ">= 26.4")) {
             replace("net.minecraft.client.renderer.RenderPipelines", "net.minecraft.client.renderer.pipeline.RenderPipelines")
         }
     }

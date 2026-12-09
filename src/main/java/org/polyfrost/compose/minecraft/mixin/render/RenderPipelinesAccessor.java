@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.mixin.render;
 
-//? if >= 1.21.8 && < 26.4-alpha {
+//? if >= 1.21.8 && < 26.4 {
 //? if 26.3 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //?} else
