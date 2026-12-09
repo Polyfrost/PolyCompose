@@ -87,6 +87,7 @@ public sealed class PolyGradient {
             }
         }
         set(value) {
+            argbs()
             field = value
             discVersion = version
         }

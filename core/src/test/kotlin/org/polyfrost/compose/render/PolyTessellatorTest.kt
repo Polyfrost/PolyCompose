@@ -551,6 +551,21 @@ class PolyTessellatorTest {
     }
 
     @Test
+    fun sharedDiscFollowsColorChanges() {
+        val r = Recorder()
+        val blue = 0xFF0000FF.toInt()
+        r.rectGradient(0f, 0f, 100f, 100f, PolyGradient.Radial(listOf(PolyColor(0xFFFF0000.toInt()), PolyColor(blue))), 0f)
+        val center = PolyColor(0xFFFF0000.toInt())
+        val g = PolyGradient.Radial(listOf(center, PolyColor(blue)))
+        r.rectGradient(0f, 0f, 100f, 100f, g, 0f)
+        center.argb = 0xFF00FF00.toInt()
+        r.rectGradient(0f, 0f, 100f, 100f, g, 0f)
+        val disc = g.discBitmap!!
+        val i = (PolyGradient.DISC_SIDE / 2 * PolyGradient.DISC_SIDE + PolyGradient.DISC_SIDE / 2) * 4
+        assertTrue(disc.pixels[i].toInt() and 0xFF < 16 && disc.pixels[i + 1].toInt() and 0xFF > 240)
+    }
+
+    @Test
     fun gradientPathsSampleTheRampAndBatchWithShapes() {
         PolyCompose.install()
         val r = Recorder()

@@ -540,10 +540,12 @@ public abstract class PolyTessellator : PolyRenderer {
 
     private fun inDisc(g: PolyGradient.Radial, x: Float, y: Float, w: Float, h: Float): Boolean {
         val reach = g.radius * min(w, h) * PolyGradient.DISC_REACH
-        if (reach <= 0f) return false
+        val scale = min(abs(state.sx), abs(state.sy))
+        if (reach <= 0f || scale <= 0f) return false
+        val pad = 1f / scale
         val cx = x + g.centerX * w
         val cy = y + g.centerY * h
-        return x >= cx - reach && x + w <= cx + reach && y >= cy - reach && y + h <= cy + reach
+        return x - pad >= cx - reach && x + w + pad <= cx + reach && y - pad >= cy - reach && y + h + pad <= cy + reach
     }
 
     override fun rectStroke(x: Float, y: Float, w: Float, h: Float, color: Int, strokeWidth: Float, radius: Float): Unit =
@@ -4749,11 +4751,14 @@ public abstract class PolyTessellator : PolyRenderer {
             return PolyBitmap(w, h, px)
         }
 
+        private inline fun shared(g: PolyGradient, cache: MutableMap<Pair<List<PolyColor>, List<Float>?>, PolyBitmap>, raster: () -> PolyBitmap): PolyBitmap =
+            if (g.colors.any { it.chroma }) raster() else cache.getOrPut(g.colors to g.stops, raster)
+
         private fun ramp(g: PolyGradient): PolyBitmap = g.rampBitmap
-            ?: ramps.getOrPut(g.colors to g.stops) { bitmapOf(256, 1) { x, _ -> g.sample(x / 255f) } }.also { g.rampBitmap = it }
+            ?: shared(g, ramps) { bitmapOf(256, 1) { x, _ -> g.sample(x / 255f) } }.also { g.rampBitmap = it }
 
         private fun disc(g: PolyGradient.Radial): PolyBitmap = g.discBitmap
-            ?: discs.getOrPut(g.colors to g.stops) { g.rasterDisc() }.also { g.discBitmap = it }
+            ?: shared(g, discs) { g.rasterDisc() }.also { g.discBitmap = it }
 
         private const val MIN_BOX_SIDE = 16
         private const val MAX_BOX_SIDE = 512
