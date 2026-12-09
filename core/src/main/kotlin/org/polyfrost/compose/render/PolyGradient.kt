@@ -5,6 +5,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 public sealed class PolyGradient {
     public abstract val colors: List<PolyColor>
@@ -40,6 +41,7 @@ public sealed class PolyGradient {
     private var version = 0
     private var rampVersion = 0
     private var boxVersion = 0
+    private var discVersion = 0
 
     internal var rampBitmap: PolyBitmap? = null
         get() {
@@ -73,6 +75,40 @@ public sealed class PolyGradient {
         }
 
     internal var boxAspect: Int = 0
+
+    internal var discBitmap: PolyBitmap? = null
+        get() {
+            val b = field ?: return null
+            argbs()
+            if (discVersion == version) return b
+            return rasterDisc().also {
+                field = it
+                discVersion = version
+            }
+        }
+        set(value) {
+            field = value
+            discVersion = version
+        }
+
+    internal fun rasterDisc(): PolyBitmap {
+        val n = DISC_SIDE
+        val half = n / 2
+        val step = 2f * DISC_REACH / n
+        val px = ByteArray(n * n * 4)
+        for (y in 0 until half) {
+            val dy = (half - y - 0.5f) * step
+            for (x in 0 until half) {
+                val dx = (half - x - 0.5f) * step
+                val c = sample(sqrt(dx * dx + dy * dy))
+                for (k in 0 until 4) {
+                    val i = ((if (k < 2) y else n - 1 - y) * n + (if (k and 1 == 0) x else n - 1 - x)) * 4
+                    px[i] = (c shr 16).toByte(); px[i + 1] = (c shr 8).toByte(); px[i + 2] = c.toByte(); px[i + 3] = (c ushr 24).toByte()
+                }
+            }
+        }
+        return PolyBitmap(n, n, px)
+    }
 
     private fun argbs(): IntArray {
         val c = colors
@@ -194,6 +230,9 @@ public sealed class PolyGradient {
 
     public companion object {
         private const val CHROMA_REFRESH_NANOS = 33_000_000L
+
+        internal const val DISC_SIDE = 128
+        internal const val DISC_REACH = 1f + 2f / DISC_SIDE
 
         public fun horizontal(vararg colors: PolyColor): Linear = Linear(colors.toList(), angle = 0f)
         public fun vertical(vararg colors: PolyColor): Linear = Linear(colors.toList(), angle = 90f)

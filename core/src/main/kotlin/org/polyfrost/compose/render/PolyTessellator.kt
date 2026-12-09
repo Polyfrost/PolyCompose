@@ -476,10 +476,16 @@ public abstract class PolyTessellator : PolyRenderer {
         if (w <= 0f || h <= 0f) return
         val fill = gradient as? PolyImageFill
         val k = deviceScale()
-        val tex = fill?.bitmap ?: if (gradient.linear) ramp(gradient) else boxRaster(gradient, w / h, w * k, h * k)
+        val radial = gradient as? PolyGradient.Radial
+        val tex = fill?.bitmap ?: when {
+            gradient.linear -> ramp(gradient)
+            radial != null -> disc(radial)
+            else -> boxRaster(gradient, w / h, w * k, h * k)
+        }
         if (cpuOnly) return
-        // The atlas packs other textures next to the ramp, so a ramp read past its ends needs a texture of its own to clamp
-        val g = if (fill != null || gradient.linear && !inRamp(gradient, x, y, w, h)) null else atlasBitmap(tex)
+        // The atlas packs other textures next to the ramp or disc, so a read past its ends needs a texture of its own to clamp
+        val ownTexture = fill != null || gradient.linear && !inRamp(gradient, x, y, w, h) || radial != null && !inDisc(radial, x, y, w, h)
+        val g = if (ownTexture) null else atlasBitmap(tex)
         begin(g?.page ?: bitmapTexture(tex), false)
         val s = state
         shadeSx = s.sx; shadeSy = s.sy; shadeTx = s.tx; shadeTy = s.ty
@@ -505,6 +511,16 @@ public abstract class PolyTessellator : PolyRenderer {
         if (gradient.linear) {
             out[0] = (0.5f + 255f * gradient.position(px, py, shadeX, shadeY, shadeW, shadeH)) / 256f
             out[1] = 0.5f
+        } else if (gradient is PolyGradient.Radial) {
+            val r = gradient.radius * min(shadeW, shadeH)
+            if (r <= 0f) {
+                out[0] = 0f
+                out[1] = 0f
+            } else {
+                val s = 0.5f / (r * PolyGradient.DISC_REACH)
+                out[0] = 0.5f + (px - shadeX - gradient.centerX * shadeW) * s
+                out[1] = 0.5f + (py - shadeY - gradient.centerY * shadeH) * s
+            }
         } else {
             out[0] = (px - shadeX) / shadeW
             out[1] = (py - shadeY) / shadeH
@@ -520,6 +536,14 @@ public abstract class PolyTessellator : PolyRenderer {
             if (t < -1f / 255f || t > 256f / 255f) return false
         }
         return true
+    }
+
+    private fun inDisc(g: PolyGradient.Radial, x: Float, y: Float, w: Float, h: Float): Boolean {
+        val reach = g.radius * min(w, h) * PolyGradient.DISC_REACH
+        if (reach <= 0f) return false
+        val cx = x + g.centerX * w
+        val cy = y + g.centerY * h
+        return x >= cx - reach && x + w <= cx + reach && y >= cy - reach && y + h <= cy + reach
     }
 
     override fun rectStroke(x: Float, y: Float, w: Float, h: Float, color: Int, strokeWidth: Float, radius: Float): Unit =
@@ -4481,6 +4505,7 @@ public abstract class PolyTessellator : PolyRenderer {
         })
 
         private val ramps = lru<Pair<List<PolyColor>, List<Float>?>, PolyBitmap>(64)
+        private val discs = lru<Pair<List<PolyColor>, List<Float>?>, PolyBitmap>(32)
         private data class BoxKey(val gradient: PolyGradient, val aspect: Int, val w: Int, val h: Int)
 
         private val boxRasters = LinkedHashMap<BoxKey, PolyBitmap>(16, 0.75f, true)
@@ -4726,6 +4751,9 @@ public abstract class PolyTessellator : PolyRenderer {
 
         private fun ramp(g: PolyGradient): PolyBitmap = g.rampBitmap
             ?: ramps.getOrPut(g.colors to g.stops) { bitmapOf(256, 1) { x, _ -> g.sample(x / 255f) } }.also { g.rampBitmap = it }
+
+        private fun disc(g: PolyGradient.Radial): PolyBitmap = g.discBitmap
+            ?: discs.getOrPut(g.colors to g.stops) { g.rasterDisc() }.also { g.discBitmap = it }
 
         private const val MIN_BOX_SIDE = 16
         private const val MAX_BOX_SIDE = 512
