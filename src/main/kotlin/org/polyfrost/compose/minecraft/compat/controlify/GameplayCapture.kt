@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
-//? if controlify {
+//? if controlify && !controlify4 {
 /*import dev.isxander.controlify.api.bind.InputBinding
 import dev.isxander.controlify.bindings.BindContext
 import dev.isxander.controlify.bindings.ControlifyBindings

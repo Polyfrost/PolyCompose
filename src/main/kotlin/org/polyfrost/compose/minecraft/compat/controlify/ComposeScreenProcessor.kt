@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
-//? if controlify {
+//? if controlify && !controlify4 {
 /*import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.geometry.Offset
 import com.mojang.blaze3d.platform.InputConstants

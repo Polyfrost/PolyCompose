@@ -53,21 +53,21 @@ mod.mc_compat = ">=26.1 <=26.1.2"
 mod.mc_releases = "26.1, 26.1.1, 26.1.2"
 deps.fabric_api = "0.155.2+26.1.2"
 deps.fabric_resource_loader = "v1"
-deps.controlify = "3.5.3+mc26.1"
+deps.controlify = "4.0.0+mc26.1.2"
 
 ["26.2"]
 mod.mc_compat = "26.2.x"
 mod.mc_releases = "26.2"
 deps.fabric_api = "0.159.0+26.2"
 deps.fabric_resource_loader = "v1"
-deps.controlify = "3.5.3+mc26.2"
+deps.controlify = "4.0.0+mc26.2"
 
 ["26.3"]
 mod.mc_compat = "26.3.x"
 mod.mc_releases = "26.3"
 deps.fabric_api = "0.160.3+26.3"
 deps.fabric_resource_loader = "v1"
-deps.controlify = "3.5.3+mc26.3"
+deps.controlify = "4.0.0+mc26.3"
 
 ["26.4"]
 mod.mc_compat = "~26.4"
@@ -75,3 +75,4 @@ mod.mc_releases = "26.4"
 deps.fabric_loader = "0.20.1"
 deps.fabric_api = "0.169.2+26.4"
 deps.fabric_resource_loader = "v1"
+deps.controlify = "4.0.0+mc26.4"
