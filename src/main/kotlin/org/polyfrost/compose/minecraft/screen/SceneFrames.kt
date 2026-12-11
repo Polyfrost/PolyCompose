@@ -42,6 +42,17 @@ internal class SceneFrames(private val schedule: () -> Unit) {
         }
         if (scene.hasInvalidations()) schedule()
     }
+
+    fun prefetch(scene: ComposeScene, scheduler: ScenePrefetchScheduler) {
+        if (!scheduler.hasWork) return
+        inFrame = true
+        try {
+            retryingDisposedLayers { scheduler.run() }
+        } finally {
+            inFrame = false
+        }
+        if (scene.hasInvalidations()) schedule()
+    }
 }
 
 private const val DISPOSED_LAYER_RETRIES = 3

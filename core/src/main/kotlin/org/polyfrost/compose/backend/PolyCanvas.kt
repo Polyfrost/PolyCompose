@@ -474,10 +474,14 @@ public class PolyCanvas(public val renderer: PolyRenderer) : PolyDrawCanvas {
 
     private var fadePushed = false
 
-    private inline fun shaded(paint: PolyPaint, x: Float, y: Float, w: Float, h: Float, draw: (PolyGradient?) -> Unit) {
+    private inline fun shaded(paint: PolyPaint, x: Float, y: Float, w: Float, h: Float, single: Boolean = false, draw: (PolyGradient?) -> Unit) {
         val s = paint.shader?.platformShader
         if (s == null || s is ChromaShader) return draw(null)
-        if (paint.alpha < 1f) r.saveLayerAlpha(paint.alpha) else r.save()
+        when {
+            paint.alpha >= 1f -> r.save()
+            single && paint.blendMode == BlendMode.SrcOver -> r.saveAlpha(paint.alpha)
+            else -> r.saveLayerAlpha(paint.alpha)
+        }
         fadePushed = false
         val brush = shaderBrush(s, x, y, w, h, paint.colorFilter)
         val faded = fadePushed
@@ -710,7 +714,7 @@ public class PolyCanvas(public val renderer: PolyRenderer) : PolyDrawCanvas {
                 else r.rectStrokeGradient(x, y, w, h, g, sw, radius)
             }
         }
-        shaded(paint, x, y, w, h) { g -> if (g == null) r.rect(x, y, w, h, paint.argb(), radius) else r.rectGradient(x, y, w, h, g, radius) }
+        shaded(paint, x, y, w, h, single = true) { g -> if (g == null) r.rect(x, y, w, h, paint.argb(), radius) else r.rectGradient(x, y, w, h, g, radius) }
     }
 
     private fun chromaShape(x: Float, y: Float, w: Float, h: Float, radius: Float, paint: PolyPaint, color: PolyColor) {

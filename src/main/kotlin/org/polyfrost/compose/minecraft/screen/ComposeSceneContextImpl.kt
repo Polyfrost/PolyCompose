@@ -10,6 +10,7 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.platform.PlatformContext
+import androidx.compose.ui.platform.PlatformPrefetchScheduler
 import androidx.compose.ui.platform.PlatformScreenReader
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.WindowInfo
@@ -274,6 +275,10 @@ internal class SceneContext(
     density: () -> Float,
 ) : ScenePlatformContext() {
     override val viewConfiguration: ViewConfiguration = ScaledViewConfiguration(density)
+
+    val prefetch = ScenePrefetchScheduler()
+
+    override val prefetchScheduler: PlatformPrefetchScheduler get() = prefetch
 
     //? if >= 26.1 || = 1.8.9 {
     private var sessions = 0

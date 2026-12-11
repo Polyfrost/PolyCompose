@@ -103,9 +103,18 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
 
     private class LayerCache(val version: Int, val props: Props, val key: Any, val movable: Boolean, val segs: List<Any>, val base: ClipBase? = null)
 
-    private class ClipBase(val log: Any, val key: Any, val lx: Float, val ly: Float, val segs: List<Any>, val ranges: IntArray)
+    private class ClipBase(val log: Any, val key: Any, val lx: Float, val ly: Float, val segs: List<Any>, val ranges: IntArray) {
+        val lastCuts = arrayOfNulls<LastCut>(segs.size)
+    }
 
-    private class Recut(val log: Any, val captured: Any, val from: Int, val to: Int, val dx: Float, val dy: Float)
+    private class LastCut(val bounds: FloatArray?) {
+        var out: Any? = null
+        var snap: Any? = null
+        var dx = 0f
+        var dy = 0f
+    }
+
+    private class Recut(val log: Any, val captured: Any, val from: Int, val to: Int, val dx: Float, val dy: Float, val last: LastCut)
 
     private class Props(l: PolyGraphicsLayer) {
         val lx = l.left + l.translationX
@@ -327,13 +336,19 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
         if (!pt.offsetFrom(base.key, left + translationX - base.lx, top + translationY - base.ly, o, true) || !base.segs.allValid(cr)) return null
         val dx = o[0]
         val dy = o[1]
+        if (!pt.clipLogFits(base.log, dx, dy)) return null
         val src = base.segs
         val out = ArrayList<Any>(src.size)
         for (i in src.indices) {
             out += when (val seg = src[i]) {
                 is ChildRef -> ChildRef(seg.layer, pt.clipShiftedState(base.log, seg.state, dx, dy) ?: return null)
                 is DynamicRef -> DynamicRef(seg.op, pt.clipShiftedState(base.log, seg.state, dx, dy) ?: return null)
-                else -> Recut(base.log, seg, base.ranges[i * 2], base.ranges[i * 2 + 1], dx, dy)
+                else -> {
+                    val from = base.ranges[i * 2]
+                    val to = base.ranges[i * 2 + 1]
+                    val last = base.lastCuts[i] ?: LastCut(pt.clipLogBounds(base.log, from, to)).also { base.lastCuts[i] = it }
+                    Recut(base.log, seg, from, to, dx, dy, last)
+                }
             }
         }
         cache = LayerCache(version, Props(this), pt.movableKey() ?: return null, true, out, base)
@@ -374,9 +389,7 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
                     is ChildRef -> seg.state
                     is DynamicRef -> seg.state
                     is Recut -> {
-                        val mark = cr.mark()
-                        pt?.clipRecut(seg.log, seg.captured, seg.from, seg.to, seg.dx, seg.dy)
-                        (segs as? MutableList<Any>)?.set(i, cr.since(mark))
+                        if (pt != null) (segs as? MutableList<Any>)?.set(i, replayRecut(pt, cr, seg))
                         continue
                     }
                     else -> { cr.append(seg); continue }
@@ -392,6 +405,27 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
             capturing.removeLast()
             pt?.clipLogPop()
         }
+    }
+
+    private fun replayRecut(pt: PolyTessellator, cr: CapturingRenderer, seg: Recut): Any {
+        val last = seg.last
+        val prev = last.out
+        val bounds = last.bounds
+        if (prev != null && bounds != null && pt.clipRecutShifts(bounds, last.snap!!, last.dx, last.dy, seg.dx, seg.dy) && cr.valid(prev)) {
+            val moved = pt.shiftedCapture(prev, seg.dx - last.dx, seg.dy - last.dy)
+            if (moved != null) {
+                cr.append(moved)
+                return moved
+            }
+        }
+        val mark = cr.mark()
+        pt.clipRecut(seg.log, seg.captured, seg.from, seg.to, seg.dx, seg.dy)
+        val out = cr.since(mark)
+        last.out = out
+        last.snap = pt.clipSnap()
+        last.dx = seg.dx
+        last.dy = seg.dy
+        return out
     }
 
     private fun List<Any>.allValid(cr: CapturingRenderer): Boolean {
