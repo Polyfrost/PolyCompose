@@ -145,6 +145,9 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     ) {
         var glyphGeneration = GlyphAtlas.generation
         var textures: List<GpuTextureView>? = null
+        var handoffs: List<LayerOp>? = null
+        var handoffX = 0
+        var handoffY = 0
     }
 
     private var screenCuts = 0
@@ -194,7 +197,28 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
             val op = ops[i]
             out += (if (whole) shiftWhole(op, ix, iy) else shiftFraction(op, gx, gy)) ?: return null
         }
-        return Captured(out, c.bitmaps, c.refs, boxes, true)
+        val moved = Captured(out, c.bitmaps, c.refs, boxes, true)
+        if (whole && anyIndexed(ops) { it is LayerOp }) {
+            val pairs = ArrayList<LayerOp>()
+            for (i in ops.indices) {
+                val op = ops[i]
+                if (op is LayerOp) {
+                    pairs += op
+                    pairs += out[i] as LayerOp
+                }
+            }
+            moved.handoffs = pairs
+            moved.handoffX = -ix
+            moved.handoffY = -iy
+        }
+        return moved
+    }
+
+    override fun commitShifted(captured: Any) {
+        val c = captured as? Captured ?: return
+        val pairs = c.handoffs ?: return
+        c.handoffs = null
+        for (i in 0 until pairs.size step 2) pairs[i].handOff(pairs[i + 1], c.handoffX, c.handoffY)
     }
 
     override fun recuttable(captured: Any): Boolean {
@@ -2500,7 +2524,27 @@ internal class LayerOp private constructor(
     private var fadedOp: LayerOp? = null
     private var fadedAlpha = Float.NaN
 
+    private var handedOff = false
+
     fun moved(dx: Int, dy: Int) = LayerOp(ops, alpha, guiScale, bounds.shifted(dx, dy), effect, mode)
+
+    fun handOff(next: LayerOp, dx: Int, dy: Int) {
+        if (handedOff) return
+        handedOff = true
+        val t = target ?: return
+        next.target = t
+        next.effectTarget = effectTarget
+        next.effectUniforms = effectUniforms
+        next.composite = composite?.takeUnless { it.closed }?.shifted(dx, dy)
+        next.usedFrame = usedFrame
+        next.seenAt = seenAt
+        active.remove(this)
+        active.add(next)
+        target = null
+        effectTarget = null
+        effectUniforms = null
+        composite = null
+    }
 
     fun faded(a: Float): LayerOp {
         fadedOp?.let { if (fadedAlpha == a) return it }
@@ -2525,6 +2569,7 @@ internal class LayerOp private constructor(
         effectUniforms?.close()
         effectUniforms = null
         composite = null
+        if (handedOff) return
         for (i in ops.indices) {
             val op = ops[i]
             if (op is LayerOp) op.release()
