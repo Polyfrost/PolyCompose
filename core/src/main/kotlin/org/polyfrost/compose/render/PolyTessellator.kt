@@ -609,6 +609,7 @@ public abstract class PolyTessellator : PolyRenderer {
         val alpha = alphaMul * state.alpha
         for (i in 0 until n) c[i] = mulAlpha(colors[i], alpha)
         val s = state
+        var x0 = Float.MAX_VALUE; var y0 = Float.MAX_VALUE; var x1 = -Float.MAX_VALUE; var y1 = -Float.MAX_VALUE
         for (i in 0 until n) {
             if (invisible(c[(i + n - 1) % n]) && invisible(c[i]) && invisible(c[(i + 1) % n])) continue
             val x = points[i * 2]; val y = points[i * 2 + 1]
@@ -618,8 +619,39 @@ public abstract class PolyTessellator : PolyRenderer {
             p[o + 2] = (x + nx * edge) * s.sx + s.tx; p[o + 3] = (y + ny * edge) * s.sy + s.ty
             p[o + 4] = (x - nx * band) * s.sx + s.tx; p[o + 5] = (y - ny * band) * s.sy + s.ty
             p[o + 6] = (x - nx * edge) * s.sx + s.tx; p[o + 7] = (y - ny * edge) * s.sy + s.ty
+            for (k in 0 until 4) {
+                val px = p[o + k * 2]; val py = p[o + k * 2 + 1]
+                x0 = min(x0, px); x1 = max(x1, px); y0 = min(y0, py); y1 = max(y1, py)
+            }
         }
         beginWhite()
+        if (x0 > x1) return
+        withinClips(x0, y0, x1, y1) { ringQuads(p, c, n, band) }
+    }
+
+    private inline fun withinClips(x0: Float, y0: Float, x1: Float, y1: Float, draw: () -> Unit) {
+        val s = state
+        val saved = s.rclip
+        if (saved == null || s.rot != null || s.proj != null || textFill != null || !boxInside(saved, x0, y0, x1, y1)) return draw()
+        var c = saved.parent
+        while (c != null && boxInside(c, x0, y0, x1, y1)) c = c.parent
+        s.rclip = c
+        try {
+            draw()
+        } finally {
+            s.rclip = saved
+        }
+    }
+
+    private fun boxInside(clip: RClip, x0: Float, y0: Float, x1: Float, y1: Float): Boolean {
+        val sf = clip.safe
+        if (x0 >= sf[0] && y0 >= sf[1] && x1 <= sf[2] && y1 <= sf[3]) return true
+        if (x0 >= sf[4] && y0 >= sf[5] && x1 <= sf[6] && y1 <= sf[7]) return true
+        val e = clip.inner
+        return insideConvex(e, x0, y0) && insideConvex(e, x1, y0) && insideConvex(e, x1, y1) && insideConvex(e, x0, y1)
+    }
+
+    private fun ringQuads(p: FloatArray, c: IntArray, n: Int, band: Float) {
         val w = PolyGlyphPage.WHITE_UV
         for (i in 0 until n) {
             val j = (i + 1) % n

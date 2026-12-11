@@ -2679,17 +2679,19 @@ internal class LayerOp private constructor(
     }
 
     companion object {
-        private const val MAX_POOLED = 4
+        private const val MAX_POOLED = 32
+        private const val KEPT_POOLED = 4
         private val pool = ArrayList<OffscreenTarget>()
         private val active = ArrayList<LayerOp>()
         private var frame = 0L
+        private var pooledHitAt = 0L
         private var sweptAt = 0L
         private var sweptFrame = 0L
 
         init {
             HostEvents.onFrameEnd {
                 frame++
-                if (active.isNotEmpty()) {
+                if (active.isNotEmpty() || pool.size > KEPT_POOLED) {
                     val now = System.nanoTime()
                     if (now - sweptAt >= 250_000_000L) sweep(now)
                 }
@@ -2785,8 +2787,11 @@ internal class LayerOp private constructor(
 
         private fun acquire(w: Int, h: Int): OffscreenTarget {
             val fit = pool.filter { it.target?.let { t -> t.width >= w && t.height >= h } == true }.minByOrNull { it.target!!.let { t -> t.width * t.height } }
-            if (fit != null) return fit.also { pool.remove(it) }
-            return pool.removeLastOrNull() ?: OffscreenTarget(depth = false)
+            if (fit != null) {
+                pooledHitAt = System.nanoTime()
+                return fit.also { pool.remove(it) }
+            }
+            return OffscreenTarget(depth = false)
         }
 
         private fun sweep(now: Long) {
@@ -2799,6 +2804,9 @@ internal class LayerOp private constructor(
                 else if (now - op.seenAt > 1_000_000_000L) (idle ?: ArrayList<LayerOp>().also { idle = it }).add(op)
             }
             idle?.forEach(LayerOp::release)
+            if (pool.size > KEPT_POOLED && now - pooledHitAt > 1_000_000_000L) {
+                while (pool.size > KEPT_POOLED) pool.removeAt(pool.lastIndex).dispose()
+            }
         }
 
     }
