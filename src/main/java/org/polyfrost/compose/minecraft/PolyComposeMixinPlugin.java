@@ -125,6 +125,10 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyActivators");
         //? if controlify4
         if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyDefaultBinds");
+        //? if controlify4
+        if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyCapturePause");
+        //? if controlify4
+        if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyRadial");
         //? if >= 26.1 {
         mixins.add("render.Mixin_GuiItemAtlasSizes");
         //?} elif >= 1.21.8 {

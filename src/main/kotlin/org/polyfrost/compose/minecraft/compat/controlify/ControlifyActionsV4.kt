@@ -34,13 +34,16 @@ internal object ControlifyActions : ControllerBackend {
 
     private val defaults = ConcurrentHashMap<Identifier, List<ActionBinding>>()
 
+    private val radial = ConcurrentHashMap.newKeySet<Identifier>()
+
     @Volatile
     private var locked = false
 
     @Volatile
     var captureLayer: Identifier? = null
 
-    private var tick = 0L
+    @Volatile
+    private var pressed: Set<String> = emptySet()
 
     override fun register(spec: ControllerActionSpec): ControllerActionState {
         synchronized(pending) {
@@ -71,6 +74,7 @@ internal object ControlifyActions : ControllerBackend {
             }
             try {
                 defaults[id] = bindingsFor(spec.defaultButton)
+                if (spec.radial) radial += id
                 accessors[spec.id] = registry.register(
                     ActionSpec.builder()
                         .id(id)
@@ -81,6 +85,7 @@ internal object ControlifyActions : ControllerBackend {
                 )
             } catch (e: RuntimeException) {
                 defaults.remove(id)
+                radial.remove(id)
                 LOGGER.warn("Could not register the controller action {}", spec.id, e)
             }
         }
@@ -90,10 +95,14 @@ internal object ControlifyActions : ControllerBackend {
     fun isRuntimeAction(id: Identifier): Boolean = defaults.containsKey(id)
 
     @JvmStatic
+    fun isRadialAction(id: Identifier): Boolean = id in radial
+
+    @JvmStatic
     fun runtimeDefaults(id: Identifier): List<ActionBinding>? = defaults[id]
 
     fun onTick() {
-        tick++
+        val controller = currentController()
+        pressed = if (controller == null) emptySet() else accessors.filterValues { it.onOrNull(controller)?.pulse()?.consumeAllPulses() == true }.keys
     }
 
     fun currentController(): Controller? = ControlifyApi.get().currentController.orElse(null)
@@ -131,9 +140,6 @@ internal object ControlifyActions : ControllerBackend {
     }
 
     private class ActionState(private val id: String) : ControllerActionState {
-        private var pulseTick = -1L
-        private var pulsed = false
-
         override val isRebindable: Boolean
             get() = accessors.containsKey(id) || !locked
 
@@ -144,13 +150,7 @@ internal object ControlifyActions : ControllerBackend {
 
         override fun isDown(): Boolean = action()?.latch()?.isLatchActive == true
 
-        override fun justPressed(): Boolean {
-            if (pulseTick != tick) {
-                pulseTick = tick
-                pulsed = action()?.pulse()?.consumeAllPulses() == true
-            }
-            return pulsed
-        }
+        override fun justPressed(): Boolean = id in pressed
     }
 }
 

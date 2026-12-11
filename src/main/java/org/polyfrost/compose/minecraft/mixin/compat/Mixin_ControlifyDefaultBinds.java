@@ -17,11 +17,18 @@ public class Mixin_ControlifyDefaultBinds {
     @Inject(method = "getDefaultBindProvider", at = @At("RETURN"), cancellable = true)
     private void polycompose$defaultsForRuntimeActions(Identifier controllerType, CallbackInfoReturnable<DefaultBindProvider> cir) {
         DefaultBindProvider provider = cir.getReturnValue();
-        cir.setReturnValue(actionId -> {
-            List<ActionBinding> bindings = provider.getDefaultBindings(actionId);
-            if (!bindings.isEmpty()) return bindings;
-            List<ActionBinding> runtime = ControlifyActions.runtimeDefaults(actionId);
-            return runtime != null ? runtime : bindings;
+        cir.setReturnValue(new DefaultBindProvider() {
+            @Override
+            public List<ActionBinding> getDefaultBindings(Identifier actionId) {
+                if (provider.hasDefaultBindings(actionId)) return provider.getDefaultBindings(actionId);
+                List<ActionBinding> runtime = ControlifyActions.runtimeDefaults(actionId);
+                return runtime != null ? runtime : provider.getDefaultBindings(actionId);
+            }
+
+            @Override
+            public boolean hasDefaultBindings(Identifier actionId) {
+                return provider.hasDefaultBindings(actionId) || ControlifyActions.isRuntimeAction(actionId);
+            }
         });
     }
 }

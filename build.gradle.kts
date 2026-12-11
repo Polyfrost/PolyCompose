@@ -349,6 +349,7 @@ tasks.withType<ProcessResources>().configureEach {
         "fabric_mc_version" to minecraftPredicate,
         "loader_version" to fabricLoaderVersion,
         "flk_version" to fabricLanguageKotlinVersion,
+        "controlify_breaks" to if (controlifyVersion?.startsWith("4.") == true) "<4.0.0-" else ">=4.0.0-",
         "java_version" to javaVersion.toString(),
         "java_level" to "JAVA_$javaVersion",
     )

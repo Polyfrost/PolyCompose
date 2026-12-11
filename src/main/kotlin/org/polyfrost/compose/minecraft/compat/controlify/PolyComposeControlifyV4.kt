@@ -70,7 +70,7 @@ class PolyComposeControlify : ControlifyEntrypoint {
             .activeWhen { true }
             .top()
             .register()
-        ControlifyActions.captureLayer = layers.layer(CAPTURE_LAYER)
+        ControlifyActions.captureLayer = layers.layer(GameplayCapture.LAYER)
             .mode(ActionLayerMode.BLOCKING)
             .activeWhen { GameplayCapture.blocksGameplay() }
             .requires(BuiltinActionLayers.IN_GAME)
@@ -83,6 +83,7 @@ class PolyComposeControlify : ControlifyEntrypoint {
             ControlifyActions.onTick()
             val controller = ControlifyActions.currentController() ?: return
             Controllers.tick()
+            GameplayCapture.releaseSneak()
             routeHudScroll(controller)
             MixedInput.onControllerUpdate(controller)
         } catch (t: Throwable) {
@@ -102,7 +103,6 @@ class PolyComposeControlify : ControlifyEntrypoint {
         val LOGGER = LogManager.getLogger("PolyCompose/Controlify")
 
         val PROBE_LAYER: Identifier = Identifier.fromNamespaceAndPath("polycompose", "probe")
-        val CAPTURE_LAYER: Identifier = Identifier.fromNamespaceAndPath("polycompose", "gameplay_capture")
         val LOOK_CAPTURE: Identifier = Identifier.fromNamespaceAndPath("polycompose", "look_capture")
 
         const val HUD_SCROLL_NOTCHES = 0.5f
