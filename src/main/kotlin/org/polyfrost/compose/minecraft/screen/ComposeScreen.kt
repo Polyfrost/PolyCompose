@@ -735,6 +735,12 @@ abstract class ComposeScreen(
         profile.measure(ProfilePhase.Record) { recording.render(ctx, wasDirty, paintFrame) }
         //?} else
         //profile.within { GlHost.screen(wasDirty, blurAlpha(), underlay, wantsBackdrop(), beneathBlur, paintFrame) }
+        runPrefetch()
+    }
+
+    private fun runPrefetch() {
+        val prefetch = sceneContextOrNull?.prefetch ?: return
+        withScene { frames.prefetch(it, prefetch) }
     }
 
     private fun rebuildPoisonedScene(): Boolean {
@@ -826,6 +832,7 @@ abstract class ComposeScreen(
         awaitingFirstFrame = false
         val previous = detachedFrame
         detachedFrame = GlHost.paintDetached(fbo, width, height, previous.takeUnless { dirty }, previous) { paint(it, ratio) }
+        runPrefetch()
     }
     *///?}
 
