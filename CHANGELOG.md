@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fixed the UI failing to render with VulkanMod on Minecraft 1.21.1
+
 ## [3.1.5]
 
 - Added support for Minecraft 26.4. Controlify integration isn't available there yet, since Controlify has no 26.4 build
