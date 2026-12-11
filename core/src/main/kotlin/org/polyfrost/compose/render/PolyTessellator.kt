@@ -165,15 +165,11 @@ public abstract class PolyTessellator : PolyRenderer {
 
     private fun invisible(color: Int): Boolean = color ushr 24 == 0 && (discarding || zeroSourceKeepsDst(wantBlend))
 
-    private class ClipCtx(
-        val clip: FloatArray, val inner: FloatArray?, val rclip: RClip?, val bypassed: RClip?, val depth: Int, val attach: Int, val mask: Mask?, val hole: RClip?,
-    )
+    private class ClipCtx(val clip: FloatArray, val inner: FloatArray?, val rclip: RClip?, val mask: Mask?, val hole: RClip?)
 
     private class BatchKey(val texture: Any, val premultiplied: Boolean, val nearest: Boolean)
 
-    private class ClipLog(val entry: FloatArray, rclip: RClip?, val mask: Mask?) {
-        val chain: List<RClip> = generateSequence(rclip) { it.parent }.toList()
-        var baked = 0
+    private class ClipLog(val entry: FloatArray) {
         val inner = IdentityHashMap<FloatArray, FloatArray>()
         val keys = ArrayList<BatchKey>()
         var quads = FloatArray(256)
@@ -194,28 +190,13 @@ public abstract class PolyTessellator : PolyRenderer {
             if (k == null || k.texture !== texture || k.premultiplied != premultiplied || k.nearest != nearest) keys += BatchKey(texture, premultiplied, nearest)
             event(CLIP_BEGIN - keys.lastIndex)
         }
-
-        fun depth(c: RClip?): Int {
-            var x = c
-            while (x != null) {
-                for (j in chain.indices) if (chain[j] === x) return j
-                x = x.parent
-            }
-            return chain.size
-        }
-
-        fun bake(c: RClip) {
-            for (j in chain.indices) if (chain[j] === c) baked = max(baked, j + 1)
-        }
     }
-
-    private var bypassed: RClip? = null
 
     private val clipLogs = ArrayList<ClipLog?>()
 
     internal fun clipLogPush(open: Boolean): Any? {
         val clip = state.clip
-        val log = if (open && clip != null && state.rot == null) ClipLog(clip, state.rclip, state.mask) else null
+        val log = if (open && clip != null && state.rot == null) ClipLog(clip) else null
         clipLogs += log
         return log
     }
@@ -248,12 +229,9 @@ public abstract class PolyTessellator : PolyRenderer {
         val clip = s.clip
         if (rotated || clip == null || s.region != null) return log.event(CLIP_IMPURE)
         var ctx = log.last
-        if (ctx == null || ctx.clip !== clip || ctx.rclip !== s.rclip || ctx.bypassed !== bypassed || ctx.mask !== s.mask || ctx.hole !== s.hole) {
+        if (ctx == null || ctx.clip !== clip || ctx.rclip !== s.rclip || ctx.mask !== s.mask || ctx.hole !== s.hole) {
             val inner = if (clip === log.entry) null else log.inner[clip] ?: return log.event(CLIP_IMPURE)
-            if (!reaches(s.mask, log.mask)) return log.event(CLIP_IMPURE)
-            val depth = log.depth(s.rclip)
-            val attach = bypassed?.let { log.depth(it) } ?: depth
-            ctx = ClipCtx(clip, inner, s.rclip, bypassed, depth, attach, s.mask, s.hole)
+            ctx = ClipCtx(clip, inner, s.rclip, s.mask, s.hole)
             log.last = ctx
         }
         val n = log.quadCount
@@ -273,36 +251,6 @@ public abstract class PolyTessellator : PolyRenderer {
         log.event(n)
     }
 
-    private fun reaches(m: Mask?, entry: Mask?): Boolean {
-        var x = m
-        while (x != null && x !== entry) x = x.parent
-        return x === entry
-    }
-
-    private fun rebased(c: RClip?, depth: Int, attach: Int, l: ClipLog, dx: Float, dy: Float): RClip? {
-        var onto = state.rclip
-        repeat(attach) { onto = onto?.parent }
-        val from = l.chain.getOrNull(depth)
-        return if (c == null || c === from) onto else shiftClip(c, dx, dy, from, onto)
-    }
-
-    internal fun clipLogFits(log: Any, dx: Float, dy: Float): Boolean = fits(log as ClipLog, log.baked, dx, dy)
-
-    private fun fits(l: ClipLog, depth: Int, dx: Float, dy: Float): Boolean {
-        var cur = state.rclip
-        for (j in 0 until depth) {
-            val e = l.chain[j]
-            val c = cur ?: return false
-            if (c.rrect != e.rrect || c.box.size != e.box.size || c.edge.size != e.edge.size) return false
-            for (i in c.box.indices) if (if (i < 4) !near(e.box[i] + (if (i and 1 == 0) dx else dy), c.box[i]) else c.box[i].toRawBits() != e.box[i].toRawBits()) return false
-            if (!c.rrect) for (i in c.edge.indices) if (!near(e.edge[i] + (if (i and 1 == 0) dx else dy), c.edge[i])) return false
-            cur = c.parent
-        }
-        return true
-    }
-
-    private fun rebased(m: Mask?, l: ClipLog, dx: Float, dy: Float): Mask? = if (m == null || m === l.mask) state.mask else shiftMask(m, dx, dy, l.mask, state.mask)
-
     private fun movedClip(log: ClipLog, clip: FloatArray, inner: FloatArray?, entry: FloatArray, dx: Float, dy: Float): FloatArray {
         if (clip === log.entry || inner == null) return entry
         return floatArrayOf(max(inner[0] + dx, entry[0]), max(inner[1] + dy, entry[1]), min(inner[2] + dx, entry[2]), min(inner[3] + dy, entry[3]))
@@ -315,11 +263,9 @@ public abstract class PolyTessellator : PolyRenderer {
         val clip = s.clip
         if (s.rot != null || entry == null || clip == null) return null
         val inner = if (clip === l.entry) null else l.inner[clip] ?: return null
-        val depth = l.depth(s.rclip)
-        if (!reaches(s.mask, l.mask) || !fits(l, depth, dx, dy)) return null
         return State(
-            s.sx, s.sy, s.tx + dx, s.ty + dy, s.alpha, movedClip(l, clip, inner, entry, dx, dy), rebased(s.rclip, depth, depth, l, dx, dy),
-            rebased(s.mask, l, dx, dy), s.glyphScale, null, s.hole?.let { shiftClip(it, dx, dy) },
+            s.sx, s.sy, s.tx + dx, s.ty + dy, s.alpha, movedClip(l, clip, inner, entry, dx, dy), s.rclip?.let { shiftClip(it, dx, dy) },
+            s.mask?.let { shiftMask(it, dx, dy) }, s.glyphScale, null, s.hole?.let { shiftClip(it, dx, dy) },
         ).also { it.region = s.region?.let { g -> shiftRegion(g, dx, dy) } }
     }
 
@@ -340,8 +286,8 @@ public abstract class PolyTessellator : PolyRenderer {
                 if (cx !== ctx) {
                     ctx = cx
                     box = movedClip(l, cx.clip, cx.inner, entry, dx, dy)
-                    rclip = rebased(cx.rclip, cx.depth, cx.attach, l, dx, dy)
-                    mask = rebased(cx.mask, l, dx, dy)
+                    rclip = cx.rclip?.let { shiftClip(it, dx, dy) }
+                    mask = cx.mask?.let { shiftMask(it, dx, dy) }
                     hole = cx.hole?.let { shiftClip(it, dx, dy) }
                 }
                 for (i in 0 until 4) {
@@ -359,89 +305,6 @@ public abstract class PolyTessellator : PolyRenderer {
                 begin(key.texture, key.premultiplied, key.nearest)
             }
         }
-    }
-
-    internal fun clipLogBounds(log: Any, from: Int, to: Int): FloatArray? {
-        val l = log as ClipLog
-        val q = l.quads
-        var x0 = Float.MAX_VALUE; var y0 = Float.MAX_VALUE; var x1 = -Float.MAX_VALUE; var y1 = -Float.MAX_VALUE
-        for (k in from until to) {
-            val e = l.events[k]
-            if (e < 0) continue
-            for (i in 0 until 4) {
-                val o = e * 16 + i * 4
-                x0 = min(x0, q[o]); x1 = max(x1, q[o])
-                y0 = min(y0, q[o + 1]); y1 = max(y1, q[o + 1])
-            }
-        }
-        return if (x0 > x1) null else floatArrayOf(x0, y0, x1, y1)
-    }
-
-    private class ClipSnap(val clip: FloatArray?, val rclip: RClip?, val mask: Mask?)
-
-    internal fun clipSnap(): Any = ClipSnap(state.clip, state.rclip, state.mask)
-
-    internal fun clipRecutShifts(bounds: FloatArray, snap: Any, dx0: Float, dy0: Float, dx: Float, dy: Float): Boolean {
-        val then = snap as ClipSnap
-        val s = state
-        val mx = dx - dx0
-        val my = dy - dy0
-        val x0 = bounds[0] + dx; val y0 = bounds[1] + dy; val x1 = bounds[2] + dx; val y1 = bounds[3] + dy
-        val px0 = bounds[0] + dx0; val py0 = bounds[1] + dy0; val px1 = bounds[2] + dx0; val py1 = bounds[3] + dy0
-        val a = then.clip ?: return false
-        val b = s.clip ?: return false
-        val missed = x0 >= b[0] && y0 >= b[1] && x1 <= b[2] && y1 <= b[3] && px0 >= a[0] && py0 >= a[1] && px1 <= a[2] && py1 <= a[3]
-        if (!missed && !shiftedPairs(a, b, mx, my, 4)) return false
-        var c0 = then.rclip
-        var c1 = s.rclip
-        while (c0 != null && c1 != null) {
-            if (!(boxInside(c1, x0, y0, x1, y1) && boxInside(c0, px0, py0, px1, py1)) && !shiftedClip(c0, c1, mx, my)) return false
-            c0 = c0.parent
-            c1 = c1.parent
-        }
-        if (c0 != null || c1 != null) return false
-        var m0 = then.mask
-        var m1 = s.mask
-        while (m0 != null && m1 != null) {
-            val f0 = m0.fade
-            val f1 = m1.fade
-            val opaque = if (f1.vertical) opaqueOver(f1, y0, y1) && opaqueOver(f0, py0, py1) else opaqueOver(f1, x0, x1) && opaqueOver(f0, px0, px1)
-            if (!opaque && !shiftedFade(f0, f1, if (f0.vertical) my else mx)) return false
-            m0 = m0.parent
-            m1 = m1.parent
-        }
-        return m0 == null && m1 == null
-    }
-
-    private fun boxInside(c: RClip, x0: Float, y0: Float, x1: Float, y1: Float): Boolean {
-        val s = c.safe
-        if (x0 >= s[0] && x1 <= s[2] && y0 >= s[1] && y1 <= s[3]) return true
-        if (x0 >= s[4] && x1 <= s[6] && y0 >= s[5] && y1 <= s[7]) return true
-        return insideConvex(c.inner, x0, y0) && insideConvex(c.inner, x1, y0) && insideConvex(c.inner, x1, y1) && insideConvex(c.inner, x0, y1)
-    }
-
-    private fun opaqueOver(f: PolyFade, lo: Float, hi: Float): Boolean {
-        val span = f.span(lo)
-        return f.opaque(span) && f.span(hi) == span
-    }
-
-    private fun shiftedPairs(a: FloatArray, b: FloatArray, dx: Float, dy: Float, count: Int): Boolean {
-        for (i in 0 until count) if (!near(a[i] + if (i and 1 == 0) dx else dy, b[i])) return false
-        return true
-    }
-
-    private fun shiftedClip(a: RClip, b: RClip, dx: Float, dy: Float): Boolean {
-        if (a.rrect != b.rrect || a.box.size != b.box.size || a.edge.size != b.edge.size) return false
-        if (!shiftedPairs(a.box, b.box, dx, dy, min(4, a.box.size))) return false
-        for (i in 4 until a.box.size) if (a.box[i].toRawBits() != b.box[i].toRawBits()) return false
-        return a.rrect || shiftedPairs(a.edge, b.edge, dx, dy, a.edge.size)
-    }
-
-    private fun shiftedFade(a: PolyFade, b: PolyFade, d: Float): Boolean {
-        if (a.vertical != b.vertical || a.stops.size != b.stops.size || !a.alphas.contentEquals(b.alphas)) return false
-        if (!(a.colors?.contentEquals(b.colors) ?: (b.colors == null))) return false
-        for (i in a.stops.indices) if (!near(a.stops[i] + d, b.stops[i])) return false
-        return true
     }
 
     protected open fun recuttable(captured: Any): Boolean = false
@@ -1983,14 +1846,11 @@ public abstract class PolyTessellator : PolyRenderer {
                 clippedFill(x, y, w, h, 0f) { fillPolygonPx(it, it.size / 2, tint, convex = true, uv = uv, keepBatch = true) }
                 return
             }
-            val outer = bypassed
-            if (outer == null) bypassed = rc
             state.rclip = rc.parent
             try {
                 texturedPieces(x0, y0, x1, y1, ua, va, ub, vb, mulAlpha(tint, state.alpha), uLo, uHi, vLo, vHi)
             } finally {
                 state.rclip = rc
-                bypassed = outer
             }
             return
         }
@@ -2197,8 +2057,8 @@ public abstract class PolyTessellator : PolyRenderer {
         keyScratch[keySize++] = v
     }
 
-    private fun keyPairs(values: FloatArray, count: Int = values.size, x: Byte = KEY_X, y: Byte = KEY_Y) {
-        for (i in 0 until count) keyTagged(values[i], if (i and 1 == 0) x else y)
+    private fun keyPairs(values: FloatArray, count: Int = values.size) {
+        for (i in 0 until count) keyTagged(values[i], if (i and 1 == 0) KEY_X else KEY_Y)
     }
 
     protected open fun writeStateKey() {
@@ -2210,9 +2070,9 @@ public abstract class PolyTessellator : PolyRenderer {
         if (clip != null) for (i in clip.indices) keyTagged(clip[i], if (i and 1 == 0) KEY_CX else KEY_CY) else keyAdd(-1f)
         var c = s.rclip
         while (c != null) {
-            keyPairs(c.box, 4, KEY_CX, KEY_CY)
+            keyPairs(c.box, 4)
             for (i in 4 until c.box.size) keyAdd(c.box[i])
-            if (!c.rrect) keyPairs(c.edge, x = KEY_CX, y = KEY_CY)
+            if (!c.rrect) keyPairs(c.edge)
             c = c.parent
         }
         var h = s.hole
@@ -2228,7 +2088,7 @@ public abstract class PolyTessellator : PolyRenderer {
         var m = s.mask
         while (m != null) {
             keyAdd(if (m.fade.vertical) 1f else 0f)
-            val axis = if (m.fade.vertical) KEY_CY else KEY_CX
+            val axis = if (m.fade.vertical) KEY_Y else KEY_X
             for (v in m.fade.stops) keyTagged(v, axis)
             for (v in m.fade.alphas) keyAdd(v)
             m.fade.colors?.let { for (v in it) keyAdd(v.toFloat()) }
@@ -2313,18 +2173,15 @@ public abstract class PolyTessellator : PolyRenderer {
         return out
     }
 
-    private fun shiftClip(c: RClip, dx: Float, dy: Float, from: RClip? = null, onto: RClip? = null): RClip = RClip(
+    private fun shiftClip(c: RClip, dx: Float, dy: Float): RClip = RClip(
         shiftPairs(c.edge, dx, dy, c.edge.size), shiftPairs(c.inner, dx, dy, c.inner.size), shiftPairs(c.outer, dx, dy, c.outer.size),
-        c.parent?.let { if (it === from) onto else shiftClip(it, dx, dy, from, onto) }, shiftPairs(c.safe, dx, dy, c.safe.size), shiftPairs(c.box, dx, dy, min(4, c.box.size)), c.rrect,
+        c.parent?.let { shiftClip(it, dx, dy) }, shiftPairs(c.safe, dx, dy, c.safe.size), shiftPairs(c.box, dx, dy, min(4, c.box.size)), c.rrect,
     )
 
-    private fun shiftMask(m: Mask, dx: Float, dy: Float, from: Mask? = null, onto: Mask? = null): Mask {
+    private fun shiftMask(m: Mask, dx: Float, dy: Float): Mask {
         val f = m.fade
         val d = if (f.vertical) dy else dx
-        return Mask(
-            PolyFade(f.vertical, FloatArray(f.stops.size) { f.stops[it] + d }, f.alphas, f.colors),
-            m.parent?.let { if (it === from) onto else shiftMask(it, dx, dy, from, onto) },
-        )
+        return Mask(PolyFade(f.vertical, FloatArray(f.stops.size) { f.stops[it] + d }, f.alphas, f.colors), m.parent?.let { shiftMask(it, dx, dy) })
     }
 
     public open fun shiftedCapture(captured: Any, dx: Float, dy: Float): Any? = null
@@ -3270,20 +3127,16 @@ public abstract class PolyTessellator : PolyRenderer {
         if (!covers && (safe || b[4] > 0.5f || b[5] > 0.5f)) {
             val r = rrectScratch(0, x, y, w, h, radius)
             if (!safe) return unclipped(x, y, w, h, radius) { fill(r) }
-            val outer = bypassed
-            if (outer == null) bypassed = saved
             state.rclip = saved.parent
             try {
                 unclipped(x, y, w, h, radius) { fill(r) }
             } finally {
                 state.rclip = saved
-                bypassed = outer
             }
             return
         }
         val poly = if (covers) saved.edge else clipToBox(saved.edge, b[0], b[1], b[2], b[3])
         if (poly.size < 6) return
-        clipLogs.lastOrNull()?.bake(saved)
         state.rclip = saved.parent
         try {
             unclipped((k[0] - state.tx) / state.sx, (k[1] - state.ty) / state.sy, (k[2] - k[0]) / state.sx, (k[3] - k[1]) / state.sy, k[4] / state.sx) { fill(poly) }
@@ -3332,14 +3185,11 @@ public abstract class PolyTessellator : PolyRenderer {
             if (!c.rrect || b[0] < k[0] - e || b[1] < k[1] - e || b[2] > k[2] + e || b[3] > k[3] + e || b[4] < k[4] - e || b[5] < k[5] - e) break
             c = c.parent
         }
-        val outer = bypassed
-        if (outer == null && c !== saved) bypassed = saved
         state.rclip = c
         try {
             draw()
         } finally {
             state.rclip = saved
-            bypassed = outer
         }
     }
 
