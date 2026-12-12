@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.mixin.compat;
 
-//? if controlify && !controlify4 {
+//? if controlify3 {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.isxander.controlify.api.bind.InputBinding;
 import org.polyfrost.compose.minecraft.compat.controlify.GameplayCapture;

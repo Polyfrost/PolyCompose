@@ -115,11 +115,11 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         //mixins.add("render.Mixin_CoveredScreenOrder");
         //? if = 1.8.9
         //if (FabricLoader.getInstance().isModLoaded("blur")) mixins.add("compat.Mixin_LegacyGuiBlur");
-        //? if controlify && !controlify4
+        //? if controlify3
         //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyBack");
-        //? if controlify && !controlify4
+        //? if controlify3
         //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayBindings");
-        //? if controlify && !controlify4
+        //? if controlify3
         //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayKeys");
         //? if controlify4
         if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyActivators");

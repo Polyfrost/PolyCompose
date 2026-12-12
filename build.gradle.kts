@@ -77,7 +77,7 @@ val compose = dep("compose")
 val twelvemonkeys = dep("twelvemonkeys")
 val controlifyVersion = optionalProperty("deps.controlify")
 
-stonecutter.constants["controlify"] = controlifyVersion != null
+stonecutter.constants["controlify3"] = controlifyVersion?.startsWith("4.") == false
 stonecutter.constants["controlify4"] = controlifyVersion?.startsWith("4.") == true
 
 group = property("mod.group") as String
