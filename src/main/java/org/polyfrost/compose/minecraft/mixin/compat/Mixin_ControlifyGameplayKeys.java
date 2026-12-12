@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.mixin.compat;
 
-//? if controlify {
+//? if controlify3 {
 /*import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import dev.isxander.controlify.bindings.KeyMappingHandle;
 import org.polyfrost.compose.minecraft.compat.controlify.GameplayCapture;

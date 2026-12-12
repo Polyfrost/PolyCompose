@@ -115,12 +115,20 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         //mixins.add("render.Mixin_CoveredScreenOrder");
         //? if = 1.8.9
         //if (FabricLoader.getInstance().isModLoaded("blur")) mixins.add("compat.Mixin_LegacyGuiBlur");
-        //? if controlify
+        //? if controlify3
         //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyBack");
-        //? if controlify
+        //? if controlify3
         //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayBindings");
-        //? if controlify
+        //? if controlify3
         //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayKeys");
+        //? if controlify4
+        if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyActivators");
+        //? if controlify4
+        if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyDefaultBinds");
+        //? if controlify4
+        if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyCapturePause");
+        //? if controlify4
+        if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyRadial");
         //? if >= 26.1 {
         mixins.add("render.Mixin_GuiItemAtlasSizes");
         //?} elif >= 1.21.8 {

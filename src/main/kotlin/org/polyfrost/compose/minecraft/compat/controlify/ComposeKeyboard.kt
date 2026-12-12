@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
-//? if controlify {
+//? if controlify3 {
 /*import androidx.compose.ui.geometry.Rect
 import com.mojang.blaze3d.platform.InputConstants
 import dev.isxander.controlify.controller.ControllerEntity
