@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- API: `ComposeScreen.isPointerOverContent()` tells whether the screen's content has a pointer target under the mouse, so HUD overlays can leave those clicks to the screen
+
 ## [3.1.6]
 
 - Fixed the UI failing to render with VulkanMod on Minecraft 1.21.1
