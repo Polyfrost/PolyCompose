@@ -87,6 +87,36 @@
     ],
     "polycompose:probe/button/dpad_right": [
       "controlify:button/dpad_right"
+    ],
+    "polycompose:probe/button/left_paddle_1": [
+      "controlify:button/left_paddle_1"
+    ],
+    "polycompose:probe/button/left_paddle_2": [
+      "controlify:button/left_paddle_2"
+    ],
+    "polycompose:probe/button/right_paddle_1": [
+      "controlify:button/right_paddle_1"
+    ],
+    "polycompose:probe/button/right_paddle_2": [
+      "controlify:button/right_paddle_2"
+    ],
+    "polycompose:probe/button/misc_1": [
+      "controlify:button/misc_1"
+    ],
+    "polycompose:probe/button/misc_2": [
+      "controlify:button/misc_2"
+    ],
+    "polycompose:probe/button/misc_3": [
+      "controlify:button/misc_3"
+    ],
+    "polycompose:probe/button/misc_4": [
+      "controlify:button/misc_4"
+    ],
+    "polycompose:probe/button/misc_5": [
+      "controlify:button/misc_5"
+    ],
+    "polycompose:probe/button/misc_6": [
+      "controlify:button/misc_6"
     ]
   }
 }

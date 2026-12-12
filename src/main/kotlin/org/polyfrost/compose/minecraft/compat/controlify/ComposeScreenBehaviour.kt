@@ -30,7 +30,9 @@ import org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_APPLICATION
 //import org.lwjgl.glfw.GLFW.GLFW_KEY_MENU
 
 internal class ComposeScreenBehaviour(private val context: ScreenContext<out ComposeScreen>) : ScreenBehaviour {
-    private class Direction(val action: ActionAccessor, val focus: FocusDirection, val arrow: Int)
+    private class Direction(val action: ActionAccessor, val focus: FocusDirection, val arrow: Int) {
+        var held = false
+    }
 
     private val directions = listOf(
         Direction(BuiltinActions.GUI_NAVI_UP, FocusDirection.Up, InputConstants.KEY_UP),
@@ -53,9 +55,11 @@ internal class ComposeScreenBehaviour(private val context: ScreenContext<out Com
     }
 
     private fun navigate(controller: Controller) {
-        for (direction in directions) {
+        val wasHeld = directions.map { it.held }
+        for (direction in directions) direction.held = direction.action.on(controller).latch().isLatchActive
+        for ((i, direction) in directions.withIndex()) {
             if (!direction.action.on(controller).pulse().consumeAllPulses()) continue
-            MixedInput.usedController()
+            if (!wasHeld[i]) MixedInput.usedController()
             if (screen.controllerNavigate(direction.focus, direction.arrow)) context.notifyNavigation(controller)
             return
         }
@@ -94,7 +98,7 @@ internal class ComposeScreenBehaviour(private val context: ScreenContext<out Com
                 if (!screen.controllerButton(button) && button == ControllerButton.X) screen.controllerTap(MENU_KEY)
             }
         }
-        val stick = ControllerProbes.stick(controller, right = true)
+        val stick = ControllerProbes.secondaryStick(controller)
         val scroll = Offset(stick.x * abs(stick.x), stick.y * abs(stick.y))
         if (scroll != Offset.Zero) screen.controllerScroll(scroll * SCROLL_STEP)
     }

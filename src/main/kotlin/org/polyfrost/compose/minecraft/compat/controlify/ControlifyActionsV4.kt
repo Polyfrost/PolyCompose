@@ -15,6 +15,8 @@ import dev.isxander.controlify.api.gui.font.ActionGlyphs
 import dev.isxander.controlify.api.input.LogicalInput
 import java.util.EnumMap
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.max
+import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import org.apache.logging.log4j.LogManager
@@ -24,6 +26,9 @@ import org.polyfrost.compose.host.controller.ControllerBackend
 import org.polyfrost.compose.host.controller.ControllerButton
 import org.polyfrost.compose.host.controller.ControllerContext
 import org.polyfrost.compose.minecraft.platform.LoadedMods
+import org.polyfrost.compose.minecraft.platform.McScreens
+
+private const val DIGITAL_THRESHOLD = 0.5f
 
 internal object ControlifyActions : ControllerBackend {
     private val LOGGER = LogManager.getLogger("PolyCompose/Controller")
@@ -45,12 +50,19 @@ internal object ControlifyActions : ControllerBackend {
     @Volatile
     private var pressed: Set<String> = emptySet()
 
+    @Volatile
+    private var rawHeld: Set<String> = emptySet()
+
+    @Volatile
+    private var rawPressed: Set<String> = emptySet()
+
     override fun register(spec: ControllerActionSpec): ControllerActionState {
         synchronized(pending) {
-            if (locked) {
-                if (!accessors.containsKey(spec.id)) LOGGER.warn("{} was registered after Controlify loaded its actions, so it has no controller input", spec.id)
-            } else {
+            if (!locked) {
                 pending.putIfAbsent(spec.id, spec)
+            } else if (!accessors.containsKey(spec.id)) {
+                LOGGER.debug("Controlify actions are locked, {} reads its default button directly", spec.id)
+                return RawState(inputFor(spec.defaultButton), spec.context)
             }
         }
         return ActionState(spec.id)
@@ -74,7 +86,7 @@ internal object ControlifyActions : ControllerBackend {
             }
             try {
                 defaults[id] = bindingsFor(spec.defaultButton)
-                if (spec.radial) radial += id
+                if (spec.radial && spec.context != ControllerContext.Screens) radial += id
                 accessors[spec.id] = registry.register(
                     ActionSpec.builder()
                         .id(id)
@@ -103,6 +115,9 @@ internal object ControlifyActions : ControllerBackend {
     fun onTick() {
         val controller = currentController()
         pressed = if (controller == null) emptySet() else accessors.filterValues { it.onOrNull(controller)?.pulse()?.consumeAllPulses() == true }.keys
+        val held = if (controller == null) emptySet() else ControllerProbes.activeInputs(controller, DIGITAL_THRESHOLD)
+        rawPressed = held - rawHeld
+        rawHeld = held
     }
 
     fun currentController(): Controller? = ControlifyApi.get().currentController.orElse(null)
@@ -117,26 +132,28 @@ internal object ControlifyActions : ControllerBackend {
     }
 
     private fun bindingsFor(button: ControllerButton): List<ActionBinding> {
-        val input = when (button) {
-            ControllerButton.NONE -> return emptyList()
-            ControllerButton.A -> "button/south"
-            ControllerButton.B -> "button/east"
-            ControllerButton.X -> "button/west"
-            ControllerButton.Y -> "button/north"
-            ControllerButton.LEFT_BUMPER -> "button/left_shoulder"
-            ControllerButton.RIGHT_BUMPER -> "button/right_shoulder"
-            ControllerButton.LEFT_TRIGGER -> "axis/left_trigger"
-            ControllerButton.RIGHT_TRIGGER -> "axis/right_trigger"
-            ControllerButton.LEFT_STICK -> "button/left_stick"
-            ControllerButton.RIGHT_STICK -> "button/right_stick"
-            ControllerButton.BACK -> "button/back"
-            ControllerButton.START -> "button/start"
-            ControllerButton.DPAD_UP -> "button/dpad_up"
-            ControllerButton.DPAD_DOWN -> "button/dpad_down"
-            ControllerButton.DPAD_LEFT -> "button/dpad_left"
-            ControllerButton.DPAD_RIGHT -> "button/dpad_right"
-        }
+        val input = inputFor(button) ?: return emptyList()
         return listOf(ActionBinding.of(LogicalInput.Single(Identifier.fromNamespaceAndPath("controlify", input))))
+    }
+
+    private fun inputFor(button: ControllerButton): String? = when (button) {
+        ControllerButton.NONE -> null
+        ControllerButton.A -> "button/south"
+        ControllerButton.B -> "button/east"
+        ControllerButton.X -> "button/west"
+        ControllerButton.Y -> "button/north"
+        ControllerButton.LEFT_BUMPER -> "button/left_shoulder"
+        ControllerButton.RIGHT_BUMPER -> "button/right_shoulder"
+        ControllerButton.LEFT_TRIGGER -> "axis/left_trigger"
+        ControllerButton.RIGHT_TRIGGER -> "axis/right_trigger"
+        ControllerButton.LEFT_STICK -> "button/left_stick"
+        ControllerButton.RIGHT_STICK -> "button/right_stick"
+        ControllerButton.BACK -> "button/back"
+        ControllerButton.START -> "button/start"
+        ControllerButton.DPAD_UP -> "button/dpad_up"
+        ControllerButton.DPAD_DOWN -> "button/dpad_down"
+        ControllerButton.DPAD_LEFT -> "button/dpad_left"
+        ControllerButton.DPAD_RIGHT -> "button/dpad_right"
     }
 
     private class ActionState(private val id: String) : ControllerActionState {
@@ -151,6 +168,24 @@ internal object ControlifyActions : ControllerBackend {
         override fun isDown(): Boolean = action()?.latch()?.isLatchActive == true
 
         override fun justPressed(): Boolean = id in pressed
+    }
+
+    private class RawState(private val input: String?, private val context: ControllerContext) : ControllerActionState {
+        override val isRebindable: Boolean
+            get() = false
+
+        private fun applies(): Boolean {
+            val screen = McScreens.current()
+            return when (context) {
+                ControllerContext.Gameplay -> screen == null && Minecraft.getInstance().let { it.level != null && it.player != null }
+                ControllerContext.Screens -> screen != null
+                ControllerContext.Anywhere -> true
+            }
+        }
+
+        override fun isDown(): Boolean = input != null && input in rawHeld && applies()
+
+        override fun justPressed(): Boolean = input != null && input in rawPressed && applies()
     }
 }
 
@@ -168,6 +203,8 @@ internal object ControllerProbes {
     private val INPUTS = STICK_AXES.map { "axis/$it" } + listOf("axis/left_trigger", "axis/right_trigger") + listOf(
         "south", "east", "west", "north", "left_shoulder", "right_shoulder", "left_stick", "right_stick",
         "back", "start", "guide", "dpad_up", "dpad_down", "dpad_left", "dpad_right",
+        "left_paddle_1", "left_paddle_2", "right_paddle_1", "right_paddle_2",
+        "misc_1", "misc_2", "misc_3", "misc_4", "misc_5", "misc_6",
     ).map { "button/$it" }
 
     private val probes = HashMap<String, ActionAccessor>()
@@ -196,11 +233,29 @@ internal object ControllerProbes {
         )
     }
 
-    fun activeInputs(controller: Controller): HashSet<String> {
+    fun activeInputs(controller: Controller, threshold: Float = ACTIVE_THRESHOLD): HashSet<String> {
         val active = HashSet<String>()
-        for (input in INPUTS) if (value(controller, input) > ACTIVE_THRESHOLD) active += input
+        for (input in INPUTS) if (value(controller, input) > threshold) active += input
         return active
     }
+
+    fun secondaryStick(controller: Controller): Offset = Offset(
+        bound(controller, BuiltinActions.GUI_SECONDARY_NAVI_RIGHT) - bound(controller, BuiltinActions.GUI_SECONDARY_NAVI_LEFT),
+        bound(controller, BuiltinActions.GUI_SECONDARY_NAVI_DOWN) - bound(controller, BuiltinActions.GUI_SECONDARY_NAVI_UP),
+    )
+
+    private fun bound(controller: Controller, accessor: ActionAccessor): Float {
+        val bindings = accessor.onOrNull(controller)?.bindings() ?: return 0f
+        var strongest = 0f
+        for (binding in bindings) {
+            val input = binding.input() as? LogicalInput.Single ?: continue
+            strongest = max(strongest, value(controller, input.physicalInput()))
+        }
+        return strongest
+    }
+
+    private fun value(controller: Controller, input: Identifier): Float =
+        if (input.namespace == "controlify") value(controller, input.path) else 0f
 }
 
 internal object ComposeGuiActions {
