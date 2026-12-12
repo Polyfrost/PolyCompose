@@ -86,7 +86,7 @@ base.archivesName = "$modId-$node"
 repositories {
     if (isOrnithe) {
         exclusiveContent {
-            forRepository { maven("https://maven-central.storage-download.googleapis.com/maven2/") }
+            forRepository { mavenCentral() }
             filter { includeGroup("org.lwjgl") }
         }
         maven("https://maven.cloverclient.com/releases") {
@@ -97,7 +97,7 @@ repositories {
         }
     }
     mavenLocal()
-    maven("https://maven-central.storage-download.googleapis.com/maven2/")
+    mavenCentral()
     google()
     maven("https://repo.polyfrost.org/releases")
     maven("https://repo.polyfrost.org/snapshots")
