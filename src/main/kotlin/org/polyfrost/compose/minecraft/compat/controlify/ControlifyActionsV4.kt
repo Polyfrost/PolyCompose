@@ -51,6 +51,9 @@ internal object ControlifyActions : ControllerBackend {
     private var pressed: Set<String> = emptySet()
 
     @Volatile
+    private var rawUsed = false
+
+    @Volatile
     private var rawHeld: Set<String> = emptySet()
 
     @Volatile
@@ -62,6 +65,7 @@ internal object ControlifyActions : ControllerBackend {
                 pending.putIfAbsent(spec.id, spec)
             } else if (!accessors.containsKey(spec.id)) {
                 LOGGER.debug("Controlify actions are locked, {} reads its default button directly", spec.id)
+                rawUsed = true
                 return RawState(inputFor(spec.defaultButton), spec.context)
             }
         }
@@ -115,7 +119,7 @@ internal object ControlifyActions : ControllerBackend {
     fun onTick() {
         val controller = currentController()
         pressed = if (controller == null) emptySet() else accessors.filterValues { it.onOrNull(controller)?.pulse()?.consumeAllPulses() == true }.keys
-        val held = if (controller == null) emptySet() else ControllerProbes.activeInputs(controller, DIGITAL_THRESHOLD)
+        val held = if (controller == null || !rawUsed) emptySet() else ControllerProbes.activeInputs(controller, DIGITAL_THRESHOLD)
         rawPressed = held - rawHeld
         rawHeld = held
     }
