@@ -34,6 +34,10 @@ object HostEvents {
         private set
 
     @JvmStatic
+    var tick: Long = 0L
+        private set
+
+    @JvmStatic
     fun onFrameStart(listener: Runnable): AutoCloseable = register(frameStart, listener)
 
     @JvmStatic
@@ -78,6 +82,7 @@ object HostEvents {
 
     @JvmStatic
     fun postClientTick() {
+        tick++
         TickStates.onClientTick()
         fire(clientTick, "A client tick listener")
     }
