@@ -1,5 +1,6 @@
 package org.polyfrost.compose.minecraft.mc
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -8,7 +9,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mojang.authlib.GameProfile
@@ -20,6 +26,7 @@ import java.nio.charset.StandardCharsets
 import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import net.minecraft.client.Minecraft
 import net.minecraft.resources.Identifier
@@ -72,6 +79,14 @@ class McSkinLayers internal constructor(
     val layered: PolyBitmap by lazy { if (hasHat) McHeadBake.layered(face, hat) else face }
 
     val flattened: PolyBitmap by lazy { if (hasHat) McHeadBake.flat(face, hat) else face }
+
+    /** The 3D head in white with its alpha kept, tinted to draw outlines */
+    internal val layeredSilhouette: PolyBitmap by lazy {
+        val head = bitmap(McHeadStyle.LAYERED)
+        val out = head.pixels.copyOf()
+        for (i in out.indices step 4) out.fill(-1, i, i + 3)
+        PolyBitmap(head.width, head.height, out)
+    }
 
     fun bitmap(style: McHeadStyle): PolyBitmap = when {
         !hasHat || style == McHeadStyle.FACE -> face
@@ -232,6 +247,23 @@ object McPlayerFaces {
         val (left, top, w, h) = headRect(ctx, layers, x, y, size, style)
         val v0 = if (flip) 1f else 0f
         ctx.renderer.image(layers.bitmap(style), left, top, w, h, 0f, v0, 1f, 1f - v0, tint, FilterQuality.None)
+    }
+
+    /**
+     * Outlines [drawHead]'s 3D head, hair included. [width] is rounded to whole screen pixels so every side comes out
+     * equally thick
+     */
+    internal fun drawLayeredOutline(ctx: RenderContext, layers: McSkinLayers, x: Float, y: Float, size: Float, flip: Boolean, width: Float, color: Int) {
+        if (size <= 0f || width <= 0f || color ushr 24 == 0) return
+        val device = ctx.deviceScale().takeIf { it > 0f && it.isFinite() } ?: 1f
+        val step = (width * device).roundToInt().coerceAtLeast(1) / device
+        val (left, top, w, h) = headRect(ctx, layers, x, y, size, McHeadStyle.LAYERED)
+        val v0 = if (flip) 1f else 0f
+        val mask = layers.layeredSilhouette
+        for (dx in -1..1) for (dy in -1..1) {
+            if (dx == 0 && dy == 0) continue
+            ctx.renderer.image(mask, left + dx * step, top + dy * step, w, h, 0f, v0, 1f, 1f - v0, color, FilterQuality.None)
+        }
     }
 
     private fun headRect(ctx: RenderContext, layers: McSkinLayers, x: Float, y: Float, size: Float, style: McHeadStyle): FloatArray {
@@ -657,6 +689,58 @@ fun NodeMcPlayerFace(
     NodeCanvas(modifier.size(size, size), onDraw = onDraw)
 }
 
+/**
+ * Draws [id]'s head in [style]. Face and flat heads are clipped to [shape] and [ring] follows it. 3D heads draw
+ * `size / 16` plus [ringWidth] past the box and [ring] follows their outline instead. [ring] should be opaque
+ */
+@Composable
+fun McPlayerFace(
+    id: UUID?,
+    style: McHeadStyle,
+    modifier: Modifier = Modifier,
+    size: Dp = 16.dp,
+    flip: Boolean = false,
+    shape: Shape = RectangleShape,
+    ring: Color? = null,
+    ringWidth: Dp = 1.dp,
+) {
+    KeepFaceFresh(id)
+    val layered = style == McHeadStyle.LAYERED
+    var box = modifier.size(size)
+    if (!layered && ring != null) box = box.border(ringWidth, ring, shape)
+    if (!layered && shape != RectangleShape) box = box.clip(shape)
+    val outline = if (layered) ring?.toArgb() else null
+    Box(
+        box.drawBehind {
+            McPlayerFaces.revision
+            val layers = McPlayerFaces.layers(id) ?: return@drawBehind
+            val side = minOf(this.size.width, this.size.height)
+            val x = (this.size.width - side) / 2f
+            val y = (this.size.height - side) / 2f
+            val width = ringWidth.toPx()
+            drawPoly {
+                if (outline != null) McPlayerFaces.drawLayeredOutline(it, layers, x, y, side, flip, width, outline)
+                McPlayerFaces.drawHead(it, layers, x, y, side, style, flip)
+            }
+        },
+    )
+}
+
+@Composable
+fun McPlayerFace(
+    profile: GameProfile,
+    style: McHeadStyle,
+    modifier: Modifier = Modifier,
+    size: Dp = 16.dp,
+    flip: Boolean = false,
+    shape: Shape = RectangleShape,
+    ring: Color? = null,
+    ringWidth: Dp = 1.dp,
+) {
+    McPlayerFace(profile.id, style, modifier, size, flip, shape, ring, ringWidth)
+}
+
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @Composable
 fun McPlayerFace(
     id: UUID?,
@@ -665,21 +749,10 @@ fun McPlayerFace(
     size: Dp = 16.dp,
     flip: Boolean = false,
 ) {
-    KeepFaceFresh(id)
-    Box(
-        modifier
-            .size(size)
-            .drawBehind {
-                McPlayerFaces.revision
-                val layers = McPlayerFaces.layers(id) ?: return@drawBehind
-                val side = minOf(this.size.width, this.size.height)
-                val x = (this.size.width - side) / 2f
-                val y = (this.size.height - side) / 2f
-                drawPoly { McPlayerFaces.drawHead(it, layers, x, y, side, style, flip) }
-            },
-    )
+    McPlayerFace(id, style, modifier, size, flip)
 }
 
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @Composable
 fun McPlayerFace(
     profile: GameProfile,
