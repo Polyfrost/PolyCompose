@@ -275,6 +275,10 @@ internal class SceneContext(
 ) : ScenePlatformContext() {
     override val viewConfiguration: ViewConfiguration = ScaledViewConfiguration(density)
 
+    val pointerProbe = ScenePointerProbe()
+
+    override val rootForTestListener: PlatformContext.RootForTestListener get() = pointerProbe.listener
+
     //? if >= 26.1 || = 1.8.9 {
     private var sessions = 0
     private var inputActive = false

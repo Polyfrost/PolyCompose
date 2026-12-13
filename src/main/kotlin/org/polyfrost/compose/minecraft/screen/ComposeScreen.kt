@@ -387,21 +387,19 @@ abstract class ComposeScreen(
                 val focusManager = LocalFocusManager.current
                 SideEffect { controllerFocus = focusManager }
                 decorate { compose() }
-                pointerProbe.Anchor()
             }
         }
     }
 
-    private val pointerProbe = ScenePointerProbe()
-
     /**
-     * True if this screen's main content has a pointer target (anything with pointer input) under the
-     * mouse. Popups and dialogs in their own layers are not checked.
+     * True if this screen's content has a pointer target (anything with pointer input) under the mouse,
+     * or a popup or dialog is open.
      */
     fun isPointerOverContent(): Boolean {
         if (liveScene() == null) return false
+        val probe = sceneContextOrNull?.pointerProbe ?: return false
         return try {
-            pointerProbe.hits(pointerPosition())
+            probe.hits(pointerPosition())
         } catch (t: Throwable) {
             if (t is VirtualMachineError) throw t
             LOGGER.debug("Pointer hit test failed", t)
