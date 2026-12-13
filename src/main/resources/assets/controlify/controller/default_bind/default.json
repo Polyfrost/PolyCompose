@@ -1,5 +1,9 @@
 {
   "defaults": {
+    "polycompose:gui_scroll_up": ["controlify:axis/right_stick_up"],
+    "polycompose:gui_scroll_down": ["controlify:axis/right_stick_down"],
+    "polycompose:gui_scroll_left": ["controlify:axis/right_stick_left"],
+    "polycompose:gui_scroll_right": ["controlify:axis/right_stick_right"],
     "polycompose:gui_left_trigger": [
       "controlify:axis/left_trigger"
     ],

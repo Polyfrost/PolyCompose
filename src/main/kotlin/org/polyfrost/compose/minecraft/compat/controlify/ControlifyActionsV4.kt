@@ -20,7 +20,6 @@ import dev.isxander.controlify.impl.input.signal.PhysicalInputSignal
 import java.util.EnumMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
-import kotlin.math.max
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
@@ -297,25 +296,6 @@ internal object ControllerInputs {
         for ((input, value) in held) if (value > threshold && input.namespace == "controlify") active += input.path
         return active
     }
-
-    fun secondaryStick(controller: Controller): Offset = Offset(
-        bound(controller, BuiltinActions.GUI_SECONDARY_NAVI_RIGHT) - bound(controller, BuiltinActions.GUI_SECONDARY_NAVI_LEFT),
-        bound(controller, BuiltinActions.GUI_SECONDARY_NAVI_DOWN) - bound(controller, BuiltinActions.GUI_SECONDARY_NAVI_UP),
-    )
-
-    private fun bound(controller: Controller, accessor: ActionAccessor): Float {
-        val bindings = accessor.onOrNull(controller)?.bindings() ?: return 0f
-        var strongest = 0f
-        for (binding in bindings) {
-            val input = when (val logical = binding.input()) {
-                is LogicalInput.Single -> logical.physicalInput()
-                is LogicalInput.ModifiedChord ->
-                    if (logical.modifiers().all { value(controller, it) > DIGITAL_THRESHOLD }) logical.trigger() else continue
-            }
-            strongest = max(strongest, value(controller, input))
-        }
-        return strongest
-    }
 }
 
 internal object ComposeGuiActions {
@@ -337,7 +317,25 @@ internal object ComposeGuiActions {
 
     private val registered = EnumMap<ControllerButton, ActionAccessor>(ControllerButton::class.java)
 
+    private lateinit var scrollUp: ActionAccessor
+    lateinit var scrollDown: ActionAccessor
+        private set
+    private lateinit var scrollLeft: ActionAccessor
+    private lateinit var scrollRight: ActionAccessor
+
+    fun scroll(controller: Controller): Offset = Offset(
+        axis(scrollRight, controller) - axis(scrollLeft, controller),
+        axis(scrollDown, controller) - axis(scrollUp, controller),
+    )
+
+    private fun axis(accessor: ActionAccessor, controller: Controller): Float =
+        accessor.onOrNull(controller)?.continuous()?.continuous ?: 0f
+
     fun registerAll(registry: ActionSpecRegistry) {
+        scrollUp = register(registry, "gui_scroll_up")
+        scrollDown = register(registry, "gui_scroll_down")
+        scrollLeft = register(registry, "gui_scroll_left")
+        scrollRight = register(registry, "gui_scroll_right")
         register(registry, ControllerButton.LEFT_TRIGGER, "gui_left_trigger")
         register(registry, ControllerButton.RIGHT_TRIGGER, "gui_right_trigger")
         register(registry, ControllerButton.RIGHT_STICK, "gui_right_stick")
@@ -346,15 +344,17 @@ internal object ComposeGuiActions {
     }
 
     private fun register(registry: ActionSpecRegistry, button: ControllerButton, path: String) {
-        registered[button] = registry.register(
-            ActionSpec.builder()
-                .id(Identifier.fromNamespaceAndPath("polycompose", path))
-                .name(Component.translatable("polycompose.binding.$path"))
-                .category(Component.translatable("polycompose.controller.category"))
-                .layer(BuiltinActionLayers.ANY_SCREEN)
-                .build(),
-        )
+        registered[button] = register(registry, path)
     }
+
+    private fun register(registry: ActionSpecRegistry, path: String): ActionAccessor = registry.register(
+        ActionSpec.builder()
+            .id(Identifier.fromNamespaceAndPath("polycompose", path))
+            .name(Component.translatable("polycompose.binding.$path"))
+            .category(Component.translatable("polycompose.controller.category"))
+            .layer(BuiltinActionLayers.ANY_SCREEN)
+            .build(),
+    )
 
     fun justPressed(controller: Controller, button: ControllerButton): Boolean =
         accessor(button)?.onOrNull(controller)?.pulse()?.consumeAllPulses() == true

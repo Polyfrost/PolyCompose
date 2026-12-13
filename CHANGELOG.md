@@ -6,6 +6,7 @@
 - Controller Back in virtual mouse mode now closes Compose popups and goes back in the screen before closing it
 - Flick stick no longer turns the camera while a Compose screen captures look input
 - Quick controller taps between two game ticks are no longer missed with Controlify 4
+- Controller scrolling in Compose screens and the HUD is now rebindable in Controlify 4 (Menu: scroll up/down/left/right) and no longer follows Controlify's GUI secondary navigation binding
 
 ## [3.1.6]
 
