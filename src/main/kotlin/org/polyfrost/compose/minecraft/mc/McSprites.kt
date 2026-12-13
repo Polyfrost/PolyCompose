@@ -152,8 +152,8 @@ object McSprites {
     fun mobEffectSprite(id: String): TextureAtlasSprite? {
         ensureReloadHook()
         revisionState.intValue
-        val key = Identifier.fromNamespaceAndPath(McResources.namespace(id), McResources.path(id))
         val sprite = runCatching {
+            val key = Identifier.fromNamespaceAndPath(McResources.namespace(id), McResources.path(id))
             //? if >= 1.21.11 {
             Minecraft.getInstance().atlasManager.getAtlasOrThrow(AtlasIds.GUI).getSprite(key.withPrefix("mob_effect/"))
             //?} else {
@@ -171,6 +171,7 @@ object McSprites {
     @JvmStatic
     @JvmOverloads
     fun drawAtlasSprite(ctx: RenderContext, sprite: TextureAtlasSprite, x: Float, y: Float, w: Float, h: Float, alpha: Float = 1f): Boolean {
+        ensureReloadHook()
         revisionState.intValue
         val renderer = ctx.renderer
         if (renderer !is AtlasSpriteRenderer) return false
