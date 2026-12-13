@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Player heads drawn with a `McHeadStyle` have sharp edges instead of a blurred outer pixel
+
 ## [3.1.7]
 
 - Fixed resource packs with core shader overrides, such as Immersive Interfaces, drawing stretched copies of text and icons over the UI

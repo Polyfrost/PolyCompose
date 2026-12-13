@@ -34,6 +34,7 @@ import org.polyfrost.compose.mc.McHeadBake
 import org.polyfrost.compose.render.FilterQuality
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.RenderContext
+import org.polyfrost.compose.render.snappedRect
 import org.slf4j.LoggerFactory
 
 //? if >= 1.21.4 {
@@ -228,10 +229,14 @@ object McPlayerFaces {
         tint: Int = -1,
     ) {
         if (size <= 0f || tint ushr 24 == 0) return
-        val overhang = if (style == McHeadStyle.LAYERED && layers.hasHat) size / 16f else 0f
-        val side = size + 2f * overhang
+        val (left, top, w, h) = headRect(ctx, layers, x, y, size, style)
         val v0 = if (flip) 1f else 0f
-        ctx.renderer.image(layers.bitmap(style), x - overhang, y - overhang, side, side, 0f, v0, 1f, 1f - v0, tint, FilterQuality.None)
+        ctx.renderer.image(layers.bitmap(style), left, top, w, h, 0f, v0, 1f, 1f - v0, tint, FilterQuality.None)
+    }
+
+    private fun headRect(ctx: RenderContext, layers: McSkinLayers, x: Float, y: Float, size: Float, style: McHeadStyle): FloatArray {
+        val overhang = if (style == McHeadStyle.LAYERED && layers.hasHat) size / 16f else 0f
+        return ctx.snappedRect(x - overhang, y - overhang, size + 2f * overhang, size + 2f * overhang)
     }
 
     @JvmStatic
