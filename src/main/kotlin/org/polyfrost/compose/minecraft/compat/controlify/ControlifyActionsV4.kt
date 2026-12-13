@@ -11,8 +11,12 @@ import dev.isxander.controlify.api.action.ActionSpecRegistry
 import dev.isxander.controlify.api.action.BuiltinActionLayers
 import dev.isxander.controlify.api.action.BuiltinActions
 import dev.isxander.controlify.api.controller.Controller
+import dev.isxander.controlify.api.controllermanager.ControllerEvents
 import dev.isxander.controlify.api.gui.font.ActionGlyphs
 import dev.isxander.controlify.api.input.LogicalInput
+import dev.isxander.controlify.api.utils.event.EventSource
+import dev.isxander.controlify.impl.controller.input.InputComponentImpl
+import dev.isxander.controlify.impl.input.signal.PhysicalInputSignal
 import java.util.EnumMap
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
@@ -66,15 +70,14 @@ internal object ControlifyActions : ControllerBackend {
             } else if (!accessors.containsKey(spec.id)) {
                 LOGGER.debug("Controlify actions are locked, {} reads its default button directly", spec.id)
                 rawUsed = true
-                return RawState(inputFor(spec.defaultButton), spec.context)
             }
         }
-        return ActionState(spec.id)
+        return ActionState(spec.id, inputFor(spec.defaultButton), spec.context)
     }
 
     override fun stick(right: Boolean): Offset {
         val controller = currentController() ?: return Offset.Zero
-        return ControllerProbes.stick(controller, right)
+        return ControllerInputs.stick(controller, right)
     }
 
     fun registerPending(registry: ActionSpecRegistry) {
@@ -85,7 +88,8 @@ internal object ControlifyActions : ControllerBackend {
         for (spec in specs) {
             val id = Identifier.tryParse(spec.id)
             if (id == null) {
-                LOGGER.warn("{} is not a valid controller action ID", spec.id)
+                LOGGER.warn("{} is not a valid controller action ID, it reads its default button directly", spec.id)
+                rawUsed = true
                 continue
             }
             try {
@@ -102,7 +106,8 @@ internal object ControlifyActions : ControllerBackend {
             } catch (e: RuntimeException) {
                 defaults.remove(id)
                 radial.remove(id)
-                LOGGER.warn("Could not register the controller action {}", spec.id, e)
+                rawUsed = true
+                LOGGER.warn("Could not register the controller action {}, it reads its default button directly", spec.id, e)
             }
         }
     }
@@ -119,7 +124,7 @@ internal object ControlifyActions : ControllerBackend {
     fun onTick() {
         val controller = currentController()
         pressed = if (controller == null) emptySet() else accessors.filterValues { it.onOrNull(controller)?.pulse()?.consumeAllPulses() == true }.keys
-        val held = if (controller == null || !rawUsed) emptySet() else ControllerProbes.activeInputs(controller, DIGITAL_THRESHOLD)
+        val held = if (controller == null || !rawUsed) emptySet() else ControllerInputs.activeInputs(controller, DIGITAL_THRESHOLD)
         rawPressed = held - rawHeld
         rawHeld = held
     }
@@ -160,23 +165,13 @@ internal object ControlifyActions : ControllerBackend {
         ControllerButton.DPAD_RIGHT -> "button/dpad_right"
     }
 
-    private class ActionState(private val id: String) : ControllerActionState {
+    private class ActionState(private val id: String, private val input: String?, private val context: ControllerContext) : ControllerActionState {
         override val isRebindable: Boolean
             get() = accessors.containsKey(id) || !locked
 
-        private fun action(): Action? {
-            val accessor = accessors[id] ?: return null
-            return currentController()?.let { accessor.onOrNull(it) }
-        }
+        private fun action(accessor: ActionAccessor): Action? = currentController()?.let { accessor.onOrNull(it) }
 
-        override fun isDown(): Boolean = action()?.latch()?.isLatchActive == true
-
-        override fun justPressed(): Boolean = id in pressed
-    }
-
-    private class RawState(private val input: String?, private val context: ControllerContext) : ControllerActionState {
-        override val isRebindable: Boolean
-            get() = false
+        private fun raw(inputs: Set<String>): Boolean = locked && input != null && input in inputs && applies()
 
         private fun applies(): Boolean {
             val screen = McScreens.current()
@@ -187,47 +182,59 @@ internal object ControlifyActions : ControllerBackend {
             }
         }
 
-        override fun isDown(): Boolean = input != null && input in rawHeld && applies()
+        override fun isDown(): Boolean {
+            val accessor = accessors[id] ?: return raw(rawHeld)
+            return action(accessor)?.latch()?.isLatchActive == true
+        }
 
-        override fun justPressed(): Boolean = input != null && input in rawPressed && applies()
+        override fun justPressed(): Boolean = if (accessors.containsKey(id)) id in pressed else raw(rawPressed)
     }
 }
 
-internal object ControllerProbes {
+internal object ControllerInputs {
     private const val ACTIVE_THRESHOLD = 0.1f
 
-    @Volatile
-    var layer: Identifier? = null
+    private val LOGGER = LogManager.getLogger("PolyCompose/Controller")
 
-    private val STICK_AXES = listOf(
-        "left_stick_up", "left_stick_down", "left_stick_left", "left_stick_right",
-        "right_stick_up", "right_stick_down", "right_stick_left", "right_stick_right",
-    )
+    private val values = ConcurrentHashMap<String, ConcurrentHashMap<Identifier, Float>>()
 
-    private val INPUTS = STICK_AXES.map { "axis/$it" } + listOf("axis/left_trigger", "axis/right_trigger") + listOf(
-        "south", "east", "west", "north", "left_shoulder", "right_shoulder", "left_stick", "right_stick",
-        "back", "start", "guide", "dpad_up", "dpad_down", "dpad_left", "dpad_right",
-        "left_paddle_1", "left_paddle_2", "right_paddle_1", "right_paddle_2",
-        "misc_1", "misc_2", "misc_3", "misc_4", "misc_5", "misc_6",
-    ).map { "button/$it" }
+    private val subscriptions = ConcurrentHashMap<String, EventSource.Subscription>()
 
-    private val probes = HashMap<String, ActionAccessor>()
+    fun install() {
+        ControllerEvents.CONTROLLER_CONNECTED.subscribeForever { attach(it.controller()) }
+        ControllerEvents.CONTROLLER_DISCONNECTED.subscribeForever { detach(it.controller()) }
+        ControllerEvents.DISCOVERY_COMPLETED.subscribeForever { api -> api.connectedControllers.forEach(::attach) }
+    }
 
-    fun registerAll(registry: ActionSpecRegistry) {
-        val probeLayer = layer ?: return
-        for (input in INPUTS) {
-            probes[input] = registry.register(
-                ActionSpec.builder()
-                    .id(Identifier.fromNamespaceAndPath("polycompose", "probe/$input"))
-                    .category(Component.translatable("polycompose.controller.category"))
-                    .layer(probeLayer)
-                    .shouldExpose { false }
-                    .build(),
-            )
+    @Synchronized
+    private fun attach(controller: Controller) {
+        val uid = controller.uid()
+        if (subscriptions.containsKey(uid)) return
+        try {
+            val pipeline = (controller.input() as? InputComponentImpl)?.inputPipeline() ?: return
+            val held = ConcurrentHashMap<Identifier, Float>()
+            values[uid] = held
+            subscriptions[uid] = pipeline.sourceProcessedPhysicalSignals().subscribe { signal ->
+                if (signal is PhysicalInputSignal.AxisMoved) {
+                    if (signal.value() > 0f) held[signal.input()] = signal.value() else held.remove(signal.input())
+                }
+            }
+        } catch (e: LinkageError) {
+            values.remove(uid)
+            LOGGER.warn("Could not read controller input from this Controlify version", e)
         }
     }
 
-    private fun value(controller: Controller, input: String): Float = probes[input]?.onOrNull(controller)?.continuous()?.continuous ?: 0f
+    @Synchronized
+    private fun detach(controller: Controller) {
+        val uid = controller.uid()
+        subscriptions.remove(uid)?.close()
+        values.remove(uid)
+    }
+
+    private fun value(controller: Controller, input: Identifier): Float = values[controller.uid()]?.get(input) ?: 0f
+
+    private fun value(controller: Controller, path: String): Float = value(controller, Identifier.fromNamespaceAndPath("controlify", path))
 
     fun stick(controller: Controller, right: Boolean): Offset {
         val side = if (right) "right_stick" else "left_stick"
@@ -239,7 +246,8 @@ internal object ControllerProbes {
 
     fun activeInputs(controller: Controller, threshold: Float = ACTIVE_THRESHOLD): HashSet<String> {
         val active = HashSet<String>()
-        for (input in INPUTS) if (value(controller, input) > threshold) active += input
+        val held = values[controller.uid()] ?: return active
+        for ((input, value) in held) if (value > threshold && input.namespace == "controlify") active += input.path
         return active
     }
 
@@ -257,9 +265,6 @@ internal object ControllerProbes {
         }
         return strongest
     }
-
-    private fun value(controller: Controller, input: Identifier): Float =
-        if (input.namespace == "controlify") value(controller, input.path) else 0f
 }
 
 internal object ComposeGuiActions {

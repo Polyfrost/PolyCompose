@@ -98,7 +98,7 @@ internal class ComposeScreenBehaviour(private val context: ScreenContext<out Com
                 if (!screen.controllerButton(button) && button == ControllerButton.X) screen.controllerTap(MENU_KEY)
             }
         }
-        val stick = ControllerProbes.secondaryStick(controller)
+        val stick = ControllerInputs.secondaryStick(controller)
         val scroll = Offset(stick.x * abs(stick.x), stick.y * abs(stick.y))
         if (scroll != Offset.Zero) screen.controllerScroll(scroll * SCROLL_STEP)
     }

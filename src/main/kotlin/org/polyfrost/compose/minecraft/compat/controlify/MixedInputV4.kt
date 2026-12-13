@@ -61,7 +61,7 @@ internal object MixedInput : GameInputLayer {
 
     fun onControllerUpdate(controller: Controller) {
         if (mode != InputMode.MIXED) return
-        val active = if (McWindow.isActive()) ControllerProbes.activeInputs(controller) else HashSet()
+        val active = if (McWindow.isActive()) ControllerInputs.activeInputs(controller) else HashSet()
         val pressed = tracked === controller && active.any { it !in held }
         tracked = controller
         held = active

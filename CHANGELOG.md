@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Added Controlify 4.0 support on Minecraft 26.1–26.4. Controller support on these versions now needs Controlify 4.0 or above
+- Added Controlify 4.0 support on Minecraft 26.1–26.4. Controller support on these versions now needs Controlify 4.0 or above; with an older Controlify the game still starts, without controller support
 
 ## [3.1.6]
 

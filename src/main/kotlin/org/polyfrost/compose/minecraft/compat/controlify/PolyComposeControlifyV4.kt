@@ -44,7 +44,6 @@ class PolyComposeControlify : ControlifyEntrypoint {
         try {
             ActionEvents.REGISTER_LAYERS.subscribeForever(::registerLayers)
             ActionEvents.REGISTER_ACTIONS.subscribeForever { registry ->
-                ControllerProbes.registerAll(registry)
                 ComposeGuiActions.registerAll(registry)
                 ControlifyActions.registerPending(registry)
             }
@@ -53,6 +52,7 @@ class PolyComposeControlify : ControlifyEntrypoint {
             HostErrors.warn("Controller actions are unavailable", t, LOGGER)
         }
         try {
+            ControllerInputs.install()
             ControlifyEvents.INPUT_MODE_CHANGED.subscribeForever { event -> MixedInput.onModeChanged(event.mode()) }
             ControllerEvents.DISCOVERY_COMPLETED.subscribeForever { controlify -> MixedInput.onModeChanged(controlify.currentInputMode()) }
             LookEvents.REGISTER.subscribeForever { registry ->
@@ -65,11 +65,6 @@ class PolyComposeControlify : ControlifyEntrypoint {
     }
 
     private fun registerLayers(layers: ActionLayerRegistry) {
-        ControllerProbes.layer = layers.layer(PROBE_LAYER)
-            .mode(ActionLayerMode.TRANSPARENT)
-            .activeWhen { true }
-            .top()
-            .register()
         ControlifyActions.captureLayer = layers.layer(GameplayCapture.LAYER)
             .mode(ActionLayerMode.BLOCKING)
             .activeWhen { GameplayCapture.blocksGameplay() }
@@ -94,7 +89,7 @@ class PolyComposeControlify : ControlifyEntrypoint {
     private fun routeHudScroll(controller: Controller) {
         val screen = McScreens.current() ?: return
         if (screen is ComposeScreen) return
-        val stick = ControllerProbes.secondaryStick(controller)
+        val stick = ControllerInputs.secondaryStick(controller)
         if (stick.x == 0f && stick.y == 0f) return
         HudInput.consumeScroll((-stick.x * HUD_SCROLL_NOTCHES).toDouble(), (-stick.y * HUD_SCROLL_NOTCHES).toDouble())
     }
@@ -102,7 +97,6 @@ class PolyComposeControlify : ControlifyEntrypoint {
     private companion object {
         val LOGGER = LogManager.getLogger("PolyCompose/Controlify")
 
-        val PROBE_LAYER: Identifier = Identifier.fromNamespaceAndPath("polycompose", "probe")
         val LOOK_CAPTURE: Identifier = Identifier.fromNamespaceAndPath("polycompose", "look_capture")
 
         const val HUD_SCROLL_NOTCHES = 0.5f
