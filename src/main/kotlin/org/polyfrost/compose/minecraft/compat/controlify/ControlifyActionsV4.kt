@@ -19,6 +19,7 @@ import dev.isxander.controlify.impl.controller.input.InputComponentImpl
 import dev.isxander.controlify.impl.input.signal.PhysicalInputSignal
 import java.util.EnumMap
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.max
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
@@ -62,6 +63,8 @@ internal object ControlifyActions : ControllerBackend {
 
     @Volatile
     private var rawPressed: Set<String> = emptySet()
+
+    private val rawPresses = ControllerInputs.Presses(DIGITAL_THRESHOLD)
 
     override fun register(spec: ControllerActionSpec): ControllerActionState {
         synchronized(pending) {
@@ -124,9 +127,9 @@ internal object ControlifyActions : ControllerBackend {
     fun onTick() {
         val controller = currentController()
         pressed = if (controller == null) emptySet() else accessors.filterValues { it.onOrNull(controller)?.pulse()?.consumeAllPulses() == true }.keys
-        val held = if (controller == null || !rawUsed) emptySet() else ControllerInputs.activeInputs(controller, DIGITAL_THRESHOLD)
-        rawPressed = held - rawHeld
-        rawHeld = held
+        val tapped = if (controller == null) emptySet() else rawPresses.drain(controller)
+        rawPressed = if (rawUsed) tapped else emptySet()
+        rawHeld = if (controller == null || !rawUsed) emptySet() else ControllerInputs.activeInputs(controller, DIGITAL_THRESHOLD)
     }
 
     fun currentController(): Controller? = ControlifyApi.get().currentController.orElse(null)
@@ -192,13 +195,46 @@ internal object ControlifyActions : ControllerBackend {
 }
 
 internal object ControllerInputs {
-    private const val ACTIVE_THRESHOLD = 0.1f
+    const val ACTIVE_THRESHOLD = 0.1f
 
     private val LOGGER = LogManager.getLogger("PolyCompose/Controller")
 
     private val values = ConcurrentHashMap<String, ConcurrentHashMap<Identifier, Float>>()
 
     private val subscriptions = ConcurrentHashMap<String, EventSource.Subscription>()
+
+    private val presses = CopyOnWriteArrayList<Presses>()
+
+    /** Collects inputs that crossed [threshold] since the last [drain], so a tap between two ticks still counts. Only the drained controller's taps are kept. */
+    class Presses(private val threshold: Float) {
+        private val pending = ConcurrentHashMap<String, MutableSet<String>>()
+
+        init {
+            presses += this
+        }
+
+        fun record(uid: String, input: Identifier, before: Float, after: Float) {
+            if (input.namespace != "controlify" || before > threshold || after <= threshold) return
+            pending.computeIfAbsent(uid) { ConcurrentHashMap.newKeySet() } += input.path
+        }
+
+        fun drain(controller: Controller): Set<String> {
+            val uid = controller.uid()
+            pending.keys.removeIf { it != uid }
+            val inputs = pending[uid] ?: return emptySet()
+            val drained = HashSet<String>()
+            val iterator = inputs.iterator()
+            while (iterator.hasNext()) {
+                drained += iterator.next()
+                iterator.remove()
+            }
+            return drained
+        }
+
+        fun forget(uid: String) {
+            pending.remove(uid)
+        }
+    }
 
     fun install() {
         ControllerEvents.CONTROLLER_CONNECTED.subscribeForever { attach(it.controller()) }
@@ -216,7 +252,10 @@ internal object ControllerInputs {
             values[uid] = held
             subscriptions[uid] = pipeline.sourceProcessedPhysicalSignals().subscribe { signal ->
                 if (signal is PhysicalInputSignal.AxisMoved) {
-                    if (signal.value() > 0f) held[signal.input()] = signal.value() else held.remove(signal.input())
+                    val input = signal.input()
+                    val value = signal.value()
+                    val before = (if (value > 0f) held.put(input, value) else held.remove(input)) ?: 0f
+                    for (tracker in presses) tracker.record(uid, input, before, value)
                 }
             }
         } catch (e: LinkageError) {
@@ -230,6 +269,7 @@ internal object ControllerInputs {
         val uid = controller.uid()
         subscriptions.remove(uid)?.close()
         values.remove(uid)
+        for (tracker in presses) tracker.forget(uid)
     }
 
     private fun value(controller: Controller, input: Identifier): Float = values[controller.uid()]?.get(input) ?: 0f

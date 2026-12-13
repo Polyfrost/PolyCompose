@@ -9,10 +9,6 @@ import dev.isxander.controlify.api.action.ActionLayerRegistry
 import dev.isxander.controlify.api.action.BuiltinActionLayers
 import dev.isxander.controlify.api.controller.Controller
 import dev.isxander.controlify.api.controllermanager.ControllerEvents
-import dev.isxander.controlify.api.ingame.look.LookEvents
-import dev.isxander.controlify.api.ingame.look.LookScaler
-import dev.isxander.controlify.api.ingame.look.LookScalerFactory
-import dev.isxander.controlify.api.ingame.look.LookScales
 import dev.isxander.controlify.api.screenop.ScreenBehaviour
 import dev.isxander.controlify.api.screenop.ScreenBehaviourFactory
 import dev.isxander.controlify.api.screenop.ScreenContext
@@ -55,9 +51,6 @@ class PolyComposeControlify : ControlifyEntrypoint {
             ControllerInputs.install()
             ControlifyEvents.INPUT_MODE_CHANGED.subscribeForever { event -> MixedInput.onModeChanged(event.mode()) }
             ControllerEvents.DISCOVERY_COMPLETED.subscribeForever { controlify -> MixedInput.onModeChanged(controlify.currentInputMode()) }
-            LookEvents.REGISTER.subscribeForever { registry ->
-                registry.registerScaler(LOOK_CAPTURE, LookScalerFactory { LookScaler { _, scales -> if (Controllers.isLookCaptured) scales.zero() } })
-            }
             HostEvents.onClientTick { onClientTick() }
         } catch (t: Throwable) {
             HostErrors.warn("Could not register the controller listeners", t, LOGGER)
@@ -97,15 +90,8 @@ class PolyComposeControlify : ControlifyEntrypoint {
     private companion object {
         val LOGGER = LogManager.getLogger("PolyCompose/Controlify")
 
-        val LOOK_CAPTURE: Identifier = Identifier.fromNamespaceAndPath("polycompose", "look_capture")
-
         const val HUD_SCROLL_NOTCHES = 0.5f
     }
-}
-
-private fun LookScales.zero() {
-    rate(0.0, 0.0)
-    direct(0.0, 0.0)
 }
 
 private class ScreenTracker(private val context: ScreenContext<out Screen>) : ScreenBehaviour {

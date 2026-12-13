@@ -75,8 +75,21 @@ internal class ComposeScreenBehaviour(private val context: ScreenContext<out Com
     }
 
     override fun handleInteraction(controller: Controller, next: Runnable) {
-        if (!context.isVirtualMouseEnabled) interact(controller)
+        if (context.isVirtualMouseEnabled) interactCursor(controller) else interact(controller)
         next.run()
+    }
+
+    private fun interactCursor(controller: Controller) {
+        val back = BuiltinActions.GUI_BACK.on(controller)
+        val backPressed = back.pulse().consumeAllPulses()
+        if (!screen.swallowControllerPress(backPressed || back.latch().isLatchActive) && backPressed) back()
+    }
+
+    private fun back() {
+        if (!screen.controllerBack() && screen.shouldCloseOnEsc()) {
+            context.playClickSound()
+            screen.onClose()
+        }
     }
 
     private fun interact(controller: Controller) {
@@ -86,12 +99,7 @@ internal class ComposeScreenBehaviour(private val context: ScreenContext<out Com
         val backPressed = back.pulse().consumeAllPulses()
         val guarded = screen.swallowControllerPress(pressed || backPressed || press.latch().isLatchActive || back.latch().isLatchActive)
         if (!guarded && pressed && !ComposeKeyboard.tryOpen(screen, controller)) screen.controllerPress()
-        if (!guarded && backPressed) {
-            if (!screen.controllerBack() && screen.shouldCloseOnEsc()) {
-                context.playClickSound()
-                screen.onClose()
-            }
-        }
+        if (!guarded && backPressed) back()
         if (!guarded) {
             for (button in ComposeGuiActions.ACTION_BUTTONS) {
                 if (!ComposeGuiActions.justPressed(controller, button)) continue

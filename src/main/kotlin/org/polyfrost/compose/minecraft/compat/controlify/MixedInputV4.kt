@@ -21,8 +21,7 @@ internal object MixedInput : GameInputLayer {
     private var cursorX = Double.NaN
     private var cursorY = Double.NaN
     private var cursorScreen: Any? = null
-    private var tracked: Controller? = null
-    private var held = HashSet<String>()
+    private val presses = ControllerInputs.Presses(ControllerInputs.ACTIVE_THRESHOLD)
 
     @Volatile
     var screen: ScreenContext<*>? = null
@@ -50,7 +49,6 @@ internal object MixedInput : GameInputLayer {
         Controllers.reportActive(mode.isController)
         if (mode == InputMode.MIXED) {
             quietTicks = 0
-            tracked = null
             rebaseCursor()
             if (observer == null) observer = ComposeHost.addGameInput(this)
         } else {
@@ -60,12 +58,11 @@ internal object MixedInput : GameInputLayer {
     }
 
     fun onControllerUpdate(controller: Controller) {
+        val tapped = presses.drain(controller)
         if (mode != InputMode.MIXED) return
-        val active = if (McWindow.isActive()) ControllerInputs.activeInputs(controller) else HashSet()
-        val pressed = tracked === controller && active.any { it !in held }
-        tracked = controller
-        held = active
-        if (active.isNotEmpty()) {
+        val focused = McWindow.isActive()
+        val pressed = focused && tapped.isNotEmpty()
+        if (pressed || focused && ControllerInputs.activeInputs(controller).isNotEmpty()) {
             quietTicks = 0
         } else if (quietTicks < GRACE_TICKS) {
             quietTicks++

@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 - Added Controlify 4.0 support on Minecraft 26.1–26.4. Controller support on these versions now needs Controlify 4.0 or above; with an older Controlify the game still starts, without controller support
+- Controller Back in virtual mouse mode now closes Compose popups and goes back in the screen before closing it
+- Flick stick no longer turns the camera while a Compose screen captures look input
+- Quick controller taps between two game ticks are no longer missed with Controlify 4
 
 ## [3.1.6]
 
