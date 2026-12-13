@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fixed resource packs with core shader overrides, such as Immersive Interfaces, drawing stretched copies of text and icons over the UI
+
 ## [3.1.6]
 
 - Fixed the UI failing to render with VulkanMod on Minecraft 1.21.1
