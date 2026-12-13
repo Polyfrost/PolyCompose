@@ -691,7 +691,8 @@ fun NodeMcPlayerFace(
 
 /**
  * Draws [id]'s head in [style]. Face and flat heads are clipped to [shape] and [ring] follows it. 3D heads draw
- * `size / 16` plus [ringWidth] past the box and [ring] follows their outline instead. [ring] should be opaque
+ * `size / 16` plus [ringWidth] past the box and [ring] follows their outline instead, unless the skin has no outer
+ * layer, in which case they are drawn like flat heads. [ring] should be opaque
  */
 @Composable
 fun McPlayerFace(
@@ -705,7 +706,7 @@ fun McPlayerFace(
     ringWidth: Dp = 1.dp,
 ) {
     KeepFaceFresh(id)
-    val layered = style == McHeadStyle.LAYERED
+    val layered = style == McHeadStyle.LAYERED && McPlayerFaces.revision.let { McPlayerFaces.layers(id)?.hasHat == true }
     var box = modifier.size(size)
     if (!layered && ring != null) box = box.border(ringWidth, ring, shape)
     if (!layered && shape != RectangleShape) box = box.clip(shape)
