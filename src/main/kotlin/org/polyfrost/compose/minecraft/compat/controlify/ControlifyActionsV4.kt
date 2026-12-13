@@ -32,6 +32,7 @@ import org.polyfrost.compose.host.controller.ControllerButton
 import org.polyfrost.compose.host.controller.ControllerContext
 import org.polyfrost.compose.minecraft.platform.LoadedMods
 import org.polyfrost.compose.minecraft.platform.McScreens
+import org.polyfrost.compose.minecraft.platform.McWindow
 
 private const val DIGITAL_THRESHOLD = 0.5f
 
@@ -126,6 +127,7 @@ internal object ControlifyActions : ControllerBackend {
 
     fun onTick() {
         val controller = currentController()
+        controller?.let(ControllerInputs::attach)
         pressed = if (controller == null) emptySet() else accessors.filterValues { it.onOrNull(controller)?.pulse()?.consumeAllPulses() == true }.keys
         val tapped = if (controller == null) emptySet() else rawPresses.drain(controller)
         rawPressed = if (rawUsed) tapped else emptySet()
@@ -174,7 +176,7 @@ internal object ControlifyActions : ControllerBackend {
 
         private fun action(accessor: ActionAccessor): Action? = currentController()?.let { accessor.onOrNull(it) }
 
-        private fun raw(inputs: Set<String>): Boolean = locked && input != null && input in inputs && applies()
+        private fun raw(inputs: Set<String>): Boolean = locked && input != null && input in inputs && McWindow.isActive() && applies()
 
         private fun applies(): Boolean {
             val screen = McScreens.current()
@@ -202,6 +204,8 @@ internal object ControllerInputs {
     private val values = ConcurrentHashMap<String, ConcurrentHashMap<Identifier, Float>>()
 
     private val subscriptions = ConcurrentHashMap<String, EventSource.Subscription>()
+
+    private val attached = ConcurrentHashMap<String, Controller>()
 
     private val presses = CopyOnWriteArrayList<Presses>()
 
@@ -243,9 +247,11 @@ internal object ControllerInputs {
     }
 
     @Synchronized
-    private fun attach(controller: Controller) {
+    fun attach(controller: Controller) {
         val uid = controller.uid()
-        if (subscriptions.containsKey(uid)) return
+        if (attached.put(uid, controller) === controller) return
+        subscriptions.remove(uid)?.close()
+        values.remove(uid)
         try {
             val pipeline = (controller.input() as? InputComponentImpl)?.inputPipeline() ?: return
             val held = ConcurrentHashMap<Identifier, Float>()
@@ -267,6 +273,7 @@ internal object ControllerInputs {
     @Synchronized
     private fun detach(controller: Controller) {
         val uid = controller.uid()
+        attached.remove(uid)
         subscriptions.remove(uid)?.close()
         values.remove(uid)
         for (tracker in presses) tracker.forget(uid)
@@ -300,8 +307,12 @@ internal object ControllerInputs {
         val bindings = accessor.onOrNull(controller)?.bindings() ?: return 0f
         var strongest = 0f
         for (binding in bindings) {
-            val input = binding.input() as? LogicalInput.Single ?: continue
-            strongest = max(strongest, value(controller, input.physicalInput()))
+            val input = when (val logical = binding.input()) {
+                is LogicalInput.Single -> logical.physicalInput()
+                is LogicalInput.ModifiedChord ->
+                    if (logical.modifiers().all { value(controller, it) > DIGITAL_THRESHOLD }) logical.trigger() else continue
+            }
+            strongest = max(strongest, value(controller, input))
         }
         return strongest
     }

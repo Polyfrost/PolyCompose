@@ -24,6 +24,7 @@ import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.minecraft.hud.HudInput
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.platform.McScreens
+import org.polyfrost.compose.minecraft.platform.McWindow
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 
 class PolyComposeControlify : ControlifyEntrypoint {
@@ -81,7 +82,7 @@ class PolyComposeControlify : ControlifyEntrypoint {
 
     private fun routeHudScroll(controller: Controller) {
         val screen = McScreens.current() ?: return
-        if (screen is ComposeScreen) return
+        if (screen is ComposeScreen || !McWindow.isActive()) return
         val stick = ControllerInputs.secondaryStick(controller)
         if (stick.x == 0f && stick.y == 0f) return
         HudInput.consumeScroll((-stick.x * HUD_SCROLL_NOTCHES).toDouble(), (-stick.y * HUD_SCROLL_NOTCHES).toDouble())
