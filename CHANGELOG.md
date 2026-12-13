@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - `McPlayerFace` with a `McHeadStyle` takes a `shape` to clip face and flat heads to, and a `ring` colour and `ringWidth` that outline the head. On `LAYERED` heads the outline follows the edge of the hair overhang, and skins without an outer layer are drawn like flat heads
+- `NodeMcPlayerFace` with a `McHeadStyle` takes a corner `radius`, `ring` and `ringWidth`, and draws them the same way as `McPlayerFace`
 - Player heads drawn with a `McHeadStyle` have sharp edges instead of a blurred outer pixel
 
 ## [3.1.7]

@@ -40,6 +40,7 @@ import org.polyfrost.compose.minecraft.platform.RenderThread
 import org.polyfrost.compose.mc.McHeadBake
 import org.polyfrost.compose.render.FilterQuality
 import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.compose.render.snappedRect
 import org.slf4j.LoggerFactory
@@ -254,16 +255,48 @@ object McPlayerFaces {
      * equally thick
      */
     internal fun drawLayeredOutline(ctx: RenderContext, layers: McSkinLayers, x: Float, y: Float, size: Float, flip: Boolean, width: Float, color: Int) {
-        if (size <= 0f || width <= 0f || color ushr 24 == 0) return
+        val alpha = color ushr 24
+        if (size <= 0f || width <= 0f || alpha == 0) return
         val device = ctx.deviceScale().takeIf { it > 0f && it.isFinite() } ?: 1f
         val step = (width * device).roundToInt().coerceAtLeast(1) / device
         val (left, top, w, h) = headRect(ctx, layers, x, y, size, McHeadStyle.LAYERED)
         val v0 = if (flip) 1f else 0f
         val mask = layers.layeredSilhouette
+        val opaque = color or (0xFF shl 24)
+        if (alpha < 255) ctx.saveLayerAlpha(alpha / 255f)
         for (dx in -1..1) for (dy in -1..1) {
             if (dx == 0 && dy == 0) continue
-            ctx.renderer.image(mask, left + dx * step, top + dy * step, w, h, 0f, v0, 1f, 1f - v0, color, FilterQuality.None)
+            ctx.renderer.image(mask, left + dx * step, top + dy * step, w, h, 0f, v0, 1f, 1f - v0, opaque, FilterQuality.None)
         }
+        if (alpha < 255) ctx.restore()
+    }
+
+    /** Draws [layers] the way [NodeMcPlayerFace] does */
+    internal fun drawStyled(
+        ctx: RenderContext,
+        layers: McSkinLayers,
+        x: Float,
+        y: Float,
+        size: Float,
+        style: McHeadStyle,
+        flip: Boolean,
+        radius: Float,
+        ring: PolyColor?,
+        ringWidth: Float,
+    ) {
+        if (style == McHeadStyle.LAYERED && layers.hasHat) {
+            if (ring != null) drawLayeredOutline(ctx, layers, x, y, size, flip, ringWidth, ring.argb)
+            drawHead(ctx, layers, x, y, size, style, flip)
+            return
+        }
+        if (radius > 0f) {
+            ctx.save()
+            ctx.clipRRect(x, y, size, size, radius)
+        }
+        drawHead(ctx, layers, x, y, size, style, flip)
+        if (radius > 0f) ctx.restore()
+        val half = ringWidth / 2f
+        if (ring != null) ctx.rectStroke(x + half, y + half, size - ringWidth, size - ringWidth, ring, ringWidth, (radius - half).coerceAtLeast(0f))
     }
 
     private fun headRect(ctx: RenderContext, layers: McSkinLayers, x: Float, y: Float, size: Float, style: McHeadStyle): FloatArray {
@@ -692,7 +725,7 @@ fun NodeMcPlayerFace(
 /**
  * Draws [id]'s head in [style]. Face and flat heads are clipped to [shape] and [ring] follows it. 3D heads draw
  * `size / 16` plus [ringWidth] past the box and [ring] follows their outline instead, unless the skin has no outer
- * layer, in which case they are drawn like flat heads. [ring] should be opaque
+ * layer, in which case they are drawn like flat heads
  */
 @Composable
 fun McPlayerFace(
@@ -765,6 +798,31 @@ fun McPlayerFace(
     McPlayerFace(profile.id, style, modifier, size, flip)
 }
 
+/** [McPlayerFace] for node trees, with a corner [radius] in place of a shape */
+@Composable
+fun NodeMcPlayerFace(
+    id: UUID?,
+    style: McHeadStyle,
+    size: Float = 16f,
+    modifier: PolyModifier = PolyModifier,
+    flip: Boolean = false,
+    radius: Float = 0f,
+    ring: PolyColor? = null,
+    ringWidth: Float = 1f,
+) {
+    KeepFaceFresh(id)
+    val revision = McPlayerFaces.revision
+    val onDraw: RenderContext.(Float, Float, Float, Float) -> Unit = remember(revision, id, style, flip, radius, ring, ringWidth) {
+        { x, y, w, h ->
+            val layers = McPlayerFaces.layers(id)
+            val side = minOf(w, h)
+            if (layers != null) McPlayerFaces.drawStyled(this, layers, x + (w - side) / 2f, y + (h - side) / 2f, side, style, flip, radius, ring, ringWidth)
+        }
+    }
+    NodeCanvas(modifier.size(size, size), onDraw = onDraw)
+}
+
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @Composable
 fun NodeMcPlayerFace(
     id: UUID?,
@@ -773,14 +831,5 @@ fun NodeMcPlayerFace(
     modifier: PolyModifier = PolyModifier,
     flip: Boolean = false,
 ) {
-    KeepFaceFresh(id)
-    val revision = McPlayerFaces.revision
-    val onDraw: RenderContext.(Float, Float, Float, Float) -> Unit = remember(revision, id, style, flip) {
-        { x, y, w, h ->
-            val layers = McPlayerFaces.layers(id)
-            val side = minOf(w, h)
-            if (layers != null) McPlayerFaces.drawHead(this, layers, x + (w - side) / 2f, y + (h - side) / 2f, side, style, flip)
-        }
-    }
-    NodeCanvas(modifier.size(size, size), onDraw = onDraw)
+    NodeMcPlayerFace(id, style, size, modifier, flip)
 }
