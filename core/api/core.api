@@ -2827,6 +2827,7 @@ public abstract class org/polyfrost/compose/render/PolyTessellator : org/polyfro
 	public fun clipPolygon ([F)V
 	public fun clipRRect (FFFFF)V
 	public fun clipRect (FFFF)V
+	public fun commitShifted (Ljava/lang/Object;)V
 	public fun deviceScale ()F
 	public fun deviceTransform ()[F
 	protected final fun drawBoxesSince (I)[F

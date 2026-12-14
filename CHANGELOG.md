@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - API: `ComposeScreen.isPointerOverContent()` tells whether the screen's content would take a click at the mouse (a pointer target, a popup or dialog under it, or a dialog or focusable popup that takes clicks outside itself), so HUD overlays can leave those clicks to the screen
+- API: Added `BlazeHudLayer` and `GlHost.newHudLayer()` for a second cached HUD layer that can be drawn at another point in the frame
 
 ## [3.1.6]
 
