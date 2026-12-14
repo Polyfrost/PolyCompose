@@ -105,6 +105,7 @@ import org.polyfrost.compose.profile.ProfilePhase
 import org.polyfrost.compose.profile.measure
 //?} else {
 /*import org.polyfrost.compose.minecraft.render.gl.GlHost
+import org.polyfrost.compose.minecraft.render.gl.GuiDraw
 import org.polyfrost.compose.profile.within
 *///?}
 
@@ -512,6 +513,8 @@ abstract class ComposeScreen(
     private var paintedWithBackdrop = false
     //?} else {
     /*protected open val beneathBlur: ((RenderContext) -> Unit)? get() = null
+
+    protected open val beneathBlurGui: GuiDraw? get() = null
     *///?}
 
     protected open val retainsScene: Boolean get() = false
@@ -761,7 +764,7 @@ abstract class ComposeScreen(
         //? if >= 1.21.8 {
         profile.measure(ProfilePhase.Record) { recording.render(ctx, wasDirty, paintFrame) }
         //?} else
-        //profile.within { GlHost.screen(wasDirty, blurAlpha(), underlay, wantsBackdrop(), beneathBlur, paintFrame) }
+        //profile.within { GlHost.screen(wasDirty, blurAlpha(), underlay, wantsBackdrop(), beneathBlur, beneathBlurGui, paintFrame) }
         runPrefetch()
     }
 

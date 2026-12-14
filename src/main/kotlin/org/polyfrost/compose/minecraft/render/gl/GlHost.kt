@@ -182,6 +182,7 @@ object GlHost {
     private var glBackdrop = false
     private var glBeneath: ((RenderContext) -> Unit)? = null
     private var glUnderlay: GuiDraw? = null
+    private var glBeneathGui: GuiDraw? = null
     private var screenFrame: GlRenderer? = null
     private var beneathFrame: GlRenderer? = null
     private var glScreenProfile: ProfileHost? = null
@@ -192,6 +193,7 @@ object GlHost {
         underlay: GuiDraw?,
         backdrop: Boolean = false,
         beneath: ((RenderContext) -> Unit)? = null,
+        beneathGui: GuiDraw? = null,
         paint: (RenderContext) -> Unit,
     ) {
         glScreen = paint
@@ -200,6 +202,7 @@ object GlHost {
         glBackdrop = backdrop
         glBeneath = beneath
         glUnderlay = underlay
+        glBeneathGui = beneathGui
         if (dirty) glScreenDirty = true
         //? if > 1.8.9 && < 1.21.8
         //if (drawingCover) drawCoveredScreen()
@@ -501,6 +504,8 @@ object GlHost {
     }
 
     private fun drawScreen(fbo: Int, paint: (RenderContext) -> Unit) {
+        //? if < 1.21.8
+        //if (drawsGuiOverScreen) glBeneathGui?.let { gl.restored { drawGui(it) } }
         glBeneath?.let { beneath -> beneathFrame = drawGl(fbo, null, beneathFrame, draw = beneath) }
         val demand = GlEffects.takeGameFrameDemand()
         val wanted = glBlurAlpha > 0f || glBackdrop || demand || screenFrame?.usesGameFrame == true

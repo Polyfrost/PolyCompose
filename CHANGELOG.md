@@ -7,6 +7,7 @@
 - `Modifier.outerBorder` draws a border around the outside of a shape, so it covers none of the content
 - Player heads drawn with a `McHeadStyle` have sharp edges instead of a blurred outer pixel
 - Heads drawn for the local player (a `null` id) switch to the new account's skin after an account switch
+- API: Added `ComposeScreen.beneathBlurGui` on 1.8.9 and 1.21.1 to draw vanilla GUI under `beneathBlur`, the blur and the screen
 
 ## [3.1.7]
 
