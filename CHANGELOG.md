@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Fixed resource packs with core shader overrides, such as Immersive Interfaces, drawing stretched copies of text and icons over the UI
+- API: Added `BlazeHudLayer` and `GlHost.newHudLayer()` for a second cached HUD layer that can be drawn at another point in the frame
 
 ## [3.1.6]
 

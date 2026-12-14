@@ -170,7 +170,7 @@ abstract class ComposeScreen(
 
     private var sceneRebuilds = 0
 
-    private var sceneBusy = false
+    private var busyScene: ComposeScene? = null
 
     private val retiredScenes = ArrayDeque<Pair<SceneHandle, SceneContext?>>()
 
@@ -181,23 +181,30 @@ abstract class ComposeScreen(
     private var controllerSemantics: SceneSemantics? = null
 
     private fun liveScene(): ComposeScene? {
-        if (scenePoisoned || sceneBusy) return null
-        return sceneHandle?.scene
+        if (scenePoisoned) return null
+        val scene = sceneHandle?.scene ?: return null
+        return if (scene === busyScene) null else scene
     }
 
     private inline fun <T> withScene(block: (ComposeScene) -> T): T? {
+        val handle = sceneHandle ?: return null
         val scene = liveScene() ?: return null
-        sceneBusy = true
+        val outer = busyScene
+        busyScene = scene
         return try {
             val result = block(scene)
-            sceneHandle?.rethrow()
+            handle.rethrow()
             result
         } catch (t: Throwable) {
-            poisonScene(t)
+            if (sceneHandle === handle) poisonScene(t)
+            else LOGGER.warn("Retired Compose scene of {} failed", this::class.java.simpleName, t)
             null
         } finally {
-            sceneBusy = false
-            closeRetiredScenes()
+            busyScene = outer
+            if (outer == null && retiredScenes.isNotEmpty()) {
+                closeRetiredScenes()
+                if (showing && !bindContent()) closeWithMessage(options.messages.failedToStart)
+            }
         }
     }
 
@@ -251,7 +258,7 @@ abstract class ComposeScreen(
         controllerSemantics = null
         contentSet = false
         scenePoisoned = false
-        if (sceneBusy) {
+        if (busyScene != null) {
             retiredScenes += handle to sceneContext
             return
         }
@@ -366,6 +373,7 @@ abstract class ComposeScreen(
 
     private fun bindContent(): Boolean {
         if (contentSet) return true
+        if (retiredScenes.isNotEmpty()) return true
         withScene { setContentOn(it) } ?: return false
         contentSet = true
         return true
@@ -735,6 +743,12 @@ abstract class ComposeScreen(
         profile.measure(ProfilePhase.Record) { recording.render(ctx, wasDirty, paintFrame) }
         //?} else
         //profile.within { GlHost.screen(wasDirty, blurAlpha(), underlay, wantsBackdrop(), beneathBlur, paintFrame) }
+        runPrefetch()
+    }
+
+    private fun runPrefetch() {
+        val prefetch = sceneContextOrNull?.prefetch ?: return
+        withScene { frames.prefetch(it, prefetch) }
     }
 
     private fun rebuildPoisonedScene(): Boolean {
@@ -826,6 +840,7 @@ abstract class ComposeScreen(
         awaitingFirstFrame = false
         val previous = detachedFrame
         detachedFrame = GlHost.paintDetached(fbo, width, height, previous.takeUnless { dirty }, previous) { paint(it, ratio) }
+        runPrefetch()
     }
     *///?}
 
@@ -1429,9 +1444,7 @@ abstract class ComposeScreen(
 
     private fun surfaceScale(): Float {
         if (cachedSurfaceScale > 0f) return cachedSurfaceScale
-        val screenW = McWindow.windowWidth()
-        val scale = if (screenW <= 0) positiveOrOne(McWindow.pixelRatio())
-        else (McWindow.viewportWidth().toFloat() / screenW).coerceAtLeast(0.01f)
+        val scale = McWindow.pixelRatio().coerceAtLeast(0.01f)
         cachedSurfaceScale = scale
         return scale
     }

@@ -42,6 +42,7 @@ import java.util.IdentityHashMap
 import java.util.WeakHashMap
 import java.util.function.IntSupplier
 import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.texture.TextureAtlasSprite
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.world.item.ItemStack
@@ -97,6 +98,7 @@ import org.polyfrost.compose.host.ComposeHost
 import org.polyfrost.compose.host.HostCallbacks
 import org.polyfrost.compose.host.OverlayRenderer
 import org.polyfrost.compose.minecraft.platform.HostEvents
+import org.polyfrost.compose.minecraft.mc.AtlasSpriteRenderer
 import org.polyfrost.compose.minecraft.mc.GuiItemRenderer
 import org.polyfrost.compose.minecraft.platform.McWindow
 import org.polyfrost.compose.minecraft.render.gl.GlHost
@@ -123,7 +125,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boolean = false) : PolyTessellator(), TextureRenderer, CapturingRenderer, GuiItemRenderer {
+class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boolean = false) : PolyTessellator(), TextureRenderer, CapturingRenderer, GuiItemRenderer, AtlasSpriteRenderer {
     private val ops = ArrayList<(GuiGraphicsExtractor) -> Unit>()
     private val bitmapLog = ArrayList<PolyBitmap>()
 
@@ -145,6 +147,9 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     ) {
         var glyphGeneration = GlyphAtlas.generation
         var textures: List<GpuTextureView>? = null
+        var handoffs: List<LayerOp>? = null
+        var handoffX = 0
+        var handoffY = 0
     }
 
     private var screenCuts = 0
@@ -194,7 +199,28 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
             val op = ops[i]
             out += (if (whole) shiftWhole(op, ix, iy) else shiftFraction(op, gx, gy)) ?: return null
         }
-        return Captured(out, c.bitmaps, c.refs, boxes, true)
+        val moved = Captured(out, c.bitmaps, c.refs, boxes, true)
+        if (whole && anyIndexed(ops) { it is LayerOp }) {
+            val pairs = ArrayList<LayerOp>()
+            for (i in ops.indices) {
+                val op = ops[i]
+                if (op is LayerOp) {
+                    pairs += op
+                    pairs += out[i] as LayerOp
+                }
+            }
+            moved.handoffs = pairs
+            moved.handoffX = -ix
+            moved.handoffY = -iy
+        }
+        return moved
+    }
+
+    override fun commitShifted(captured: Any) {
+        val c = captured as? Captured ?: return
+        val pairs = c.handoffs ?: return
+        c.handoffs = null
+        for (i in 0 until pairs.size step 2) pairs[i].handOff(pairs[i + 1], c.handoffX, c.handoffY)
     }
 
     override fun recuttable(captured: Any): Boolean {
@@ -741,6 +767,22 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         val x0 = x * state.sx + state.tx
         val y0 = y * state.sy + state.ty
         quadPx(x0, y0, x0 + w * state.sx, y0 + h * state.sy, u0, v0, u1, v1, (a shl 24) or (a shl 16) or (a shl 8) or a)
+    }
+
+    override fun atlasSprite(sprite: TextureAtlasSprite, x: Float, y: Float, w: Float, h: Float, alpha: Float): Boolean {
+        //? if >= 26.4 {
+        val view = Minecraft.getInstance().textureManager.getTexture(sprite.atlasLocation()).textureView()
+        //?} else
+        //val view = Minecraft.getInstance().textureManager.getTexture(sprite.atlasLocation()).textureView
+        if (view.isClosed) return false
+        beginDraw()
+        val a = ColorMath.alphaByte(alpha * state.alpha)
+        if (a == 0) return true
+        begin(view, false, true)
+        val x0 = x * state.sx + state.tx
+        val y0 = y * state.sy + state.ty
+        quadPx(x0, y0, x0 + w * state.sx, y0 + h * state.sy, sprite.u0, sprite.v0, sprite.u1, sprite.v1, (a shl 24) or 0xFFFFFF)
+        return true
     }
 
     override fun backdropGlass(x: Float, y: Float, w: Float, h: Float, radius: Float, band: Float, refraction: Float, alpha: Float) {
@@ -2317,6 +2359,16 @@ internal object KeptMeshes {
 }
 
 object BlazeHud {
+    private val default = BlazeHudLayer()
+
+    @JvmStatic
+    fun markDirty() = default.markDirty()
+
+    @JvmStatic
+    fun render(gfx: GuiGraphicsExtractor, draw: (stable: RenderContext, volatile: RenderContext) -> Unit) = default.render(gfx, draw)
+}
+
+class BlazeHudLayer {
     private var dirty = true
     private var scale = 0f
     private val stable = Recording(coalesceFrames = COALESCE_FRAMES)
@@ -2324,12 +2376,10 @@ object BlazeHud {
     private var stableRenderer: BlazeRenderer? = null
     private var volatileRenderer: BlazeRenderer? = null
 
-    @JvmStatic
     fun markDirty() {
         dirty = true
     }
 
-    @JvmStatic
     fun render(gfx: GuiGraphicsExtractor, draw: (stable: RenderContext, volatile: RenderContext) -> Unit) {
         val guiScale = Minecraft.getInstance().window.guiScale.toFloat()
         if (dirty || guiScale != scale || stable.stale() || volatile.stale()) {
@@ -2514,7 +2564,27 @@ internal class LayerOp private constructor(
     private var fadedOp: LayerOp? = null
     private var fadedAlpha = Float.NaN
 
+    private var handedOff = false
+
     fun moved(dx: Int, dy: Int) = LayerOp(ops, alpha, guiScale, bounds.shifted(dx, dy), effect, mode)
+
+    fun handOff(next: LayerOp, dx: Int, dy: Int) {
+        if (handedOff) return
+        handedOff = true
+        val t = target ?: return
+        next.target = t
+        next.effectTarget = effectTarget
+        next.effectUniforms = effectUniforms
+        next.composite = composite?.takeUnless { it.closed }?.shifted(dx, dy)
+        next.usedFrame = usedFrame
+        next.seenAt = seenAt
+        active.remove(this)
+        active.add(next)
+        target = null
+        effectTarget = null
+        effectUniforms = null
+        composite = null
+    }
 
     fun faded(a: Float): LayerOp {
         fadedOp?.let { if (fadedAlpha == a) return it }
@@ -2539,6 +2609,7 @@ internal class LayerOp private constructor(
         effectUniforms?.close()
         effectUniforms = null
         composite = null
+        if (handedOff) return
         for (i in ops.indices) {
             val op = ops[i]
             if (op is LayerOp) op.release()
