@@ -380,9 +380,11 @@ abstract class ComposeScreen(
     }
 
     private fun setContentOn(scene: ComposeScene) {
+        val probe = checkNotNull(sceneContextOrNull).pointerProbe
         scene.setContent {
             @Suppress("DEPRECATION")
             CompositionLocalProvider(
+                probe.provided(),
                 LocalClipboardManager provides SystemClipboardManager,
                 LocalClipboard provides SystemClipboard,
                 LocalUriHandler provides HostUriHandler,
@@ -396,6 +398,23 @@ abstract class ComposeScreen(
                 SideEffect { controllerFocus = focusManager }
                 decorate { compose() }
             }
+        }
+    }
+
+    /**
+     * True if a click at the mouse would go to this screen's content: a pointer target (anything with pointer
+     * input) is under it, it is inside a popup or dialog, or an open dialog or focusable popup takes clicks outside
+     * itself.
+     */
+    fun isPointerOverContent(): Boolean {
+        if (!showing || coveredBy != null || liveScene() == null) return false
+        val probe = sceneContextOrNull?.pointerProbe ?: return false
+        return try {
+            probe.hits(pointerPosition())
+        } catch (t: Throwable) {
+            if (t is VirtualMachineError) throw t
+            LOGGER.debug("Pointer hit test failed", t)
+            false
         }
     }
 
