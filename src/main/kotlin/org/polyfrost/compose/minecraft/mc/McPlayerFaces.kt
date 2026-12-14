@@ -1,6 +1,5 @@
 package org.polyfrost.compose.minecraft.mc
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -42,6 +41,7 @@ import org.polyfrost.compose.render.FilterQuality
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.RenderContext
+import org.polyfrost.compose.render.outerBorder
 import org.polyfrost.compose.render.snappedRect
 import org.slf4j.LoggerFactory
 
@@ -289,14 +289,15 @@ object McPlayerFaces {
             drawHead(ctx, layers, x, y, size, style, flip)
             return
         }
+        val (left, top, w, h) = ctx.snappedRect(x, y, size, size)
         if (radius > 0f) {
             ctx.save()
-            ctx.clipRRect(x, y, size, size, radius)
+            ctx.clipRRect(left, top, w, h, radius)
         }
         drawHead(ctx, layers, x, y, size, style, flip)
         if (radius > 0f) ctx.restore()
         val half = ringWidth / 2f
-        if (ring != null) ctx.rectStroke(x + half, y + half, size - ringWidth, size - ringWidth, ring, ringWidth, (radius - half).coerceAtLeast(0f))
+        if (ring != null) ctx.rectStroke(left - half, top - half, w + ringWidth, h + ringWidth, ring, ringWidth, if (radius > 0f) radius + half else 0f)
     }
 
     private fun headRect(ctx: RenderContext, layers: McSkinLayers, x: Float, y: Float, size: Float, style: McHeadStyle): FloatArray {
@@ -723,9 +724,9 @@ fun NodeMcPlayerFace(
 }
 
 /**
- * Draws [id]'s head in [style]. Face and flat heads are clipped to [shape] and [ring] follows it. 3D heads draw
- * `size / 16` plus [ringWidth] past the box and [ring] follows their outline instead, unless the skin has no outer
- * layer, in which case they are drawn like flat heads
+ * Draws [id]'s head in [style]. Face and flat heads are clipped to [shape] with [ring] around it, [ringWidth] past the
+ * box. 3D heads draw `size / 16` plus [ringWidth] past the box and [ring] follows their outline instead, unless the skin
+ * has no outer layer, in which case they are drawn like flat heads
  */
 @Composable
 fun McPlayerFace(
@@ -741,7 +742,7 @@ fun McPlayerFace(
     KeepFaceFresh(id)
     val layered = style == McHeadStyle.LAYERED && McPlayerFaces.revision.let { McPlayerFaces.layers(id)?.hasHat == true }
     var box = modifier.size(size)
-    if (!layered && ring != null) box = box.border(ringWidth, ring, shape)
+    if (!layered && ring != null) box = box.outerBorder(ringWidth, ring, shape)
     if (!layered && shape != RectangleShape) box = box.clip(shape)
     val outline = if (layered) ring?.toArgb() else null
     Box(
