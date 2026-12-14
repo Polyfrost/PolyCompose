@@ -450,7 +450,6 @@ class GlRenderer private constructor(
         val tail = batches.subList(start, batches.size)
         val baked = ArrayList(tail)
         tail.clear()
-        val base = baked.map { it.colors.copyOf() }
         val box = floatArrayOf(Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE)
         for (b in baked) for (i in b.colors.indices) {
             val vx = b.verts[i * 4]; val vy = b.verts[i * 4 + 1]
@@ -464,10 +463,9 @@ class GlRenderer private constructor(
                 val out = r.batches
                 for (k in baked.indices) {
                     val b = baked[k]
-                    val dst = b.colors
-                    val src = base[k]
-                    for (i in dst.indices) dst[i] = if (src[i] and 0xFFFFFF == 0xFFFFFF) c else sc
-                    out.add(b)
+                    val src = b.colors
+                    val dst = IntArray(src.size) { i -> if (src[i] and 0xFFFFFF == 0xFFFFFF) c else sc }
+                    out.add(GlProgram.Batch(b.texture, b.premultiplied, b.nearest, b.verts, dst, b.blend))
                 }
             }
         }, color, box))
