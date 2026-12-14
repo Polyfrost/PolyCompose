@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
-//? if > 1.8.9 {
+//? if controlify {
 import androidx.compose.ui.geometry.Offset
 import dev.isxander.controlify.api.ControlifyApi
 import dev.isxander.controlify.api.bind.ControlifyBindApi

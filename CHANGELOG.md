@@ -4,6 +4,14 @@
 
 - API: Added `BlazeHudLayer` and `GlHost.newHudLayer()` for a second cached HUD layer that can be drawn at another point in the frame
 
+## [3.1.6]
+
+- Fixed the UI failing to render with VulkanMod on Minecraft 1.21.1
+
+## [3.1.5]
+
+- Added support for Minecraft 26.4. Controlify integration isn't available there yet, since Controlify has no 26.4 build
+
 ## [3.1.4]
 
 - Dropped support for Minecraft 1.21.4–1.21.10

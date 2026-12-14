@@ -2186,6 +2186,8 @@ public abstract class PolyTessellator : PolyRenderer {
 
     public open fun shiftedCapture(captured: Any, dx: Float, dy: Float): Any? = null
 
+    public open fun commitShifted(captured: Any) {}
+
     protected fun shiftedBoxes(b: FloatArray, dx: Float, dy: Float): FloatArray {
         if (b.isEmpty()) return b
         val out = b.copyOf()

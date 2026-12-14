@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
-//? if > 1.8.9 {
+//? if controlify {
 import dev.isxander.controlify.api.bind.InputBindingSupplier
 import dev.isxander.controlify.bindings.ControlifyBindings
 import dev.isxander.controlify.bindings.input.EmptyInput

@@ -1,7 +1,7 @@
 package org.polyfrost.compose.minecraft.mixin.render;
 
 //? if >= 1.21.8 {
-//? if >= 26.3 {
+//? if 26.3 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //?} else
 //import com.mojang.blaze3d.pipeline.RenderPipeline;

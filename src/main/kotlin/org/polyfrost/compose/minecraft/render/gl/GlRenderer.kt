@@ -1912,9 +1912,10 @@ internal object GlTextures {
     private var uploadBytes: ByteBuffer? = null
 
     private val maskFormat: Int by lazy {
+        // VulkanMod creates no GL capabilities, so GL.getCapabilities() throws there
+        if (GlHost.isVulkanModInstalled) return@lazy MASK_NONE
         val caps = GL.getCapabilities()
         when {
-            GlHost.isVulkanModInstalled -> MASK_NONE
             caps.GL_ARB_compatibility || !caps.OpenGL31 -> MASK_LUMINANCE
             caps.OpenGL33 || caps.GL_ARB_texture_swizzle -> MASK_SWIZZLE
             else -> MASK_NONE

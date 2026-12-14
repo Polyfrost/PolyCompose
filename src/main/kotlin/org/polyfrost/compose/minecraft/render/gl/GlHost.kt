@@ -3,6 +3,12 @@ package org.polyfrost.compose.minecraft.render.gl
 import androidx.compose.runtime.snapshots.SnapshotStateObserver
 import com.mojang.blaze3d.pipeline.RenderTarget
 import net.minecraft.client.Minecraft
+//? if >= 26.4 {
+/*import com.mojang.renderpearl.api.textures.GpuSampler
+import net.minecraft.client.gui.GuiPipeline
+import net.minecraft.client.renderer.texture.ExternalTextureProvider
+import net.minecraft.client.renderer.texture.TextureHandle
+*///?} else
 import net.minecraft.client.renderer.texture.AbstractTexture
 import org.lwjgl.opengl.GL11
 import org.polyfrost.compose.host.ComposeHost
@@ -120,6 +126,12 @@ object GlHost {
     private val gl = StoredGLState()
 
     //? if >= 1.21.5 {
+    //? if >= 26.4 {
+    /*private class HudGpuTexture(var view: GpuTextureView) : TextureHandle {
+        override fun textureView() = view
+        override fun sampler(): GpuSampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
+    }
+    *///?} else {
     private class HudGpuTexture : AbstractTexture() {
         fun setGpuTexture(t: GpuTexture?) {
             this.texture = t
@@ -138,6 +150,7 @@ object GlHost {
             this.textureView = null
         }
     }
+    //?}
     //?} elif > 1.8.9 {
     /*private class HudGlTexture : AbstractTexture() {
         fun setGlTexId(id: Int) { this.id = id }
@@ -643,6 +656,16 @@ object GlHost {
             val guiScale = client.window.guiScale.toFloat()
 
             //? if >= 1.21.5 {
+            //? if >= 26.4 {
+            /*val colorView = rt.getColorTextureView() ?: return
+            var wrapper = textureWrapper
+            if (wrapper == null) {
+                wrapper = HudGpuTexture(colorView)
+                textureWrapper = wrapper
+                client.textureManager.registerProvider(textureLoc, ExternalTextureProvider(wrapper) { _, _ -> })
+            }
+            wrapper.view = colorView
+            *///?} else {
             val colorTex = rt.getColorTexture() ?: return
             var wrapper = textureWrapper
             if (wrapper == null) {
@@ -652,9 +675,11 @@ object GlHost {
             }
             wrapper.setGpuTexture(colorTex)
             wrapper.setGpuTextureView(rt.getColorTextureView())
+            //?}
             guiGraphics.pose().pushMatrix()
             try {
                 guiGraphics.pose().scale(1f / guiScale, 1f / guiScale)
+                //~ if >= 26.4 'RenderPipelines.GUI_' -> 'GuiPipeline.'
                 guiGraphics.blit(RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, textureLoc, 0, 0, 0f, 0f, w, h, w, h)
             } finally {
                 guiGraphics.pose().popMatrix()
