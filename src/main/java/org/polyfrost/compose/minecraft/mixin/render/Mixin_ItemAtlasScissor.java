@@ -14,6 +14,8 @@ import net.minecraft.client.gui.render.GuiRenderer;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?}
+//? if >= 26.4
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 //? if < 1.21.8 {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -24,8 +26,19 @@ import net.minecraft.client.gui.GuiGraphics;
 //~ if < 1.21.8 'GuiRenderer' -> 'GuiGraphics'
 @Mixin(GuiRenderer.class)
 public class Mixin_ItemAtlasScissor {
-    //? if >= 1.21.8 {
-    @Inject(method = "enableScissor", at = @At("HEAD"), cancellable = true, order = 900)
+    //? if >= 26.4 {
+    @Inject(method = "tryEnableScissor", at = @At("HEAD"), cancellable = true, order = 900)
+    private void polycompose$targetScissorBeforeScalers(ScreenRectangle rectangle, RenderPass pass, CallbackInfoReturnable<Boolean> cir) {
+        GuiTargetRedirect.ScissorTransform transform = GuiTargetRedirect.scissorTransform;
+        if (transform == null) {
+            return;
+        }
+        int[] mapped = polycompose$mapScissor(transform, rectangle);
+        pass.enableScissor(mapped[0], mapped[1], mapped[2], mapped[3]);
+        cir.setReturnValue(true);
+    }
+    //?} elif >= 1.21.8 {
+    /*@Inject(method = "enableScissor", at = @At("HEAD"), cancellable = true, order = 900)
     private void polycompose$targetScissorBeforeScalers(ScreenRectangle rectangle, RenderPass pass, CallbackInfo ci) {
         GuiTargetRedirect.ScissorTransform transform = GuiTargetRedirect.scissorTransform;
         if (transform == null) {
@@ -35,7 +48,7 @@ public class Mixin_ItemAtlasScissor {
         pass.enableScissor(mapped[0], mapped[1], mapped[2], mapped[3]);
         ci.cancel();
     }
-    //?} else {
+    *///?} else {
     /*@WrapOperation(
         method = "applyScissor",
         at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;enableScissor(IIII)V")

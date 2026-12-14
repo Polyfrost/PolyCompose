@@ -21,7 +21,7 @@ public class Mixin_DebugOverlayAboveUi {
 //?} else {
 /^import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.gui.GameGui;
-import net.minecraft.client.gui.overlay.DebugOverlay;
+import net.minecraft.client.gui.components.DebugScreenOverlay;
 import net.minecraft.client.render.Window;
 
 @Mixin(GameGui.class)

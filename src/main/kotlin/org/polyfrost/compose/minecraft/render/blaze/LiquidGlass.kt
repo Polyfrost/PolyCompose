@@ -3,10 +3,10 @@ package org.polyfrost.compose.minecraft.render.blaze
 
 //? if >= 1.21.8 {
 import com.mojang.blaze3d.pipeline.RenderTarget
-//? if >= 26.3 {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
-//?} else
-//import com.mojang.blaze3d.pipeline.RenderPipeline
+//? if 26.3 {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline
+*///?} else
+import com.mojang.blaze3d.pipeline.RenderPipeline
 //? if < 26.2
 //import java.lang.reflect.Method
 import java.util.IdentityHashMap
@@ -15,11 +15,10 @@ import net.minecraft.client.renderer.state.gui.GuiElementRenderState
 //?} else
 //import net.minecraft.client.gui.render.state.GuiElementRenderState
 import net.minecraft.resources.Identifier
-import org.polyfrost.compose.minecraft.mixin.render.RenderPipelinesAccessor
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect
 
 internal object LiquidGlass {
-    val pipeline: RenderPipeline = RenderPipeline.builder(RenderPipelinesAccessor.`polycompose$getGuiTexturedSnippet`())
+    val pipeline: RenderPipeline = RenderPipeline.builder(PolyGuiPipelines.snippet)
         .withLocation(Identifier.fromNamespaceAndPath("polycompose", "pipeline/liquid_glass"))
         //? if >= 26.3 {
         .withFragmentShader(Identifier.fromNamespaceAndPath("polycompose", "core/liquid_glass"))

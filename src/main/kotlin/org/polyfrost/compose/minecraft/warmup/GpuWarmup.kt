@@ -12,17 +12,20 @@ import org.polyfrost.compose.minecraft.render.gl.GlProgram
 import org.slf4j.LoggerFactory
 //? if >= 1.21.8 {
 //? if >= 26.3 {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import org.polyfrost.compose.minecraft.render.blaze.PipelinePrecompile
 //?} else {
-/*import com.mojang.blaze3d.pipeline.RenderPipeline
-import com.mojang.blaze3d.systems.RenderSystem
+/*import com.mojang.blaze3d.systems.RenderSystem
 *///?}
+//? if 26.3 {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline
+*///?} else
+import com.mojang.blaze3d.pipeline.RenderPipeline
 import org.polyfrost.compose.minecraft.mixin.render.PostChainAccessor
 import org.polyfrost.compose.minecraft.mixin.render.PostPassAccessor
 import org.polyfrost.compose.minecraft.render.blaze.BlazeBackdrop
 import org.polyfrost.compose.minecraft.render.blaze.BlendPipelines
 import org.polyfrost.compose.minecraft.render.blaze.KeptMeshes
+import org.polyfrost.compose.minecraft.render.blaze.PolyGuiPipelines
 import org.polyfrost.compose.minecraft.render.blaze.UiBlur
 //?}
 
@@ -96,6 +99,7 @@ internal object GpuWarmup {
             steps += Step { keepingProgram { GlEffects.warmPasses() } }
         }
         //? if >= 1.21.8 {
+        steps += compile(PolyGuiPipelines.pipelines)
         steps += compile(KeptMeshes.pipelines)
         steps += compile(BlendPipelines.pipelines)
         steps += compile(listOf(BlazeBackdrop.composite))

@@ -109,7 +109,11 @@ object OffscreenReadback {
             }
         }
         try {
-            encoder.copyTextureToBuffer(texture, buffer, 0L, done, 0)
+            //? if >= 26.4 {
+            encoder.copyTextureToBuffer(texture, buffer, 0L, 0)
+            RenderSystem.queueFencedTask(done)
+            //?} else
+            //encoder.copyTextureToBuffer(texture, buffer, 0L, done, 0)
         } catch (t: Exception) {
             buffer.close()
             throw t

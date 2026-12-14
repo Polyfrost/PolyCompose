@@ -170,7 +170,7 @@ abstract class ComposeScreen(
 
     private var sceneRebuilds = 0
 
-    private var sceneBusy = false
+    private var busyScene: ComposeScene? = null
 
     private val retiredScenes = ArrayDeque<Pair<SceneHandle, SceneContext?>>()
 
@@ -181,23 +181,30 @@ abstract class ComposeScreen(
     private var controllerSemantics: SceneSemantics? = null
 
     private fun liveScene(): ComposeScene? {
-        if (scenePoisoned || sceneBusy) return null
-        return sceneHandle?.scene
+        if (scenePoisoned) return null
+        val scene = sceneHandle?.scene ?: return null
+        return if (scene === busyScene) null else scene
     }
 
     private inline fun <T> withScene(block: (ComposeScene) -> T): T? {
+        val handle = sceneHandle ?: return null
         val scene = liveScene() ?: return null
-        sceneBusy = true
+        val outer = busyScene
+        busyScene = scene
         return try {
             val result = block(scene)
-            sceneHandle?.rethrow()
+            handle.rethrow()
             result
         } catch (t: Throwable) {
-            poisonScene(t)
+            if (sceneHandle === handle) poisonScene(t)
+            else LOGGER.warn("Retired Compose scene of {} failed", this::class.java.simpleName, t)
             null
         } finally {
-            sceneBusy = false
-            closeRetiredScenes()
+            busyScene = outer
+            if (outer == null && retiredScenes.isNotEmpty()) {
+                closeRetiredScenes()
+                if (showing && !bindContent()) closeWithMessage(options.messages.failedToStart)
+            }
         }
     }
 
@@ -251,7 +258,7 @@ abstract class ComposeScreen(
         controllerSemantics = null
         contentSet = false
         scenePoisoned = false
-        if (sceneBusy) {
+        if (busyScene != null) {
             retiredScenes += handle to sceneContext
             return
         }
@@ -366,15 +373,18 @@ abstract class ComposeScreen(
 
     private fun bindContent(): Boolean {
         if (contentSet) return true
+        if (retiredScenes.isNotEmpty()) return true
         withScene { setContentOn(it) } ?: return false
         contentSet = true
         return true
     }
 
     private fun setContentOn(scene: ComposeScene) {
+        val probe = checkNotNull(sceneContextOrNull).pointerProbe
         scene.setContent {
             @Suppress("DEPRECATION")
             CompositionLocalProvider(
+                probe.provided(),
                 LocalClipboardManager provides SystemClipboardManager,
                 LocalClipboard provides SystemClipboard,
                 LocalUriHandler provides HostUriHandler,
@@ -388,6 +398,23 @@ abstract class ComposeScreen(
                 SideEffect { controllerFocus = focusManager }
                 decorate { compose() }
             }
+        }
+    }
+
+    /**
+     * True if a click at the mouse would go to this screen's content: a pointer target (anything with pointer
+     * input) is under it, it is inside a popup or dialog, or an open dialog or focusable popup takes clicks outside
+     * itself.
+     */
+    fun isPointerOverContent(): Boolean {
+        if (!showing || coveredBy != null || liveScene() == null) return false
+        val probe = sceneContextOrNull?.pointerProbe ?: return false
+        return try {
+            probe.hits(pointerPosition())
+        } catch (t: Throwable) {
+            if (t is VirtualMachineError) throw t
+            LOGGER.debug("Pointer hit test failed", t)
+            false
         }
     }
 
@@ -434,13 +461,21 @@ abstract class ComposeScreen(
     override fun isPauseScreen(): Boolean = false
 
     //? if > 1.8.9 {
-    //~ if >= 26.1 'renderBackground' -> 'extractBackground'
+    //? if >= 26.4 {
+    override fun extractBackground(ctx: GuiGraphicsExtractor) {
+    //?} else {
+    /*//~ if >= 26.1 'renderBackground' -> 'extractBackground'
     override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    *///?}
         //? if < 1.21.8
         //if (GlHost.coverPainted) return
         if (client.level == null && drawsPanorama()) {
-            //~ if >= 26.1 'renderPanorama' -> 'extractPanorama'
+            //? if >= 26.4 {
+            extractPanorama(ctx)
+            //?} else {
+            /*//~ if >= 26.1 'renderPanorama' -> 'extractPanorama'
             extractPanorama(ctx, tickDelta)
+            *///?}
         }
         //? if >= 1.21.8 {
         UiBlur.beginFrame()
@@ -632,10 +667,12 @@ abstract class ComposeScreen(
         //return current === this || (current === coveredBy && GlHost.drawingCover)
     }
 
-    //? if > 1.8.9 {
-    //~ if >= 26.1 'render' -> 'extractRenderState'
+    //? if >= 26.4 {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
+    //?} elif > 1.8.9 {
+    /*//~ if >= 26.1 'render' -> 'extractRenderState'
     override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
-    //?} else
+    *///?} else
     //override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
         if (!isPresented()) return
         //? if = 1.8.9 {
@@ -725,6 +762,12 @@ abstract class ComposeScreen(
         profile.measure(ProfilePhase.Record) { recording.render(ctx, wasDirty, paintFrame) }
         //?} else
         //profile.within { GlHost.screen(wasDirty, blurAlpha(), underlay, wantsBackdrop(), beneathBlur, paintFrame) }
+        runPrefetch()
+    }
+
+    private fun runPrefetch() {
+        val prefetch = sceneContextOrNull?.prefetch ?: return
+        withScene { frames.prefetch(it, prefetch) }
     }
 
     private fun rebuildPoisonedScene(): Boolean {
@@ -816,6 +859,7 @@ abstract class ComposeScreen(
         awaitingFirstFrame = false
         val previous = detachedFrame
         detachedFrame = GlHost.paintDetached(fbo, width, height, previous.takeUnless { dirty }, previous) { paint(it, ratio) }
+        runPrefetch()
     }
     *///?}
 
@@ -1419,9 +1463,7 @@ abstract class ComposeScreen(
 
     private fun surfaceScale(): Float {
         if (cachedSurfaceScale > 0f) return cachedSurfaceScale
-        val screenW = McWindow.windowWidth()
-        val scale = if (screenW <= 0) positiveOrOne(McWindow.pixelRatio())
-        else (McWindow.viewportWidth().toFloat() / screenW).coerceAtLeast(0.01f)
+        val scale = McWindow.pixelRatio().coerceAtLeast(0.01f)
         cachedSurfaceScale = scale
         return scale
     }
@@ -1652,7 +1694,10 @@ abstract class ComposeScreen(
         testPointer?.let { return it }
         //? if > 1.8.9 {
         val mouse = client.mouseHandler
-        return Offset(mouse.xpos().toFloat(), mouse.ypos().toFloat())
+        //? if >= 26.4 {
+        return Offset(mouse.xpos.toFloat(), mouse.ypos.toFloat())
+        //?} else
+        //return Offset(mouse.xpos().toFloat(), mouse.ypos().toFloat())
         //?} else {
         /*val pixelRatio = McWindow.pixelRatio()
         return Offset(Mouse.getX() / pixelRatio, (McWindow.viewportHeight() - Mouse.getY() - 1) / pixelRatio)

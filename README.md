@@ -16,7 +16,7 @@ If menus from PolyCompose mods ever break your game, launch with `-Dpolycompose.
 ## Supported versions
 
 - Minecraft 1.8.9 on Ornithe.
-- Minecraft 1.21.1, 1.21.11, and 26.1-26.3 on Fabric.
+- Minecraft 1.21.1, 1.21.11, and 26.1-26.4 on Fabric.
 
 PolyCompose needs Fabric Language Kotlin. The Fabric builds also need Fabric API, and the 1.8.9 build needs OSL and Pylon.
 

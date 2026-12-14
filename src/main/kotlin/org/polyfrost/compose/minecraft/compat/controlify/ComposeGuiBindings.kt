@@ -1,7 +1,7 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
-//? if > 1.8.9 {
-import dev.isxander.controlify.api.bind.InputBindingSupplier
+//? if controlify {
+/*import dev.isxander.controlify.api.bind.InputBindingSupplier
 import dev.isxander.controlify.bindings.ControlifyBindings
 import dev.isxander.controlify.bindings.input.EmptyInput
 import dev.isxander.controlify.controller.ControllerEntity
@@ -66,4 +66,4 @@ internal object ComposeGuiBindings {
         else -> registered[button]
     }
 }
-//?}
+*///?}

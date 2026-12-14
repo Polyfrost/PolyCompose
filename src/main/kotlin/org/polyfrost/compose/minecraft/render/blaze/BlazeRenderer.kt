@@ -5,11 +5,13 @@ package org.polyfrost.compose.minecraft.render.blaze
 import com.mojang.renderpearl.api.pipeline.BlendFunction
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 //?} else {
 /*import com.mojang.blaze3d.pipeline.BlendFunction
-import com.mojang.blaze3d.pipeline.RenderPipeline
 *///?}
+//? if 26.3 {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline
+*///?} else
+import com.mojang.blaze3d.pipeline.RenderPipeline
 //? if >= 26.3 {
 import com.mojang.renderpearl.api.pipeline.BlendFactor as BlendSrc
 import com.mojang.renderpearl.api.pipeline.BlendFactor as BlendDst
@@ -40,6 +42,7 @@ import java.util.IdentityHashMap
 import java.util.WeakHashMap
 import java.util.function.IntSupplier
 import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.texture.TextureAtlasSprite
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.world.item.ItemStack
@@ -49,8 +52,12 @@ import net.minecraft.client.renderer.state.gui.GuiElementRenderState
 //?} else {
 /*import net.minecraft.client.gui.render.state.GuiElementRenderState
 *///?}
-import net.minecraft.client.renderer.RenderPipelines
-import net.minecraft.client.renderer.texture.DynamicTexture
+import net.minecraft.client.renderer.pipeline.RenderPipelines
+//? if >= 26.4 {
+import net.minecraft.client.gui.GuiPipeline
+import net.minecraft.client.renderer.texture.TextureResources
+//?} else
+//import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.client.gui.render.GuiRenderer
 import net.minecraft.network.chat.TextColor
 import net.minecraft.resources.Identifier
@@ -91,6 +98,7 @@ import org.polyfrost.compose.host.ComposeHost
 import org.polyfrost.compose.host.HostCallbacks
 import org.polyfrost.compose.host.OverlayRenderer
 import org.polyfrost.compose.minecraft.platform.HostEvents
+import org.polyfrost.compose.minecraft.mc.AtlasSpriteRenderer
 import org.polyfrost.compose.minecraft.mc.GuiItemRenderer
 import org.polyfrost.compose.minecraft.platform.McWindow
 import org.polyfrost.compose.minecraft.render.gl.GlHost
@@ -101,7 +109,8 @@ import org.polyfrost.compose.render.PolyEffectChain
 import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.minecraft.render.TextureRenderer
 import org.polyfrost.compose.minecraft.mixin.render.BufferBuilderAccessor
-import org.polyfrost.compose.minecraft.mixin.render.RenderPipelinesAccessor
+//? if < 26.4
+//import org.polyfrost.compose.minecraft.mixin.render.RenderPipelinesAccessor
 import org.polyfrost.compose.minecraft.profile.EffectGpuTimer
 import org.polyfrost.compose.minecraft.profile.ProfilerHooks
 import org.polyfrost.compose.minecraft.profile.RenderCounters
@@ -116,7 +125,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boolean = false) : PolyTessellator(), TextureRenderer, CapturingRenderer, GuiItemRenderer {
+class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boolean = false) : PolyTessellator(), TextureRenderer, CapturingRenderer, GuiItemRenderer, AtlasSpriteRenderer {
     private val ops = ArrayList<(GuiGraphicsExtractor) -> Unit>()
     private val bitmapLog = ArrayList<PolyBitmap>()
 
@@ -138,6 +147,9 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     ) {
         var glyphGeneration = GlyphAtlas.generation
         var textures: List<GpuTextureView>? = null
+        var handoffs: List<LayerOp>? = null
+        var handoffX = 0
+        var handoffY = 0
     }
 
     private var screenCuts = 0
@@ -187,7 +199,28 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
             val op = ops[i]
             out += (if (whole) shiftWhole(op, ix, iy) else shiftFraction(op, gx, gy)) ?: return null
         }
-        return Captured(out, c.bitmaps, c.refs, boxes, true)
+        val moved = Captured(out, c.bitmaps, c.refs, boxes, true)
+        if (whole && anyIndexed(ops) { it is LayerOp }) {
+            val pairs = ArrayList<LayerOp>()
+            for (i in ops.indices) {
+                val op = ops[i]
+                if (op is LayerOp) {
+                    pairs += op
+                    pairs += out[i] as LayerOp
+                }
+            }
+            moved.handoffs = pairs
+            moved.handoffX = -ix
+            moved.handoffY = -iy
+        }
+        return moved
+    }
+
+    override fun commitShifted(captured: Any) {
+        val c = captured as? Captured ?: return
+        val pairs = c.handoffs ?: return
+        c.handoffs = null
+        for (i in 0 until pairs.size step 2) pairs[i].handOff(pairs[i + 1], c.handoffX, c.handoffY)
     }
 
     override fun recuttable(captured: Any): Boolean {
@@ -349,7 +382,7 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
             return
         }
         if (texture is ItemCutKey) {
-            val pipeline = if (blendMode != PolyRenderer.BLEND_SRC_OVER) BlendPipelines.of(blendMode, true) else RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA
+            val pipeline = if (blendMode != PolyRenderer.BLEND_SRC_OVER) BlendPipelines.of(blendMode, true) else PolyGuiPipelines.premultiplied
             val cut = GuiItemCut(pipeline, elementPose, verts, colors)
             ops.add(ItemOp(texture.stack, texture.pose, null, GuiItemTint.OPAQUE, texture.box, reservePx = texture.reservePx, cut = cut))
             return
@@ -363,8 +396,8 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         }
         val pipeline = when {
             blendMode != PolyRenderer.BLEND_SRC_OVER -> BlendPipelines.of(blendMode, premultiplied)
-            premultiplied -> RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA
-            else -> RenderPipelines.GUI_TEXTURED
+            premultiplied -> PolyGuiPipelines.premultiplied
+            else -> PolyGuiPipelines.textured
         }
         ops.add(MeshOp(Mesh(pipeline, setup, elementPose, verts, colors, box, keepVertices)))
     }
@@ -642,7 +675,8 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
             val prepared = font.prepareText(visualOrder(line, literal), 0f, 0f, color, shadow, false, 0)
             beginDraw()
             visitRenderables(prepared) { renderable ->
-                if (renderable.guiPipeline() !== RenderPipelines.GUI_TEXT) return@visitRenderables
+                //~ if >= 26.4 'RenderPipelines.GUI_TEXT' -> 'GuiPipeline.TEXT'
+                if (renderable.guiPipeline() !== GuiPipeline.TEXT) return@visitRenderables
                 cap.n = 0
                 renderable.render(pose, cap, FULL_BRIGHT, true)
                 if (cap.n == 0) return@visitRenderables
@@ -673,7 +707,8 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
             cap = GlyphCapture()
         }
         visitRenderables(prepared) { renderable ->
-            val p = renderable.guiPipeline()
+            //~ if >= 26.4 'guiPipeline()' -> 'guiPipeline().pipeline()'
+            val p = renderable.guiPipeline().pipeline()
             if (!isTextPipeline(p)) { unknown = true; return@visitRenderables }
             if (p !== pipeline || renderable.textureView() !== view) { close(); pipeline = p; view = renderable.textureView() }
             renderable.render(pose, cap, FULL_BRIGHT, true)
@@ -732,6 +767,22 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         val x0 = x * state.sx + state.tx
         val y0 = y * state.sy + state.ty
         quadPx(x0, y0, x0 + w * state.sx, y0 + h * state.sy, u0, v0, u1, v1, (a shl 24) or (a shl 16) or (a shl 8) or a)
+    }
+
+    override fun atlasSprite(sprite: TextureAtlasSprite, x: Float, y: Float, w: Float, h: Float, alpha: Float): Boolean {
+        //? if >= 26.4 {
+        val view = Minecraft.getInstance().textureManager.getTexture(sprite.atlasLocation()).textureView()
+        //?} else
+        //val view = Minecraft.getInstance().textureManager.getTexture(sprite.atlasLocation()).textureView
+        if (view.isClosed) return false
+        beginDraw()
+        val a = ColorMath.alphaByte(alpha * state.alpha)
+        if (a == 0) return true
+        begin(view, false, true)
+        val x0 = x * state.sx + state.tx
+        val y0 = y * state.sy + state.ty
+        quadPx(x0, y0, x0 + w * state.sx, y0 + h * state.sy, sprite.u0, sprite.v0, sprite.u1, sprite.v1, (a shl 24) or 0xFFFFFF)
+        return true
     }
 
     override fun backdropGlass(x: Float, y: Float, w: Float, h: Float, radius: Float, band: Float, refraction: Float, alpha: Float) {
@@ -1046,7 +1097,7 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
             val out = if (backdrop != null) {
                 Mesh(pipeline, textureSetup, pose, verts, colors, bounds, keep, scissor, lightmap, backdrop.faded(alpha))
             } else {
-                val premul = pipeline === RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA || BlendPipelines.premultiplied(pipeline)
+                val premul = pipeline === PolyGuiPipelines.premultiplied || BlendPipelines.premultiplied(pipeline)
                 Mesh(pipeline, textureSetup, pose, verts, IntArray(colors.size) { ColorMath.fadeColor(colors[it], alpha, premul) }, bounds, keep, scissor, lightmap)
             }
             fadedMesh = out
@@ -1110,7 +1161,11 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
             if (lightmap) c.setLight(FULL_BRIGHT)
         }
 
-        override fun pipeline() = if (gpu != null) keptPipeline ?: KeptMeshes.pipeline(pipeline).also { keptPipeline = it } else pipeline
+        //? if >= 26.4 {
+        override fun pipeline() = guiPipelineOf(renderPipeline())
+        fun renderPipeline(): RenderPipeline = if (gpu != null) keptPipeline ?: KeptMeshes.pipeline(pipeline).also { keptPipeline = it } else pipeline
+        //?} else
+        //override fun pipeline() = if (gpu != null) keptPipeline ?: KeptMeshes.pipeline(pipeline).also { keptPipeline = it } else pipeline
         override fun textureSetup() = textureSetup
         override fun scissorArea(): ScreenRectangle? = scissor
         override fun bounds() = bounds
@@ -1363,8 +1418,30 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     }
 }
 
+internal object PolyGuiPipelines {
+    //~ if >= 26.4 'RenderPipelinesAccessor.`polycompose$getGuiTexturedSnippet`()' -> 'GuiSnippets.textured'
+    val snippet: RenderPipeline.Snippet = RenderPipeline.builder(GuiSnippets.textured)
+        //? if >= 26.3 {
+        .withVertexShader(Identifier.fromNamespaceAndPath("polycompose", "core/poly_gui"))
+        .withFragmentShader(Identifier.fromNamespaceAndPath("polycompose", "core/poly_gui"))
+        //?} else {
+        /*.withVertexShader(Identifier.fromNamespaceAndPath("polycompose", "core/poly_gui_legacy"))
+        .withFragmentShader(Identifier.fromNamespaceAndPath("polycompose", "core/poly_gui_legacy"))
+        *///?}
+        .buildSnippet()
+
+    val textured: RenderPipeline = RenderPipeline.builder(snippet).withLocation("pipeline/polycompose_gui_textured").build()
+    val premultiplied: RenderPipeline = RenderPipeline.builder(snippet).withLocation("pipeline/polycompose_gui_textured_premultiplied")
+        //? if >= 26.1 {
+        .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA)).build()
+        //?} else
+        //.withBlend(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA).build()
+
+    val pipelines: List<RenderPipeline> get() = listOf(textured, premultiplied)
+}
+
 internal object BlendPipelines {
-    private val snippet = RenderPipelinesAccessor.`polycompose$getGuiTexturedSnippet`()
+    private val snippet = PolyGuiPipelines.snippet
     private val built = arrayOfNulls<RenderPipeline>((PolyRenderer.BLEND_PLUS + 1) * 2)
 
     fun supports(mode: Int): Boolean = mode in PolyRenderer.BLEND_SRC_OVER..PolyRenderer.BLEND_PLUS
@@ -1534,8 +1611,19 @@ private fun vanillaItem(g: GuiGraphicsExtractor, stack: ItemStack, m: Matrix3x2f
     }
 }
 
-//~ if >= 26.2 'GUI_TEXT_INTENSITY' -> 'GUI_TEXT_GRAYSCALE'
+//? if >= 26.4 {
+private fun isTextPipeline(p: RenderPipeline) = p === GuiPipeline.TEXT.pipeline() || p === GuiPipeline.TEXT_GRAYSCALE.pipeline()
+
+private val guiPipelines = IdentityHashMap<RenderPipeline, GuiPipeline>().apply {
+    for (vanilla in listOf(GuiPipeline.TEXTURED, GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA, GuiPipeline.TEXT, GuiPipeline.TEXT_GRAYSCALE)) put(vanilla.pipeline(), vanilla)
+}
+
+// GuiRenderer orders elements by GuiPipeline sort key, so every RenderPipeline needs one stable wrapper
+internal fun guiPipelineOf(pipeline: RenderPipeline): GuiPipeline = guiPipelines.getOrPut(pipeline) { GuiPipeline.of { pipeline } }
+//?} else {
+/*//~ if >= 26.2 'GUI_TEXT_INTENSITY' -> 'GUI_TEXT_GRAYSCALE'
 private fun isTextPipeline(p: RenderPipeline) = p === RenderPipelines.GUI_TEXT || p === RenderPipelines.GUI_TEXT_GRAYSCALE
+*///?}
 
 private inline fun visitRenderables(prepared: Font.PreparedText, crossinline accept: (TextRenderable) -> Unit) {
     prepared.visit(object : Font.GlyphVisitor {
@@ -1576,7 +1664,8 @@ private object GlyphQuads {
         var count = 0
         visitRenderables(prepared) { found = it; count++ }
         val r = found ?: return if (count == 0) Glyph(advance, null, null, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f) else UNSUPPORTED
-        if (count != 1 || !isTextPipeline(r.guiPipeline())) return UNSUPPORTED
+        //~ if >= 26.4 'guiPipeline()' -> 'guiPipeline().pipeline()'
+        if (count != 1 || !isTextPipeline(r.guiPipeline().pipeline())) return UNSUPPORTED
         val cap = BlazeRenderer.GlyphCapture()
         r.render(Matrix4f(), cap, FULL_BRIGHT, true)
         if (cap.n != 8) return UNSUPPORTED
@@ -1586,7 +1675,8 @@ private object GlyphQuads {
         val main = floatArrayOf(l, up, u0, v0, l, down, u0, v1, rt, down, u1, v1, rt, up, u1, v0)
         val shadow = floatArrayOf(1f + l, 1f + up, u0, v0, 1f + l, 1f + down, u0, v1, 1f + rt, 1f + down, u1, v1, 1f + rt, 1f + up, u1, v0)
         for (i in 0 until 16) if (v[i] != shadow[i] || v[16 + i] != main[i]) return UNSUPPORTED
-        return Glyph(advance, r.guiPipeline(), r.textureView(), l, rt, up, down, u0, u1, v0, v1)
+        //~ if >= 26.4 'guiPipeline()' -> 'guiPipeline().pipeline()'
+        return Glyph(advance, r.guiPipeline().pipeline(), r.textureView(), l, rt, up, down, u0, u1, v0, v1)
     }
 
     fun bake(font: Font, line: String, m: Matrix3x2f, color: Int, shadow: Boolean, scissor: ScreenRectangle?, keep: Boolean = true): List<BlazeRenderer.Mesh>? {
@@ -1852,7 +1942,7 @@ private fun renderGui(renderer: GuiRenderer, rt: RenderTarget, itemRenderSizePx:
 private fun compositeMesh(
     view: GpuTextureView, rt: RenderTarget, pose: Matrix3x2f, x0: Float, y0: Float, x1: Float, y1: Float,
     w: Float, h: Float, color: Int, bounds: ScreenRectangle, scissor: ScreenRectangle?,
-    pipeline: RenderPipeline = RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
+    pipeline: RenderPipeline = PolyGuiPipelines.premultiplied,
 ): BlazeRenderer.Mesh {
     val u1 = w / rt.width
     val v0 = targetV(1f)
@@ -1933,7 +2023,11 @@ private const val TEXT_LIGHTMAP = false
 //private const val TEXT_LIGHTMAP = true
 
 interface KeptMeshScissor {
-    fun `polycompose$enableScissor`(area: ScreenRectangle, pass: RenderPass)
+    //? if >= 26.4 {
+    // false when the area is empty, so the draw is skipped
+    fun `polycompose$enableScissor`(area: ScreenRectangle, pass: RenderPass): Boolean
+    //?} else
+    //fun `polycompose$enableScissor`(area: ScreenRectangle, pass: RenderPass)
 }
 
 internal object KeptMeshes {
@@ -1969,7 +2063,7 @@ internal object KeptMeshes {
         usedLists.clear()
     }
 
-    private val snippet = RenderPipelinesAccessor.`polycompose$getGuiTexturedSnippet`()
+    private val snippet = PolyGuiPipelines.snippet
     private val straight = RenderPipeline.builder(snippet).withLocation("pipeline/polycompose_gui_kept").build()
     private val premultiplied = RenderPipeline.builder(snippet).withLocation("pipeline/polycompose_gui_kept_premultiplied")
         //? if >= 26.1 {
@@ -1977,7 +2071,8 @@ internal object KeptMeshes {
         //?} else
         //.withBlend(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA).build()
 
-    private val textSnippet = RenderPipelinesAccessor.`polycompose$getGuiTextSnippet`()
+    //~ if >= 26.4 'RenderPipelinesAccessor.`polycompose$getGuiTextSnippet`()' -> 'GuiSnippets.text'
+    private val textSnippet = GuiSnippets.text
     //? if >= 26.3 {
     private val text = RenderPipeline.builder(textSnippet).withLocation("pipeline/polycompose_gui_text_kept").build()
     private val textGrayscale = RenderPipeline.builder(textSnippet).withLocation("pipeline/polycompose_gui_text_grayscale_kept").withShaderDefine("IS_GRAYSCALE").build()
@@ -1997,10 +2092,15 @@ internal object KeptMeshes {
     internal val pipelines: List<RenderPipeline> get() = listOf(straight, premultiplied, text, textGrayscale)
 
     fun pipeline(vanilla: RenderPipeline) = when {
-        vanilla === RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA -> premultiplied
-        vanilla === RenderPipelines.GUI_TEXT -> text
-        //~ if >= 26.2 'GUI_TEXT_INTENSITY' -> 'GUI_TEXT_GRAYSCALE'
+        vanilla === PolyGuiPipelines.premultiplied -> premultiplied
+        //~ if >= 26.4 'RenderPipelines.GUI_TEXT' -> 'GuiPipeline.TEXT.pipeline()'
+        vanilla === GuiPipeline.TEXT.pipeline() -> text
+        //? if >= 26.4 {
+        vanilla === GuiPipeline.TEXT_GRAYSCALE.pipeline() -> textGrayscale
+        //?} else {
+        /*//~ if >= 26.2 'GUI_TEXT_INTENSITY' -> 'GUI_TEXT_GRAYSCALE'
         vanilla === RenderPipelines.GUI_TEXT_GRAYSCALE -> textGrayscale
+        *///?}
         BlendPipelines.owns(vanilla) -> vanilla
         else -> straight
     }
@@ -2179,10 +2279,14 @@ internal object KeptMeshes {
         val meshes = byDraw[draw] ?: return false
         val first = meshes[0]
         val scissor = first.scissorArea()
-        if (scissor == null) pass.disableScissor() else scissors.`polycompose$enableScissor`(scissor, pass)
+        //? if >= 26.4 {
+        if (scissor == null) pass.disableScissor() else if (!scissors.`polycompose$enableScissor`(scissor, pass)) return true
+        //?} else
+        //if (scissor == null) pass.disableScissor() else scissors.`polycompose$enableScissor`(scissor, pass)
         val setup = first.textureSetup()
         //? if >= 26.3 {
-        pass.setPipeline(RenderSystem.getCompiledPipeline(first.pipeline()))
+        //~ if >= 26.4 'first.pipeline())' -> 'first.renderPipeline(), pass.activeSubpass())'
+        pass.setPipeline(RenderSystem.getCompiledPipeline(first.renderPipeline(), pass.activeSubpass()))
         if (setup.texure0() != null) pass.setUniform("Sampler0", setup.texure0(), setup.sampler0())
         //?} else {
         /*pass.setPipeline(first.pipeline())
@@ -2255,6 +2359,16 @@ internal object KeptMeshes {
 }
 
 object BlazeHud {
+    private val default = BlazeHudLayer()
+
+    @JvmStatic
+    fun markDirty() = default.markDirty()
+
+    @JvmStatic
+    fun render(gfx: GuiGraphicsExtractor, draw: (stable: RenderContext, volatile: RenderContext) -> Unit) = default.render(gfx, draw)
+}
+
+class BlazeHudLayer {
     private var dirty = true
     private var scale = 0f
     private val stable = Recording(coalesceFrames = COALESCE_FRAMES)
@@ -2262,12 +2376,10 @@ object BlazeHud {
     private var stableRenderer: BlazeRenderer? = null
     private var volatileRenderer: BlazeRenderer? = null
 
-    @JvmStatic
     fun markDirty() {
         dirty = true
     }
 
-    @JvmStatic
     fun render(gfx: GuiGraphicsExtractor, draw: (stable: RenderContext, volatile: RenderContext) -> Unit) {
         val guiScale = Minecraft.getInstance().window.guiScale.toFloat()
         if (dirty || guiScale != scale || stable.stale() || volatile.stale()) {
@@ -2452,7 +2564,27 @@ internal class LayerOp private constructor(
     private var fadedOp: LayerOp? = null
     private var fadedAlpha = Float.NaN
 
+    private var handedOff = false
+
     fun moved(dx: Int, dy: Int) = LayerOp(ops, alpha, guiScale, bounds.shifted(dx, dy), effect, mode)
+
+    fun handOff(next: LayerOp, dx: Int, dy: Int) {
+        if (handedOff) return
+        handedOff = true
+        val t = target ?: return
+        next.target = t
+        next.effectTarget = effectTarget
+        next.effectUniforms = effectUniforms
+        next.composite = composite?.takeUnless { it.closed }?.shifted(dx, dy)
+        next.usedFrame = usedFrame
+        next.seenAt = seenAt
+        active.remove(this)
+        active.add(next)
+        target = null
+        effectTarget = null
+        effectUniforms = null
+        composite = null
+    }
 
     fun faded(a: Float): LayerOp {
         fadedOp?.let { if (fadedAlpha == a) return it }
@@ -2477,6 +2609,7 @@ internal class LayerOp private constructor(
         effectUniforms?.close()
         effectUniforms = null
         composite = null
+        if (handedOff) return
         for (i in ops.indices) {
             val op = ops[i]
             if (op is LayerOp) op.release()
@@ -2525,7 +2658,7 @@ internal class LayerOp private constructor(
         val a = ColorMath.alphaByte(alpha)
         val l = bounds.left() + ox; val t = bounds.top() + oy; val r = bounds.right() + ox; val b = bounds.bottom() + oy
         val box = if (ox == 0f && oy == 0f) bounds else bounds.shifted(-ox.roundToInt(), -oy.roundToInt())
-        val pipeline = if (mode == PolyRenderer.BLEND_SRC_OVER) RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA else BlendPipelines.of(mode, true)
+        val pipeline = if (mode == PolyRenderer.BLEND_SRC_OVER) PolyGuiPipelines.premultiplied else BlendPipelines.of(mode, true)
         return compositeMesh(view, shown, Matrix3x2f(), l, t, r, b, w.toFloat(), h.toFloat(), a * 0x01010101, box, null, pipeline)
             .also { composite = it }
     }
@@ -2771,7 +2904,8 @@ interface StackingGuiRenderState {
     fun `polycompose$setStacking`(stacking: Boolean)
 }
 
-class AbstractTextureRef(val texture: DynamicTexture) {
+//~ if >= 26.4 'DynamicTexture' -> 'TextureResources'
+class AbstractTextureRef(val texture: TextureResources) {
     private var linearSetup: TextureSetup? = null
     private var nearestSetup: TextureSetup? = null
 
@@ -2810,8 +2944,12 @@ internal object GlyphAtlas {
         map[page]?.let { return it }
         uploadedRevision = -1L
         scanAt = min(scanAt, frame + RELEASE_FRAMES + 1)
-        val texture = DynamicTexture({ "polycompose_glyphs_${map.size}" }, NativeImage(SIZE, SIZE, true))
+        //? if >= 26.4 {
+        val texture = NativeImage(SIZE, SIZE, true).use { TextureResources.from2dImage({ "polycompose_glyphs_${map.size}" }, it) }
+        //?} else {
+        /*val texture = DynamicTexture({ "polycompose_glyphs_${map.size}" }, NativeImage(SIZE, SIZE, true))
         texture.setPixels(NativeImage(1, 1, false))
+        *///?}
         val e = Entry(AbstractTextureRef(texture), 0, frame)
         map[page] = e
         if (page.retired) FrameProfiler.active.measure(ProfilePhase.Upload) { upload(page, e) }
@@ -2872,7 +3010,8 @@ internal object GlyphAtlas {
     private const val RELEASE_FRAMES = 600L
 }
 
-private fun writeTexture(texture: DynamicTexture, data: ByteBuffer, y: Int, w: Int, h: Int) {
+//~ if >= 26.4 'DynamicTexture' -> 'TextureResources'
+private fun writeTexture(texture: TextureResources, data: ByteBuffer, y: Int, w: Int, h: Int) {
     //? if >= 26.2 {
     RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.texture, data, 0, 0, 0, y, w, h)
     //?} else {
@@ -2907,7 +3046,10 @@ internal object BitmapTextures {
         RenderCounters.upload(px.size.toLong())
         val img = NativeImage(bitmap.width, bitmap.height, false)
         MemoryUtil.memByteBuffer(img.pointer, px.size).put(px)
-        val ref = AbstractTextureRef(DynamicTexture({ "polycompose_hud_image" }, img))
+        //? if >= 26.4 {
+        val ref = AbstractTextureRef(img.use { TextureResources.from2dImage({ "polycompose_hud_image" }, it) })
+        //?} else
+        //val ref = AbstractTextureRef(DynamicTexture({ "polycompose_hud_image" }, img))
         cache.add(bitmap, ref)
         return ref
     }

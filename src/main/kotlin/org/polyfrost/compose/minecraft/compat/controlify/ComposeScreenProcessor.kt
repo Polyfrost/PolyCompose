@@ -1,7 +1,7 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
-//? if > 1.8.9 {
-import androidx.compose.ui.geometry.Offset
+//? if controlify {
+/*import androidx.compose.ui.geometry.Offset
 import dev.isxander.controlify.Controlify
 import dev.isxander.controlify.api.bind.InputBindingSupplier
 import dev.isxander.controlify.bindings.ControlifyBindings
@@ -176,4 +176,4 @@ internal class ComposeScreenProcessor(screen: ComposeScreen) : ScreenProcessor<C
         val GAP: Component = Component.literal("   ")
     }
 }
-//?}
+*///?}

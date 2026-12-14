@@ -2030,6 +2030,11 @@ public final class org/polyfrost/compose/render/ImageSource$Url : org/polyfrost/
 	public final fun getUrl ()Ljava/lang/String;
 }
 
+public final class org/polyfrost/compose/render/OuterBorderKt {
+	public static final fun outerBorder-xT4_qwU (Landroidx/compose/ui/Modifier;FJLandroidx/compose/ui/graphics/Shape;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun outerBorder-xT4_qwU$default (Landroidx/compose/ui/Modifier;FJLandroidx/compose/ui/graphics/Shape;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
 public final class org/polyfrost/compose/render/PolyBackdrop {
 	public static final field $stable I
 	public static final field Companion Lorg/polyfrost/compose/render/PolyBackdrop$Companion;
@@ -2853,6 +2858,7 @@ public abstract class org/polyfrost/compose/render/PolyTessellator : org/polyfro
 	public fun clipPolygon ([F)V
 	public fun clipRRect (FFFFF)V
 	public fun clipRect (FFFF)V
+	public fun commitShifted (Ljava/lang/Object;)V
 	public fun deviceScale ()F
 	public fun deviceTransform ()[F
 	protected final fun drawBoxesSince (I)[F
