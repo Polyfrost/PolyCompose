@@ -317,19 +317,19 @@ internal object ComposeGuiActions {
 
     private val registered = EnumMap<ControllerButton, ActionAccessor>(ControllerButton::class.java)
 
-    private lateinit var scrollUp: ActionAccessor
-    lateinit var scrollDown: ActionAccessor
+    private var scrollUp: ActionAccessor? = null
+    var scrollDown: ActionAccessor? = null
         private set
-    private lateinit var scrollLeft: ActionAccessor
-    private lateinit var scrollRight: ActionAccessor
+    private var scrollLeft: ActionAccessor? = null
+    private var scrollRight: ActionAccessor? = null
 
     fun scroll(controller: Controller): Offset = Offset(
         axis(scrollRight, controller) - axis(scrollLeft, controller),
         axis(scrollDown, controller) - axis(scrollUp, controller),
     )
 
-    private fun axis(accessor: ActionAccessor, controller: Controller): Float =
-        accessor.onOrNull(controller)?.continuous()?.continuous ?: 0f
+    private fun axis(accessor: ActionAccessor?, controller: Controller): Float =
+        accessor?.onOrNull(controller)?.continuous()?.continuous ?: 0f
 
     fun registerAll(registry: ActionSpecRegistry) {
         scrollUp = register(registry, "gui_scroll_up")

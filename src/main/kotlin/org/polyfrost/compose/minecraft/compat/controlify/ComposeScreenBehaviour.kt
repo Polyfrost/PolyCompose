@@ -129,7 +129,7 @@ internal class ComposeScreenBehaviour(private val context: ScreenContext<out Com
             val glyph = ComposeGuiActions.glyph(controller, hint.button) ?: continue
             hints += hint(glyph, Component.literal(hint.label))
         }
-        hints += hint(ActionGlyphs.action(ComposeGuiActions.scrollDown), SCROLL)
+        ComposeGuiActions.scrollDown?.let { hints += hint(ActionGlyphs.action(it), SCROLL) }
         hints += hint(ActionGlyphs.action(VMOUSE_TOGGLE), CURSOR)
         val lines = wrap(hints, screen.width - GUIDE_MARGIN * 2) { font.width(it) }
         val top = placement == ControllerGuide.TopLeft || placement == ControllerGuide.TopRight
