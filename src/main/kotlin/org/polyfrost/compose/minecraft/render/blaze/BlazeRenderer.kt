@@ -2565,8 +2565,17 @@ internal class LayerOp private constructor(
     private var fadedAlpha = Float.NaN
 
     private var handedOff = false
+    private var source: List<(GuiGraphicsExtractor) -> Unit>? = null
+    private var sourceEffect: LayerEffect? = null
 
     fun moved(dx: Int, dy: Int) = LayerOp(ops, alpha, guiScale, bounds.shifted(dx, dy), effect, mode)
+
+    private fun records(src: List<(GuiGraphicsExtractor) -> Unit>, a: Float, scale: Float, b: ScreenRectangle, e: LayerEffect?, m: Int): Boolean {
+        val s = source ?: return false
+        if (s.size != src.size || alpha != a || guiScale != scale || mode != m || bounds != b || !sameEffect(sourceEffect, e)) return false
+        for (i in s.indices) if (s[i] !== src[i]) return false
+        return true
+    }
 
     fun handOff(next: LayerOp, dx: Int, dy: Int) {
         if (handedOff) return
@@ -2764,9 +2773,19 @@ internal class LayerOp private constructor(
             }
             val b = bounds?.intersection(screen) ?: return null
             if (b.width() <= 0 || b.height() <= 0) return null
+            for (i in active.indices) {
+                val live = active[i]
+                if (live.records(ops, alpha, guiScale, b, effect, mode)) return live
+            }
             val dx = b.left(); val dy = b.top()
-            return LayerOp(ops.map { shiftOp(it, dx, dy) }, alpha, guiScale, b, effect?.local(dx * guiScale, dy * guiScale), mode)
+            return LayerOp(ops.map { shiftOp(it, dx, dy) }, alpha, guiScale, b, effect?.local(dx * guiScale, dy * guiScale), mode).also {
+                it.source = ArrayList(ops)
+                it.sourceEffect = effect
+            }
         }
+
+        private fun sameEffect(a: LayerEffect?, b: LayerEffect?): Boolean = a === b || a != null && b != null &&
+            a.chain === b.chain && a.x0 == b.x0 && a.y0 == b.y0 && a.x1 == b.x1 && a.y1 == b.y1 && a.radius == b.radius && a.scale == b.scale
 
         fun retire(old: List<(GuiGraphicsExtractor) -> Unit>, next: List<(GuiGraphicsExtractor) -> Unit>) {
             if (!anyIndexed(old) { it is LayerOp }) return

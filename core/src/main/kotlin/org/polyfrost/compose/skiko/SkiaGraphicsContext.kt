@@ -137,7 +137,7 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
             same(translationX, l.translationX) && same(translationY, l.translationY) && same(left, l.left) && same(top, l.top) && matchesMoved(l)
 
         fun matchesMoved(l: PolyGraphicsLayer): Boolean =
-            same(alpha, l.alpha) && same(scaleX, l.scaleX) && same(scaleY, l.scaleY) && animating == l.animating &&
+            (renderEffect == null && colorFilter == null || same(alpha, l.alpha)) && same(scaleX, l.scaleX) && same(scaleY, l.scaleY) && animating == l.animating &&
                 same(rotationZ, l.rotationZ) && same(rotationX, l.rotationX) && same(rotationY, l.rotationY) &&
                 same(cameraDistance, l.cameraDistance) && size == l.size && outline == l.outline && clip == l.clip &&
                 same(shadowElevation, l.shadowElevation) && spotShadowColor == l.spotShadowColor && pivotOffset == l.pivotOffset &&
