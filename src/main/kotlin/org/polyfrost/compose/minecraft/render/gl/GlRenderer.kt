@@ -44,6 +44,9 @@ import kotlin.math.roundToInt
 
 //? if = 1.21.1 {
 /*import com.mojang.blaze3d.platform.GlStateManager
+import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.texture.TextureAtlasSprite
+import org.polyfrost.compose.minecraft.mc.AtlasSpriteRenderer
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.BufferUploader
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
@@ -57,7 +60,10 @@ import org.lwjgl.system.MemoryUtil
 
 class GlRenderer private constructor(
     private val inLive: Boolean, private val screenW: Int, private val screenH: Int,
-) : PolyTessellator(), TextureRenderer, CapturingRenderer {
+) : PolyTessellator(),
+    //? if = 1.21.1
+    //AtlasSpriteRenderer,
+    TextureRenderer, CapturingRenderer {
     private constructor(inLive: Boolean) : this(inLive, McWindow.viewportWidth(), McWindow.viewportHeight())
 
     constructor() : this(false)
@@ -482,6 +488,20 @@ class GlRenderer private constructor(
         val y0 = y * state.sy + state.ty
         quadPx(x0, y0, x0 + w * state.sx, y0 + h * state.sy, u0, v0, u1, v1, (a shl 24) or (a shl 16) or (a shl 8) or a)
     }
+
+    //? if = 1.21.1 {
+    /*override fun atlasSprite(sprite: TextureAtlasSprite, x: Float, y: Float, w: Float, h: Float, alpha: Float): Boolean {
+        beginDraw()
+        val a = ColorMath.alphaByte(alpha * state.alpha)
+        if (a == 0) return true
+        // nearest stays off: drawing nearest resets the texture to linear afterwards, and game atlases are already nearest
+        begin(GlTextures.external(Minecraft.getInstance().textureManager.getTexture(sprite.atlasLocation()).id), false)
+        val x0 = x * state.sx + state.tx
+        val y0 = y * state.sy + state.ty
+        quadPx(x0, y0, x0 + w * state.sx, y0 + h * state.sy, sprite.u0, sprite.v0, sprite.u1, sprite.v1, (a shl 24) or 0xFFFFFF)
+        return true
+    }
+    *///?}
 
     override fun backdropGlass(x: Float, y: Float, w: Float, h: Float, radius: Float, band: Float, refraction: Float, alpha: Float) {
         beginDraw()
