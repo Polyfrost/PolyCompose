@@ -1,10 +1,18 @@
 # Changelog
 
-## [Unreleased]
+## [3.1.7]
 
 - Fixed resource packs with core shader overrides, such as Immersive Interfaces, drawing stretched copies of text and icons over the UI
-- API: `ComposeScreen.isPointerOverContent()` tells whether the screen's content would take a click at the mouse (a pointer target, a popup or dialog under it, or a dialog or focusable popup that takes clicks outside itself), so HUD overlays can leave those clicks to the screen
+- Fixed the game freezing or running out of memory when the window has a zero width or height
+- Fixed a screen reopened from its own click opening blank
+- Fixed chroma HUD text freezing on 1.8.9
+- Fixed one HUD failing to recompose freezing every other HUD
+- Faster scrolling in lazy lists and grids, and cached layers are no longer redrawn every frame while they move
+- Faster animated radial gradients
+- HUDs now only composite the parts that were drawn on 1.8.9 and 1.21.1
 - API: Added `BlazeHudLayer` and `GlHost.newHudLayer()` for a second cached HUD layer that can be drawn at another point in the frame
+- API: `ComposeScreen.isPointerOverContent()` tells whether the screen's content would take a click at the mouse (a pointer target, a popup or dialog under it, or a dialog or focusable popup that takes clicks outside itself), so HUD overlays can leave those clicks to the screen
+- API: Added `McSprites.mobEffectSprite` and `McSprites.drawAtlasSprite` to draw vanilla atlas sprites with their live animation frame
 
 ## [3.1.6]
 
