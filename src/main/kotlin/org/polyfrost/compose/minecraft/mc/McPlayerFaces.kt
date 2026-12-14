@@ -19,6 +19,7 @@ import java.net.URI
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 import java.util.UUID
+import java.util.concurrent.CancellationException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
 import net.minecraft.client.Minecraft
@@ -344,11 +345,11 @@ object McPlayerFaces {
     }
 
     private fun fetch(entry: Entry) {
-        if (!remoteFetchAllowed) {
+        val outcome = runCatching { download(entry.id) }
+        if (outcome.exceptionOrNull() is CancellationException) {
             entry.fetching = false
             return
         }
-        val outcome = runCatching { download(entry.id) }
         val layers = outcome.getOrNull()
         if (outcome.isSuccess) {
             RenderThread.schedule {
@@ -371,10 +372,12 @@ object McPlayerFaces {
     }
 
     private fun download(id: UUID): McSkinLayers? {
+        if (!remoteFetchAllowed) throw CancellationException()
         val profile = httpGet("https://sessionserver.mojang.com/session/minecraft/profile/${id.toString().replace("-", "")}") ?: return null
         val encoded = TEXTURES_VALUE.find(String(profile, StandardCharsets.UTF_8))?.groupValues?.get(1) ?: return null
         val textures = String(Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8)
         val url = SKIN_URL.find(textures)?.groupValues?.get(1) ?: return null
+        if (!remoteFetchAllowed) throw CancellationException()
         val bytes = httpGet(url) ?: return null
         val skin = PolyBitmap.decode(bytes) ?: return null
         return buildLayers(url, skin, opaqueFace = true)
