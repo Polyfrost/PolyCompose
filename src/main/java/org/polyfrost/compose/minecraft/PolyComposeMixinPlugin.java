@@ -95,6 +95,8 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         mixins.add("render.Mixin_GuiRenderStateStacking");
         mixins.add("render.GuiRenderStateBlurAccessor");
         //?}
+        //? if >= 26.3
+        mixins.add("render.Mixin_FallbackShaderSource");
         return mixins;
     }
 
