@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
-//? if controlify {
+//? if controlify3 {
 /*import dev.isxander.controlify.Controlify
 import dev.isxander.controlify.InputMode
 import dev.isxander.controlify.api.ControlifyApi

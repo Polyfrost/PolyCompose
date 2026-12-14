@@ -25,6 +25,10 @@
   "polycompose.controller.options": "Options",
   "polycompose.binding.gui_left_trigger": "Menu: previous item",
   "polycompose.binding.gui_right_trigger": "Menu: next item",
+  "polycompose.binding.gui_scroll_up": "Menu: scroll up",
+  "polycompose.binding.gui_scroll_down": "Menu: scroll down",
+  "polycompose.binding.gui_scroll_left": "Menu: scroll left",
+  "polycompose.binding.gui_scroll_right": "Menu: scroll right",
   "polycompose.binding.gui_right_stick": "Menu: right stick click",
   "polycompose.binding.gui_start": "Menu: start",
   "polycompose.binding.gui_back": "Menu: view"

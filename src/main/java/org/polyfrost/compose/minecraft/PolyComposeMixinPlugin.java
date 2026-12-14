@@ -16,6 +16,7 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.polyfrost.compose.minecraft.compat.ControlifyEntrypointAdapter;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
@@ -115,12 +116,24 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         //mixins.add("render.Mixin_CoveredScreenOrder");
         //? if = 1.8.9
         //if (FabricLoader.getInstance().isModLoaded("blur")) mixins.add("compat.Mixin_LegacyGuiBlur");
-        //? if controlify
-        //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyBack");
-        //? if controlify
-        //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayBindings");
-        //? if controlify
-        //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayKeys");
+        //? if controlify3
+        //if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyBack");
+        //? if controlify3
+        //if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyVirtualMouseBack");
+        //? if controlify3
+        //if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyGameplayBindings");
+        //? if controlify3
+        //if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyGameplayKeys");
+        //? if controlify4
+        if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyActivators");
+        //? if controlify4
+        if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyDefaultBinds");
+        //? if controlify4
+        if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyCapturePause");
+        //? if controlify4
+        if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyRadial");
+        //? if controlify3 || controlify4
+        if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyLookCapture");
         //? if >= 26.1 {
         mixins.add("render.Mixin_GuiItemAtlasSizes");
         //?} elif >= 1.21.8 {
