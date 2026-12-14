@@ -139,6 +139,7 @@ object McPlayerFaces {
     private class TextureLayers(val result: McSkinLayersResult, val readAt: Long, val location: Identifier?, val owner: Any?)
 
     private val revisionState = mutableIntStateOf(0)
+    @Volatile private var lastLocalId: UUID? = null
     private val entries = lru<UUID, Entry>()
     private val fetchQueue = ArrayDeque<Entry>()
     private var activeFetches = 0
@@ -152,6 +153,13 @@ object McPlayerFaces {
     @JvmStatic
     val revision: Int
         get() = revisionState.intValue
+
+    internal fun checkLocalPlayer() {
+        val id = localPlayerId()
+        if (id == lastLocalId) return
+        lastLocalId = id
+        bump()
+    }
 
     @JvmStatic
     fun localPlayerId(): UUID? = runCatching {
@@ -669,6 +677,7 @@ private fun KeepFaceFresh(id: UUID?) {
     LaunchedEffect(id) {
         while (true) {
             delay(FACE_REFRESH_MS)
+            if (id == null) McPlayerFaces.checkLocalPlayer()
             McPlayerFaces.layers(id)
         }
     }
