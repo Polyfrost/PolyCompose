@@ -132,6 +132,14 @@ object McPlayerFaces {
     @Volatile private var hooksQueued = false
     private var ticks = 0
 
+    /**
+     * Whether skins the client has not loaded may be requested from Mojang's session server.
+     * When false, heads come from skins the client already has or the default skin.
+     */
+    @JvmStatic
+    @Volatile
+    var remoteFetchAllowed: Boolean = true
+
     @JvmStatic
     val revision: Int
         get() = revisionState.intValue
@@ -306,6 +314,7 @@ object McPlayerFaces {
     }
 
     private fun ensureFetch(entry: Entry) {
+        if (!remoteFetchAllowed) return
         synchronized(entry) {
             if (entry.settled || entry.fetching) return
             entry.fetching = true
@@ -335,6 +344,10 @@ object McPlayerFaces {
     }
 
     private fun fetch(entry: Entry) {
+        if (!remoteFetchAllowed) {
+            entry.fetching = false
+            return
+        }
         val outcome = runCatching { download(entry.id) }
         val layers = outcome.getOrNull()
         if (outcome.isSuccess) {
