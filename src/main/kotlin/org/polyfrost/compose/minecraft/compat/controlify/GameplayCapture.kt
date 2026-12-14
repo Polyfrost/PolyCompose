@@ -1,7 +1,7 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
 //? if controlify {
-import dev.isxander.controlify.api.bind.InputBinding
+/*import dev.isxander.controlify.api.bind.InputBinding
 import dev.isxander.controlify.bindings.BindContext
 import dev.isxander.controlify.bindings.ControlifyBindings
 import dev.isxander.controlify.ingame.ControllerPlayerMovement
@@ -45,4 +45,4 @@ internal object GameplayCapture {
             binding.id() != ControlifyBindings.PAUSE.bindId() &&
             !ControlifyActions.isAction(binding)
 }
-//?}
+*///?}

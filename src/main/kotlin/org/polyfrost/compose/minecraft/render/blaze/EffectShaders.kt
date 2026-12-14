@@ -7,9 +7,9 @@ import com.mojang.renderpearl.api.pipeline.ShaderType
 /*import com.mojang.blaze3d.shaders.ShaderType
 *///?}
 //? if 26.3 {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
-//?} else
-//import com.mojang.blaze3d.pipeline.RenderPipeline
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline
+*///?} else
+import com.mojang.blaze3d.pipeline.RenderPipeline
 import java.util.concurrent.ConcurrentHashMap
 //? if < 26.3
 //import net.minecraft.client.Minecraft

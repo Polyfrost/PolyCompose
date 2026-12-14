@@ -1,7 +1,7 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
 //? if controlify {
-import androidx.compose.ui.focus.FocusDirection
+/*import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.geometry.Offset
 import com.mojang.blaze3d.platform.InputConstants
 import dev.isxander.controlify.Controlify
@@ -198,4 +198,4 @@ internal class ComposeScreenProcessor(screen: ComposeScreen) : ScreenProcessor<C
         val GAP: Component = Component.literal("   ")
     }
 }
-//?}
+*///?}

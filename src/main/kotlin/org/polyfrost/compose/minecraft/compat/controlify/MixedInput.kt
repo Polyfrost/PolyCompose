@@ -1,7 +1,7 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
 //? if controlify {
-import dev.isxander.controlify.Controlify
+/*import dev.isxander.controlify.Controlify
 import dev.isxander.controlify.InputMode
 import dev.isxander.controlify.api.ControlifyApi
 import dev.isxander.controlify.controller.ControllerEntity
@@ -121,4 +121,4 @@ internal object MixedInput : GameInputLayer {
         cursorY = Double.NaN
     }
 }
-//?}
+*///?}

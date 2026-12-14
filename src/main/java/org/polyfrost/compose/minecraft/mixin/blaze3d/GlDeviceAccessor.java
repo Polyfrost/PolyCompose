@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 import com.mojang.renderpearl.backend.opengl.FrameBufferCache;
 //?}
 //? if >= 26.4
-//import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 @Mixin(targets = "com.mojang.renderpearl.backend.opengl.GlDevice")
 public interface GlDeviceAccessor {
@@ -22,8 +22,8 @@ public interface GlDeviceAccessor {
     //? }
     //? if >= 26.4 {
 
-    /*@Invoker("stateManager")
+    @Invoker("stateManager")
     GlStateManager polycompose$getStateManager();
-    *///?}
+    //?}
 }
 //? }
