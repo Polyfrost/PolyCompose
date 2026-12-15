@@ -40,7 +40,7 @@ internal object ProfilerKeybind {
     //? if >= 1.21.9 {
     private fun create(): KeyMapping {
         val category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("polycompose", "main"))
-        return KeyMapping(NAME, InputConstants.KEY_F9, category)
+        return KeyMapping(NAME, InputConstants.UNKNOWN.value, category)
     }
     //?} else {
     /*private const val CATEGORY = "key.categories.polycompose"
@@ -48,21 +48,21 @@ internal object ProfilerKeybind {
     private fun create(): KeyMapping {
         val order = KeyMappingAccessor.`polycompose$categorySortOrder`()
         if (CATEGORY !in order) order[CATEGORY] = (order.values.maxOrNull() ?: 0) + 1
-        return KeyMapping(NAME, InputConstants.KEY_F9, CATEGORY)
+        return KeyMapping(NAME, InputConstants.UNKNOWN.value, CATEGORY)
     }
     *///?}
     //?} else {
     /*private const val CATEGORY = "key.categories.polycompose"
-    private const val F9 = 67
+    private const val UNBOUND = 0
 
     @Suppress("USELESS_ELVIS", "SENSELESS_COMPARISON")
     fun register() {
         if (mapping != null || !useMapping) return
         val minecraft = Minecraft.getInstance()
         if (minecraft == null || minecraft.options == null) {
-            KeybindEvents.REGISTER_KEYBINDS.register { mapping = KeybindRegistry.register(NAME, F9, CATEGORY) }
+            KeybindEvents.REGISTER_KEYBINDS.register { mapping = KeybindRegistry.register(NAME, UNBOUND, CATEGORY) }
         } else {
-            mapping = KeybindRegistry.register(NAME, F9, CATEGORY)
+            mapping = KeybindRegistry.register(NAME, UNBOUND, CATEGORY)
         }
     }
     *///?}
