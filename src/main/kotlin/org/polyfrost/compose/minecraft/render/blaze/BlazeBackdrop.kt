@@ -7,13 +7,15 @@ import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout
 import com.mojang.renderpearl.api.pipeline.BlendFunction
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.pipeline.UniformType
 //?} else {
 /*import com.mojang.blaze3d.pipeline.BlendFunction
-import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.shaders.UniformType
 *///?}
+//? if 26.3 {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline
+*///?} else
+import com.mojang.blaze3d.pipeline.RenderPipeline
 //? if 26.2
 //import com.mojang.blaze3d.pipeline.BindGroupLayout
 //? if >= 26.1 && < 26.3
@@ -31,10 +33,14 @@ import java.util.Optional
 import org.joml.Vector4f
 import org.joml.Vector4fc
 //?} else {
-/*import com.mojang.blaze3d.textures.TextureFormat
+/*import com.mojang.renderpearl.api.textures.TextureFormat
 import java.util.OptionalInt
 *///?}
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.pipeline.RenderPipelines
+//? if >= 26.4 {
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
+import net.minecraft.client.renderer.RenderPassLayouts
+//?}
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.host.BackdropSample
 import org.polyfrost.compose.minecraft.platform.HostEvents
@@ -115,9 +121,11 @@ internal object BlazeBackdrop {
     }
 
     fun pipeline(location: String, fragment: String, blend: Boolean, vararg uniforms: String): RenderPipeline {
-        val builder = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+        //~ if >= 26.4 'POST_PROCESSING_SNIPPET)' -> 'GLOBALS_SNIPPET).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)'
+        val builder = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .withLocation(Identifier.fromNamespaceAndPath("polycompose", location))
-            .withVertexShader("core/screenquad")
+            //~ if >= 26.4 'screenquad' -> 'screentriangle'
+            .withVertexShader("core/screentriangle")
             .withFragmentShader(Identifier.fromNamespaceAndPath("polycompose", fragment))
         //? if >= 26.2 {
         val layout = BindGroupLayout.builder()
@@ -145,7 +153,8 @@ internal object BlazeBackdrop {
         if (pipeline in failed) return false
         val ok = try {
             //? if >= 26.3 {
-            RenderSystem.getCompiledPipelineNullable(pipeline) != null
+            //~ if >= 26.4 '(pipeline)' -> '(pipeline, RenderPassLayouts.COLOR_ONLY.subpass(0))'
+            RenderSystem.getCompiledPipelineNullable(pipeline, RenderPassLayouts.COLOR_ONLY.subpass(0)) != null
             //?} else
             //RenderSystem.getDevice().precompilePipeline(pipeline).isValid
         } catch (e: Exception) {
@@ -471,7 +480,8 @@ internal object BlazeBackdrop {
         //?} else
         //val clearColor = if (clear) OptionalInt.of(0) else OptionalInt.empty()
         EffectGpuTimer.count(EffectGpuTimer.PASSES)
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass({ "PolyCompose backdrop" }, out, clearColor).use { rp ->
+        //~ if >= 26.4 ', out,' -> ', RenderPassLayouts.COLOR_ONLY, out,'
+        RenderSystem.getDevice().createCommandEncoder().createRenderPass({ "PolyCompose backdrop" }, RenderPassLayouts.COLOR_ONLY, out, clearColor).use { rp ->
             RenderSystem.bindDefaultUniforms(rp)
             block(rp)
         }
@@ -479,29 +489,23 @@ internal object BlazeBackdrop {
 
     private fun setPipeline(rp: RenderPass, pipeline: RenderPipeline) {
         //? if >= 26.3 {
-        rp.setPipeline(RenderSystem.getCompiledPipeline(pipeline))
+        //~ if >= 26.4 '(pipeline))' -> '(pipeline, rp.activeSubpass()))'
+        rp.setPipeline(RenderSystem.getCompiledPipeline(pipeline, rp.activeSubpass()))
         //?} else
         //rp.setPipeline(pipeline)
     }
 
     private fun bindSource(rp: RenderPass, view: GpuTextureView, linear: Boolean) {
-        //? if >= 1.21.11
         val sampler = RenderSystem.getSamplerCache().getClampToEdge(if (linear) FilterMode.LINEAR else FilterMode.NEAREST)
         //? if >= 26.3 {
         rp.setUniform("Source", view, sampler)
-        //?} elif >= 1.21.11 {
+        //?} else {
         /*rp.bindTexture("Source", view, sampler)
-        *///?} else {
-        /*legacyFilter(view, if (linear) FilterMode.LINEAR else FilterMode.NEAREST)
-        rp.bindSampler("Source", view)
         *///?}
     }
 
     private fun drawTriangle(rp: RenderPass) {
         RenderCounters.batch(3)
-        // 1.21.8 needs a vertex buffer bound even though screenquad reads none
-        //? if = 1.21.8
-        //rp.setVertexBuffer(0, RenderSystem.getQuadVertexBuffer())
         //? if >= 26.2 {
         rp.draw(3, 1, 0, 0)
         //?} else
@@ -587,10 +591,11 @@ internal object BlazeBackdrop {
                 ?: device.createBuffer({ "PolyCompose backdrop sample" }, GpuBuffer.USAGE_COPY_DST or GpuBuffer.USAGE_MAP_READ, SAMPLE_BYTES)
             buffer = b
             val read = PendingRead(b, key, frame)
-            //? if >= 1.21.11 {
-            device.createCommandEncoder().copyTextureToBuffer(target.texture, b, 0L, { read.done = true }, 0, 0, 0, SAMPLE_GRID, SAMPLE_GRID)
+            //? if >= 26.4 {
+            device.createCommandEncoder().copyTextureToBuffer(target.texture, b, 0L, 0, 0, 0, SAMPLE_GRID, SAMPLE_GRID)
+            RenderSystem.queueFencedTask { read.done = true }
             //?} else
-            //device.createCommandEncoder().copyTextureToBuffer(target.texture, b, 0, { read.done = true }, 0, 0, 0, SAMPLE_GRID, SAMPLE_GRID)
+            //device.createCommandEncoder().copyTextureToBuffer(target.texture, b, 0L, { read.done = true }, 0, 0, 0, SAMPLE_GRID, SAMPLE_GRID)
             pendingReads += read
         } catch (e: Exception) {
             warnSample(e)
@@ -671,10 +676,7 @@ internal object BlazeBackdrop {
     private const val POOL_STEP = 64
     private const val MAX_PENDING_READS = 8
     private const val MAX_SAMPLE_BUFFERS = 4
-    //? if >= 1.21.11 {
     private const val SAMPLE_BYTES = SAMPLE_GRID * SAMPLE_GRID * 4L
-    //?} else
-    //private const val SAMPLE_BYTES = SAMPLE_GRID * SAMPLE_GRID * 4
     private const val GAME_FRAME_SCALE = 4f
 }
 //?}

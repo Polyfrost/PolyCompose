@@ -124,34 +124,27 @@ internal class InlineCanvasSurface(val name: String) {
     //?} elif > 1.8.9 {
     /*fun draw(ctx: GuiGraphicsExtractor?, block: (PolyCanvas) -> Unit): Boolean {
         if (!GlHost.legacyGl) return false
-        //? if = 1.21.1 {
-        /^if (ctx != null && !GlHost.vanillaPipeline) return drawCached(ctx, true, block)
-        ^///?}
+        if (ctx != null && !GlHost.vanillaPipeline) return drawCached(ctx, true, block)
         ctx?.flush()
         val mc = Minecraft.getInstance()
-        //? if = 1.21.1 {
-        /^if (GlHost.vanillaPipeline) {
+        if (GlHost.vanillaPipeline) {
             val renderer = GlRenderer()
             block(PolyCanvas(renderer))
             mc.mainRenderTarget.bindWrite(true)
             renderer.drawVanilla(mc.window.width, mc.window.height, topDown = false)
             return true
         }
-        ^///?}
         return drawGl(RenderTargetFbo.getFboId(mc.mainRenderTarget), mc.window.width, mc.window.height, topDown = false, clear = false, block)
     }
 
     fun draw(ctx: GuiGraphicsExtractor?, dirty: Boolean, block: (PolyCanvas) -> Unit): Boolean {
         if (!GlHost.legacyGl) return false
-        //? if = 1.21.1 {
-        /^if (ctx != null && !GlHost.vanillaPipeline) return drawCached(ctx, dirty, block)
-        ^///?}
+        if (ctx != null && !GlHost.vanillaPipeline) return drawCached(ctx, dirty, block)
         ctx?.flush()
         val mc = Minecraft.getInstance()
         val w = mc.window.width
         val h = mc.window.height
-        //? if = 1.21.1 {
-        /^if (GlHost.vanillaPipeline) {
+        if (GlHost.vanillaPipeline) {
             val frame = vanillaFrame?.takeIf { !dirty && w == retainedW && h == retainedH && it.matches() } ?: run {
                 vanillaFrame = null
                 GlRenderer().also { block(PolyCanvas(it)) }
@@ -163,12 +156,10 @@ internal class InlineCanvasSurface(val name: String) {
             frame.drawVanilla(w, h, topDown = false)
             return true
         }
-        ^///?}
         return drawRetained(RenderTargetFbo.getFboId(mc.mainRenderTarget), w, h, dirty, block)
     }
 
-    //? if = 1.21.1 {
-    /^private var vanillaFrame: GlRenderer? = null
+    private var vanillaFrame: GlRenderer? = null
     private val textureId = Identifier.fromNamespaceAndPath("polycompose", "inline_canvas/" + pathSafe(name))
     private val offscreen = OffscreenTarget(depth = false)
     private var texture: TargetTexture? = null
@@ -231,11 +222,9 @@ internal class InlineCanvasSurface(val name: String) {
 
     private fun pathSafe(raw: String): String =
         raw.lowercase().map { if (it in 'a'..'z' || it in '0'..'9' || it in "_-./") it else '_' }.joinToString("")
-    ^///?}
 
     fun close() {
-        //? if = 1.21.1 {
-        /^vanillaFrame = null
+        vanillaFrame = null
         cached = null
         hasBounds = false
         offscreen.destroy()
@@ -243,7 +232,6 @@ internal class InlineCanvasSurface(val name: String) {
             texture = null
             Minecraft.getInstance().textureManager.release(textureId)
         }
-        ^///?}
         pooled = null
         releaseRetained()
     }

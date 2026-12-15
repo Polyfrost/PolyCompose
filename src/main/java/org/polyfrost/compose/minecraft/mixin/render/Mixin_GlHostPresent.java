@@ -10,8 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Minecraft.class)
 public class Mixin_GlHostPresent {
-    //~ if < 1.21.5 'blitToScreen()V' -> 'blitToScreen(II)V'
-    @Inject(method = "runTick", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;blitToScreen()V"), require = 0)
+    @Inject(method = "runTick", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;blitToScreen(II)V"), require = 0)
     private void polycompose$beforeBlit(boolean tick, CallbackInfo ci) {
         GlHost.INSTANCE.drawBeforeBlit();
     }

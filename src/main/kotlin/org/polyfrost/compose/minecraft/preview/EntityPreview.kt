@@ -50,6 +50,8 @@ import net.minecraft.client.renderer.SubmitNodeStorage
 import java.util.Optional
 import java.util.OptionalDouble
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher
+//? if >= 26.4
+import net.minecraft.client.renderer.RenderPassLayouts
 //?}
 
 private const val FULL_BRIGHT = 0xF000F0
@@ -269,6 +271,8 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
     client.gameRenderer.featureRenderDispatcher().prepareFrame(storage).use { frame ->
         RenderSystem.getDevice().createCommandEncoder().createRenderPass(
             { "polycompose_entity_preview" },
+            //? if >= 26.4
+            RenderPassLayouts.COLOR_DEPTH,
             colorView,
             Optional.empty(),
             depthView,
@@ -327,9 +331,6 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
     val dispatcher = client.entityRenderDispatcher
     val buffers = client.renderBuffers().bufferSource()
 
-    //? if = 1.21.8
-    val savedHitboxes = dispatcher.shouldRenderHitBoxes()
-
     try {
         PreviewNameTag.rendering = true
         PreviewNameTag.show = spec.showNameTag
@@ -340,26 +341,15 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
         entity.yRot = headRot
         entity.xRot = headPitch
         entity.xRotO = headPitch
-        //? if >= 1.21.8 {
-        client.gameRenderer.lighting.setupFor(Lighting.Entry.ENTITY_IN_UI)
-        //?} else
-        //Lighting.setupForEntityInInventory()
+        Lighting.setupForEntityInInventory()
         dispatcher.overrideCameraOrientation(cameraRotation.conjugate(Quaternionf()).rotateY(Math.PI.toFloat()))
         dispatcher.setRenderShadow(false)
-        //? if = 1.21.8
-        dispatcher.setRenderHitBoxes(false)
 
-        //? if >= 1.21.4 {
-        dispatcher.render(entity, 0.0, 0.0, 0.0, partialTick, pose, buffers, FULL_BRIGHT)
-        //?} else
-        //RenderSystem.runAsFancy { dispatcher.render(entity, 0.0, 0.0, 0.0, 0f, partialTick, pose, buffers, FULL_BRIGHT) }
+        RenderSystem.runAsFancy { dispatcher.render(entity, 0.0, 0.0, 0.0, 0f, partialTick, pose, buffers, FULL_BRIGHT) }
         buffers.endBatch()
     } finally {
         dispatcher.setRenderShadow(true)
-        //? if = 1.21.8
-        dispatcher.setRenderHitBoxes(savedHitboxes)
-        //? if < 1.21.8
-        //Lighting.setupFor3DItems()
+        Lighting.setupFor3DItems()
         entity.yBodyRot = savedBodyRot
         entity.yBodyRotO = savedBodyRotO
         entity.yHeadRot = savedHeadRot

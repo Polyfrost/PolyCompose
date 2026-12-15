@@ -47,10 +47,6 @@ class OffscreenTarget(val depth: Boolean = true) {
             /*val rt = TextureTarget(null, w, h, true, GpuFormat.RGBA8_UNORM)
             *///?} else if >= 1.21.11 {
             /*val rt = TextureTarget(null, w, h, true)
-            *///?} else if >= 1.21.5 {
-            /*val rt = TextureTarget(null, w, h, depth)
-            *///?} else if >= 1.21.4 {
-            /*val rt = TextureTarget(w, h, true)
             *///?} elif > 1.8.9 {
             /*val rt = TextureTarget(w, h, true, Minecraft.ON_OSX)
             *///?} else
@@ -89,11 +85,6 @@ class OffscreenTarget(val depth: Boolean = true) {
         /*val colorTex = rt.colorTexture ?: return
         val encoder = RenderSystem.getDevice().createCommandEncoder()
         encoder.clearColorTexture(colorTex, 0)
-        //? if < 1.21.10 {
-        /*        rt.depthTexture?.let { encoder.clearDepthTexture(it, 1.0) }
-        *///?}
-        *///?} elif >= 1.21.4 {
-        /*rt.clear()
         *///?} elif > 1.8.9 {
         /*rt.clear(Minecraft.ON_OSX)
         *///?} else
