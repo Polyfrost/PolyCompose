@@ -2572,7 +2572,7 @@ internal class LayerOp private constructor(
 
     private fun records(src: List<(GuiGraphicsExtractor) -> Unit>, a: Float, scale: Float, b: ScreenRectangle, e: LayerEffect?, m: Int): Boolean {
         val s = source ?: return false
-        if (s.size != src.size || alpha != a || guiScale != scale || mode != m || bounds != b || !sameEffect(sourceEffect, e)) return false
+        if (handedOff || s.size != src.size || alpha != a || guiScale != scale || mode != m || bounds != b || !sameEffect(sourceEffect, e)) return false
         for (i in s.indices) if (s[i] !== src[i]) return false
         return true
     }
