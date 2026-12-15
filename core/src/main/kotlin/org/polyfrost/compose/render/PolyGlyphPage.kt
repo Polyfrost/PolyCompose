@@ -465,7 +465,23 @@ public object PolyGlyphPage {
         if (Character.isEmojiPresentation(cp) || (next == EMOJI_VARIATION && Character.isEmoji(cp))) {
             r.emoji()?.let { if (it.glyph(cp) != 0) return it }
         }
+        if (isCjk(cp)) r.face(SYSTEM_FONT)?.let { if (it.glyph(cp) != 0) return it }
         return r.face(PolyTessellator.FALLBACK_FONT)
+    }
+
+    internal const val SYSTEM_FONT: String = "polycompose:system"
+
+    internal fun isCjk(cp: Int): Boolean {
+        if (cp < 0x1100) return false
+        return when (Character.UnicodeScript.of(cp)) {
+            Character.UnicodeScript.HANGUL, Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA,
+            Character.UnicodeScript.KATAKANA, Character.UnicodeScript.BOPOMOFO -> true
+            else -> when (Character.UnicodeBlock.of(cp)) {
+                Character.UnicodeBlock.CJK_SYMBOLS_AND_PUNCTUATION, Character.UnicodeBlock.HALFWIDTH_AND_FULLWIDTH_FORMS,
+                Character.UnicodeBlock.ENCLOSED_CJK_LETTERS_AND_MONTHS, Character.UnicodeBlock.CJK_COMPATIBILITY -> true
+                else -> false
+            }
+        }
     }
 
     @JvmStatic
