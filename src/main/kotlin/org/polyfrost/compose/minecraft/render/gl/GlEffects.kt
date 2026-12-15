@@ -546,6 +546,7 @@ internal object GlEffects {
         try {
             GlFbo.bind(GL30.GL_READ_FRAMEBUFFER, GlGlass.target)
             GlFbo.bind(GL30.GL_DRAW_FRAMEBUFFER, over.fbo)
+            GlFbo.clearTransparent()
             GlFbo.blit(gx, gy, gx + rw, gy + rh, 0, 0, cw, ch, GL11.GL_COLOR_BUFFER_BIT, filter)
             beginPasses()
             GL11.glEnable(GL11.GL_BLEND)
