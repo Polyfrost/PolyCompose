@@ -14,6 +14,7 @@ import dev.isxander.controlify.screenop.ScreenProcessorProvider
 import java.util.function.Consumer
 import kotlin.math.min
 import org.apache.logging.log4j.LogManager
+import org.apache.logging.log4j.Logger
 import org.polyfrost.compose.host.HostErrors
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.minecraft.hud.HudInput
@@ -90,7 +91,7 @@ class PolyComposeControlify : ControlifyEntrypoint {
     }
 
     private companion object {
-        val LOGGER = LogManager.getLogger("PolyCompose/Controlify")
+        val LOGGER: Logger = LogManager.getLogger("PolyCompose/Controlify")
 
         const val HUD_SCROLL_NOTCHES = 0.5f
     }

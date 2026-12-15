@@ -137,9 +137,9 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
                 val s = stages[i] as? PolyEffect.Blur ?: continue
                 val decal = i == 0 && !clampFirst
                 for (horizontal in BLUR_AXES) {
-                    val radius = if (horizontal) s.radiusX else s.radiusY
-                    if (radius <= 0f) continue
-                    val out = blurPass(buf, tmp, w, h, PolyEffect.sigmaOf(radius * scale), horizontal, decal)
+                    val blurRadius = if (horizontal) s.radiusX else s.radiusY
+                    if (blurRadius <= 0f) continue
+                    val out = blurPass(buf, tmp, w, h, PolyEffect.sigmaOf(blurRadius * scale), horizontal, decal)
                     if (out !== buf) {
                         tmp = buf
                         buf = out
@@ -156,13 +156,15 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
 
     private fun loadPremultiplied(o: Offscreen, buf: FloatArray, l: Int, t: Int, w: Int) {
         val px = o.pixels
-        for (y in o.y0..o.y1) for (x in o.x0..o.x1) {
-            val s = ((y - o.oy) * o.ow + x - o.ox) * 4
-            val a = (px[s + 3].toInt() and 0xFF) / 255f
-            if (a <= 0f) continue
-            val d = ((y - t) * w + x - l) * 4
-            for (ch in 0..2) buf[d + ch] = (px[s + ch].toInt() and 0xFF) / 255f * a
-            buf[d + 3] = a
+        for (y in o.y0..o.y1) {
+            for (x in o.x0..o.x1) {
+                val s = ((y - o.oy) * o.ow + x - o.ox) * 4
+                val a = (px[s + 3].toInt() and 0xFF) / 255f
+                if (a <= 0f) continue
+                val d = ((y - t) * w + x - l) * 4
+                for (ch in 0..2) buf[d + ch] = (px[s + ch].toInt() and 0xFF) / 255f * a
+                buf[d + 3] = a
+            }
         }
     }
 
@@ -212,7 +214,10 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
         for (line in 0 until h) {
             val base = line * w * 4
             for (i in 0 until w) {
-                var r = 0f; var g = 0f; var b = 0f; var a = 0f
+                var r = 0f
+                var g = 0f
+                var b = 0f
+                var a = 0f
                 for (j in k.indices) {
                     var at = i + j - rad
                     if (at < 0 || at >= w) {
@@ -221,10 +226,16 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
                     }
                     val s = base + at * 4
                     val kw = k[j]
-                    r += src[s] * kw; g += src[s + 1] * kw; b += src[s + 2] * kw; a += src[s + 3] * kw
+                    r += src[s] * kw
+                    g += src[s + 1] * kw
+                    b += src[s + 2] * kw
+                    a += src[s + 3] * kw
                 }
                 val d = base + i * 4
-                buf[d] = r; buf[d + 1] = g; buf[d + 2] = b; buf[d + 3] = a
+                buf[d] = r
+                buf[d + 1] = g
+                buf[d + 2] = b
+                buf[d + 3] = a
             }
         }
         return buf
@@ -269,24 +280,39 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
         val inv = 1.0 / (2 * r + 1)
         for (y in 0 until h) {
             val base = y * w * 4
-            var s0 = 0.0; var s1 = 0.0; var s2 = 0.0; var s3 = 0.0
+            var s0 = 0.0
+            var s1 = 0.0
+            var s2 = 0.0
+            var s3 = 0.0
             for (k in -r..r) {
                 if (decal && (k < 0 || k >= w)) continue
                 val i = base + k.coerceIn(0, w - 1) * 4
-                s0 += from[i]; s1 += from[i + 1]; s2 += from[i + 2]; s3 += from[i + 3]
+                s0 += from[i]
+                s1 += from[i + 1]
+                s2 += from[i + 2]
+                s3 += from[i + 3]
             }
             for (x in 0 until w) {
                 val d = base + x * 4
-                to[d] = (s0 * inv).toFloat(); to[d + 1] = (s1 * inv).toFloat(); to[d + 2] = (s2 * inv).toFloat(); to[d + 3] = (s3 * inv).toFloat()
+                to[d] = (s0 * inv).toFloat()
+                to[d + 1] = (s1 * inv).toFloat()
+                to[d + 2] = (s2 * inv).toFloat()
+                to[d + 3] = (s3 * inv).toFloat()
                 val add = x + r + 1
                 if (!decal || add < w) {
                     val i = base + min(add, w - 1) * 4
-                    s0 += from[i]; s1 += from[i + 1]; s2 += from[i + 2]; s3 += from[i + 3]
+                    s0 += from[i]
+                    s1 += from[i + 1]
+                    s2 += from[i + 2]
+                    s3 += from[i + 3]
                 }
                 val sub = x - r
                 if (!decal || sub >= 0) {
                     val i = base + max(sub, 0) * 4
-                    s0 -= from[i]; s1 -= from[i + 1]; s2 -= from[i + 2]; s3 -= from[i + 3]
+                    s0 -= from[i]
+                    s1 -= from[i + 1]
+                    s2 -= from[i + 2]
+                    s3 -= from[i + 3]
                 }
             }
         }
@@ -329,32 +355,39 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
             val hh = (box[3] - box[1]) / 2f
             if (hw > 0f && hh > 0f) {
                 val inset = min(max(box[4], 0f), min(hw, hh)) + 1f
-                ix0 = ceil(box[0] + inset - l - 0.5f).toInt(); ix1 = floor(box[2] - inset - l - 0.5f).toInt()
-                iy0 = ceil(box[1] + inset - t - 0.5f).toInt(); iy1 = floor(box[3] - inset - t - 0.5f).toInt()
+                ix0 = ceil(box[0] + inset - l - 0.5f).toInt()
+                ix1 = floor(box[2] - inset - l - 0.5f).toInt()
+                iy0 = ceil(box[1] + inset - t - 0.5f).toInt()
+                iy1 = floor(box[3] - inset - t - 0.5f).toInt()
             }
         }
-        for (y in 0 until h) for (x in 0 until w) {
-            val d = (y * w + x) * 4
-            val inside = box == null || y in iy0..iy1 && x in ix0..ix1
-            if (inside && m == null) continue
-            val cov = if (box == null || inside) 1f else coverage(l + x + 0.5f, t + y + 0.5f, box)
-            if (cov <= 0f) {
-                buf[d] = 0f; buf[d + 1] = 0f; buf[d + 2] = 0f; buf[d + 3] = 0f
-                continue
-            }
-            if (m != null) {
-                val a = buf[d + 3]
-                val u0 = if (a > 0f) buf[d] / a else 0f
-                val u1 = if (a > 0f) buf[d + 1] / a else 0f
-                val u2 = if (a > 0f) buf[d + 2] / a else 0f
-                val oa = (m[15] * u0 + m[16] * u1 + m[17] * u2 + m[18] * a + m[19] / 255f).coerceIn(0f, 1f)
-                for (ch in 0..2) {
-                    val i = ch * 5
-                    buf[d + ch] = (m[i] * u0 + m[i + 1] * u1 + m[i + 2] * u2 + m[i + 3] * a + m[i + 4] / 255f).coerceIn(0f, 1f) * oa
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                val d = (y * w + x) * 4
+                val inside = box == null || y in iy0..iy1 && x in ix0..ix1
+                if (inside && m == null) continue
+                val cov = if (box == null || inside) 1f else coverage(l + x + 0.5f, t + y + 0.5f, box)
+                if (cov <= 0f) {
+                    buf[d] = 0f
+                    buf[d + 1] = 0f
+                    buf[d + 2] = 0f
+                    buf[d + 3] = 0f
+                    continue
                 }
-                buf[d + 3] = oa
+                if (m != null) {
+                    val a = buf[d + 3]
+                    val u0 = if (a > 0f) buf[d] / a else 0f
+                    val u1 = if (a > 0f) buf[d + 1] / a else 0f
+                    val u2 = if (a > 0f) buf[d + 2] / a else 0f
+                    val oa = (m[15] * u0 + m[16] * u1 + m[17] * u2 + m[18] * a + m[19] / 255f).coerceIn(0f, 1f)
+                    for (ch in 0..2) {
+                        val i = ch * 5
+                        buf[d + ch] = (m[i] * u0 + m[i + 1] * u1 + m[i + 2] * u2 + m[i + 3] * a + m[i + 4] / 255f).coerceIn(0f, 1f) * oa
+                    }
+                    buf[d + 3] = oa
+                }
+                if (cov < 1f) for (ch in 0..3) buf[d + ch] *= cov
             }
-            if (cov < 1f) for (ch in 0..3) buf[d + ch] *= cov
         }
     }
 
@@ -374,7 +407,10 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
 
     private fun storeStraight(o: Offscreen, buf: FloatArray, l: Int, t: Int, w: Int, h: Int, dx: Int, dy: Int) {
         clear(o)
-        o.x0 = Int.MAX_VALUE; o.y0 = Int.MAX_VALUE; o.x1 = Int.MIN_VALUE; o.y1 = Int.MIN_VALUE
+        o.x0 = Int.MAX_VALUE
+        o.y0 = Int.MAX_VALUE
+        o.x1 = Int.MIN_VALUE
+        o.y1 = Int.MIN_VALUE
         val nl = max(0, l + dx)
         val nt = max(0, t + dy)
         val nr = min(target.width - 1, l + w - 1 + dx)
@@ -382,19 +418,27 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
         if (nl > nr || nt > nb) return
         cover(o, nl, nt, nr, nb)
         val px = o.pixels
-        for (y in nt..nb) for (x in nl..nr) {
-            val s = ((y - dy - t) * w + x - dx - l) * 4
-            val a = buf[s + 3]
-            if (a <= 0f) continue
-            val d = ((y - o.oy) * o.ow + x - o.ox) * 4
-            for (ch in 0..2) px[d + ch] = (buf[s + ch] / a * 255f + 0.5f).toInt().coerceIn(0, 255).toByte()
-            px[d + 3] = (a * 255f + 0.5f).toInt().coerceIn(0, 255).toByte()
+        for (y in nt..nb) {
+            for (x in nl..nr) {
+                val s = ((y - dy - t) * w + x - dx - l) * 4
+                val a = buf[s + 3]
+                if (a <= 0f) continue
+                val d = ((y - o.oy) * o.ow + x - o.ox) * 4
+                for (ch in 0..2) px[d + ch] = (buf[s + ch] / a * 255f + 0.5f).toInt().coerceIn(0, 255).toByte()
+                px[d + 3] = (a * 255f + 0.5f).toInt().coerceIn(0, 255).toByte()
+            }
         }
-        o.x0 = nl; o.y0 = nt; o.x1 = nr; o.y1 = nb
+        o.x0 = nl
+        o.y0 = nt
+        o.x1 = nr
+        o.y1 = nb
     }
 
     private fun Offscreen.grow(o: Offscreen) {
-        x0 = min(x0, o.x0); y0 = min(y0, o.y0); x1 = max(x1, o.x1); y1 = max(y1, o.y1)
+        x0 = min(x0, o.x0)
+        y0 = min(y0, o.y0)
+        x1 = max(x1, o.x1)
+        y1 = max(y1, o.y1)
     }
 
     private fun cover(o: Offscreen, l: Int, t: Int, r: Int, b: Int) {
@@ -404,11 +448,16 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
         var nr = r
         var nb = b
         if (o.ow > 0) {
-            nl = min(nl, o.ox); nt = min(nt, o.oy); nr = max(nr, o.ox + o.ow - 1); nb = max(nb, o.oy + o.oh - 1)
+            nl = min(nl, o.ox)
+            nt = min(nt, o.oy)
+            nr = max(nr, o.ox + o.ow - 1)
+            nb = max(nb, o.oy + o.oh - 1)
             val sx = max(LAYER_SLACK, (nr - nl + 1) / 4)
             val sy = max(LAYER_SLACK, (nb - nt + 1) / 4)
-            nl = max(0, nl - sx); nt = max(0, nt - sy)
-            nr = min(target.width - 1, nr + sx); nb = min(target.height - 1, nb + sy)
+            nl = max(0, nl - sx)
+            nt = max(0, nt - sy)
+            nr = min(target.width - 1, nr + sx)
+            nb = min(target.height - 1, nb + sy)
         }
         val nw = nr - nl + 1
         val px = take(nw * (nb - nt + 1) * 4)
@@ -418,7 +467,10 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
         clear(o)
         give(o.pixels)
         o.pixels = px
-        o.ox = nl; o.oy = nt; o.ow = nw; o.oh = nb - nt + 1
+        o.ox = nl
+        o.oy = nt
+        o.ow = nw
+        o.oh = nb - nt + 1
     }
 
     private fun clear(o: Offscreen) {
@@ -433,8 +485,12 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
         clear(o)
         give(o.pixels)
         o.pixels = EMPTY
-        o.ow = 0; o.oh = 0
-        o.x0 = Int.MAX_VALUE; o.y0 = Int.MAX_VALUE; o.x1 = Int.MIN_VALUE; o.y1 = Int.MIN_VALUE
+        o.ow = 0
+        o.oh = 0
+        o.x0 = Int.MAX_VALUE
+        o.y0 = Int.MAX_VALUE
+        o.x1 = Int.MIN_VALUE
+        o.y1 = Int.MIN_VALUE
     }
 
     private fun take(size: Int): ByteArray {
@@ -460,13 +516,15 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
             return
         }
         val src = o.pixels
-        for (y in o.y0..o.y1) for (x in o.x0..o.x1) {
-            val s = ((y - o.oy) * o.ow + x - o.ox) * 4
-            val i = ((y - dy) * stride + x - dx) * 4
-            val sa = (src[s + 3].toInt() and 0xFF) / 255f * alpha
-            for (ch in 0..2) this.src[ch] = (src[s + ch].toInt() and 0xFF) / 255f * sa
-            this.src[3] = sa
-            blendPixel(dst, i)
+        for (y in o.y0..o.y1) {
+            for (x in o.x0..o.x1) {
+                val s = ((y - o.oy) * o.ow + x - o.ox) * 4
+                val i = ((y - dy) * stride + x - dx) * 4
+                val sa = (src[s + 3].toInt() and 0xFF) / 255f * alpha
+                for (ch in 0..2) this.src[ch] = (src[s + ch].toInt() and 0xFF) / 255f * sa
+                this.src[3] = sa
+                blendPixel(dst, i)
+            }
         }
     }
 
@@ -503,12 +561,14 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
         for (y in o.y0..o.y1) {
             var s = ((y - o.oy) * o.ow + o.x0 - o.ox) * 4
             var i = ((y - dy) * stride + o.x0 - dx) * 4
-            for (x in o.x0..o.x1) {
+            repeat(o.x1 - o.x0 + 1) {
                 val sa = (src[s + 3].toInt() and 0xFF) / 255f * alpha
                 if (sa > 0f) {
                     val da = dst[i + 3].toInt() and 0xFF
                     if (da == 0) {
-                        dst[i] = src[s]; dst[i + 1] = src[s + 1]; dst[i + 2] = src[s + 2]
+                        dst[i] = src[s]
+                        dst[i + 1] = src[s + 1]
+                        dst[i + 2] = src[s + 2]
                         dst[i + 3] = (sa * 255f + 0.5f).toInt().toByte()
                     } else {
                         overFloat(src, s, dst, i, sa, da / 255f)
@@ -539,10 +599,12 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
                 k = 0L
                 q = sa * 255
             }
+
             255 -> {
                 k = 255 * (full - sa)
                 q = 255 * full
             }
+
             else -> {
                 k = da * (full - sa)
                 q = sa * 255 + k
@@ -641,15 +703,27 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
             val b = min(target.height - 1, ceil(bounds[3]).toInt())
             if (l > r || t > b) return
             cover(layer, l, t, r, b)
-            layer.x0 = min(layer.x0, l); layer.y0 = min(layer.y0, t)
-            layer.x1 = max(layer.x1, r); layer.y1 = max(layer.y1, b)
+            layer.x0 = min(layer.x0, l)
+            layer.y0 = min(layer.y0, t)
+            layer.x1 = max(layer.x1, r)
+            layer.y1 = max(layer.y1, b)
             px = layer.pixels
-            dstOx = layer.ox; dstOy = layer.oy; dstStride = layer.ow
-            dstX0 = l; dstY0 = t; dstX1 = r; dstY1 = b
+            dstOx = layer.ox
+            dstOy = layer.oy
+            dstStride = layer.ow
+            dstX0 = l
+            dstY0 = t
+            dstX1 = r
+            dstY1 = b
         } else {
             px = target.pixelsForDrawing()
-            dstOx = 0; dstOy = 0; dstStride = target.width
-            dstX0 = 0; dstY0 = 0; dstX1 = target.width - 1; dstY1 = target.height - 1
+            dstOx = 0
+            dstOy = 0
+            dstStride = target.width
+            dstX0 = 0
+            dstY0 = 0
+            dstX1 = target.width - 1
+            dstY1 = target.height - 1
         }
         if (texture is PolyGlyphPage.Page) {
             texPage = texture.pixels
@@ -676,12 +750,18 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
         val d = if (flip) b0 else d0
         val area = edge(v, a, b, v[d * 4], v[d * 4 + 1])
         if (!(area > 0f)) return
-        val ax = v[a * 4]; val ay = v[a * 4 + 1]
-        val bx = v[b * 4]; val by = v[b * 4 + 1]
-        val dx = v[d * 4]; val dy = v[d * 4 + 1]
-        val au = v[a * 4 + 2]; val av = v[a * 4 + 3]
-        val bu = v[b * 4 + 2]; val bv = v[b * 4 + 3]
-        val du = v[d * 4 + 2]; val dv = v[d * 4 + 3]
+        val ax = v[a * 4]
+        val ay = v[a * 4 + 1]
+        val bx = v[b * 4]
+        val by = v[b * 4 + 1]
+        val dx = v[d * 4]
+        val dy = v[d * 4 + 1]
+        val au = v[a * 4 + 2]
+        val av = v[a * 4 + 3]
+        val bu = v[b * 4 + 2]
+        val bv = v[b * 4 + 3]
+        val du = v[d * 4 + 2]
+        val dv = v[d * 4 + 3]
         // Solid fills all sample the white texel, so it is only looked up once
         val flat = au == bu && au == du && av == bv && av == dv
         val flatTexel = if (flat) sample(au, av) else 0
@@ -762,9 +842,25 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
         return !(wd < 0f || wd == 0f && !tlD)
     }
 
+    @Suppress("LongParameterList")
     private fun triangleTexel(
-        px: ByteArray, v: FloatArray, c: IntArray, a: Int, b: Int, d: Int, x: Int, y: Int, row: Int, area: Float,
-        tlA: Boolean, tlB: Boolean, tlD: Boolean, flat: Boolean, flatTexel: Int, fast: Boolean, premultiplied: Boolean,
+        px: ByteArray,
+        v: FloatArray,
+        c: IntArray,
+        a: Int,
+        b: Int,
+        d: Int,
+        x: Int,
+        y: Int,
+        row: Int,
+        area: Float,
+        tlA: Boolean,
+        tlB: Boolean,
+        tlD: Boolean,
+        flat: Boolean,
+        flatTexel: Int,
+        fast: Boolean,
+        premultiplied: Boolean,
     ) {
         val sx = x + 0.5f
         val sy = y + 0.5f
@@ -848,7 +944,10 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
         var o = from
         while (o <= to) {
             if (px[o + 3].toInt() == 0) {
-                px[o] = bytes[0]; px[o + 1] = bytes[1]; px[o + 2] = bytes[2]; px[o + 3] = bytes[3]
+                px[o] = bytes[0]
+                px[o + 1] = bytes[1]
+                px[o + 2] = bytes[2]
+                px[o + 3] = bytes[3]
             } else {
                 over(px, o, solid0, solid1, solid2, solidAlpha, FULL)
             }
@@ -864,9 +963,13 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
         val cb = color and 0xFF
         if (sa.toLong() == FULL) {
             if (mask) {
-                px[o] = -1; px[o + 1] = -1; px[o + 2] = -1
+                px[o] = -1
+                px[o + 1] = -1
+                px[o + 2] = -1
             } else {
-                px[o] = mul8(cr, t and 0xFF).toByte(); px[o + 1] = mul8(cg, t shr 8 and 0xFF).toByte(); px[o + 2] = mul8(cb, t shr 16 and 0xFF).toByte()
+                px[o] = mul8(cr, t and 0xFF).toByte()
+                px[o + 1] = mul8(cg, t shr 8 and 0xFF).toByte()
+                px[o + 2] = mul8(cb, t shr 16 and 0xFF).toByte()
             }
             px[o + 3] = -1
             return
@@ -877,19 +980,26 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
 
     private fun mul8(a: Int, b: Int): Int = (a * b + 127) / 255
 
+    @Suppress("CyclomaticComplexMethod")
     private fun rect(px: ByteArray, v: FloatArray, c: IntArray, q: Int, premultiplied: Boolean): Boolean {
         val color = c[q]
         if (c[q + 1] != color || c[q + 2] != color || c[q + 3] != color) return false
         val p = q * 4
-        val x0 = v[p]; val y0 = v[p + 1]
-        val x2 = v[p + 8]; val y2 = v[p + 9]
+        val x0 = v[p]
+        val y0 = v[p + 1]
+        val x2 = v[p + 8]
+        val y2 = v[p + 9]
         val turn = v[p + 4] == x0 && v[p + 5] == y2 && v[p + 12] == x2 && v[p + 13] == y0
         if (!turn && !(v[p + 4] == x2 && v[p + 5] == y0 && v[p + 12] == x0 && v[p + 13] == y2)) return false
-        val l = min(x0, x2); val r = max(x0, x2)
-        val t = min(y0, y2); val b = max(y0, y2)
+        val l = min(x0, x2)
+        val r = max(x0, x2)
+        val t = min(y0, y2)
+        val b = max(y0, y2)
         if (!(r - l > 0f && b - t > 0f && r - l < Float.POSITIVE_INFINITY && b - t < Float.POSITIVE_INFINITY)) return false
-        val u0 = v[p + 2]; val w0 = v[p + 3]
-        val u2 = v[p + 10]; val w2 = v[p + 11]
+        val u0 = v[p + 2]
+        val w0 = v[p + 3]
+        val u2 = v[p + 10]
+        val w2 = v[p + 11]
         if (v[p + 6] != (if (turn) u0 else u2) || v[p + 7] != (if (turn) w2 else w0)) return false
         if (v[p + 14] != (if (turn) u2 else u0) || v[p + 15] != (if (turn) w0 else w2)) return false
         val flat = u0 == u2 && w0 == w2
@@ -1029,8 +1139,10 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
         val y0 = floor(fy).toInt()
         val ax = fx - x0
         val ay = fy - y0
-        val c00 = texel(x0, y0); val c10 = texel(x0 + 1, y0)
-        val c01 = texel(x0, y0 + 1); val c11 = texel(x0 + 1, y0 + 1)
+        val c00 = texel(x0, y0)
+        val c10 = texel(x0 + 1, y0)
+        val c01 = texel(x0, y0 + 1)
+        val c11 = texel(x0 + 1, y0 + 1)
         var out = 0
         var shift = 0
         while (shift <= 24) {
@@ -1067,8 +1179,10 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
 
     // Evaluated in a canonical endpoint order so both triangles sharing an edge agree exactly on which side a pixel is
     private fun edge(v: FloatArray, i: Int, j: Int, x: Float, y: Float): Float {
-        val ax = v[i * 4]; val ay = v[i * 4 + 1]
-        val bx = v[j * 4]; val by = v[j * 4 + 1]
+        val ax = v[i * 4]
+        val ay = v[i * 4 + 1]
+        val bx = v[j * 4]
+        val by = v[j * 4 + 1]
         return if (ax < bx || ax == bx && ay < by) (bx - ax) * (y - ay) - (by - ay) * (x - ax)
         else -((ax - bx) * (y - by) - (ay - by) * (x - bx))
     }

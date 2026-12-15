@@ -30,7 +30,7 @@ object ArgentumGlyphs {
         private val scheduled = AtomicBoolean()
 
         fun glyph(cp: Int): McGlyph? {
-            glyphs[cp]?.let { return it.takeIf { it !== MISSING } }
+            glyphs[cp]?.let { cached -> return cached.takeIf { it !== MISSING } }
             if (RenderThread.isCurrent()) return resolve(cp).takeIf { it !== MISSING }
             pending.add(cp)
             if (scheduled.compareAndSet(false, true)) RenderThread.execute(::drain)

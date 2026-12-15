@@ -9,6 +9,7 @@ import com.mojang.renderpearl.api.pipeline.ShaderSource
 import java.lang.reflect.Field
 import java.util.concurrent.CompletableFuture
 import net.minecraft.util.Util
+import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 internal class PipelinePrecompile(private val pipelines: List<RenderPipeline>) {
@@ -19,13 +20,8 @@ internal class PipelinePrecompile(private val pipelines: List<RenderPipeline>) {
 
     fun step(): Boolean {
         val running = jobs ?: return start()
-        for (i in running.indices) {
-            val job = running[i]
-            if (!job.future.isDone) continue
-            running.removeAt(i)
-            finish(job)
-            break
-        }
+        val done = running.indexOfFirst { it.future.isDone }
+        if (done >= 0) finish(running.removeAt(done))
         return running.isEmpty()
     }
 
@@ -59,7 +55,7 @@ internal class PipelinePrecompile(private val pipelines: List<RenderPipeline>) {
     }
 
     private companion object {
-        val LOG = LoggerFactory.getLogger("PolyCompose/Warmup")
+        val LOG: Logger = LoggerFactory.getLogger("PolyCompose/Warmup")
 
         val currentField: Field? by lazy { reflect { RenderSystem::class.java.getDeclaredField("currentPipelineCache") } }
         val sourceField: Field? by lazy { reflect { PipelineCache::class.java.declaredFields.first { it.type == ShaderSource::class.java } } }

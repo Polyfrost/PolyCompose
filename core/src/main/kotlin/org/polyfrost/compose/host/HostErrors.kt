@@ -32,6 +32,8 @@ public object HostErrors {
 
     private fun signature(context: String, failure: Throwable): String {
         val root = generateSequence(failure) { it.cause.takeIf { cause -> cause !== it } }.take(16).last()
-        return "$context|${failure.javaClass.name}|${failure.message}|${failure.stackTrace.firstOrNull()}|${root.javaClass.name}|${root.stackTrace.firstOrNull()}"
+        val origin = failure.stackTrace.firstOrNull()?.toString().orEmpty()
+        val rootOrigin = root.stackTrace.firstOrNull()?.toString().orEmpty()
+        return "$context|${failure.javaClass.name}|${failure.message.orEmpty()}|$origin|${root.javaClass.name}|$rootOrigin"
     }
 }

@@ -12,6 +12,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 public class PolyComposeClock {
     private val clock = BroadcastFrameClock()
+
+    @Suppress("InjectDispatcher")
     private val scope = CoroutineScope(Dispatchers.Unconfined + clock)
 
     private val recomposerImpl = Recomposer(scope.coroutineContext).also { r ->

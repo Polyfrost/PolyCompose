@@ -3,6 +3,7 @@ package org.polyfrost.compose.minecraft.mixin.host;
 import org.polyfrost.compose.host.KeyState;
 import org.polyfrost.compose.minecraft.platform.GameKeyRouter;
 import org.polyfrost.compose.minecraft.screen.RawKeys;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -36,29 +37,34 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 //@Mixin(value = Keyboard.class, priority = 900, remap = false)
 public class Mixin_HostKeyboard {
     //? if >= 1.21.10 {
+    @AllowInjector(reason = "Runs on every input event, where a @WrapMethod would allocate an Operation on each call")
     @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     private void polycompose$routeKey(long handle, int action, KeyEvent event, CallbackInfo ci) {
         if (handle == McWindow.handle() && polycompose$consumed(event.key(), action)) ci.cancel();
     }
     //?} elif > 1.8.9 {
-    /*@Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
+    /*@AllowInjector(reason = "Runs on every input event, where a @WrapMethod would allocate an Operation on each call")
+    @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     private void polycompose$routeKey(long handle, int key, int scancode, int action, int mods, CallbackInfo ci) {
         if (handle == McWindow.handle() && polycompose$consumed(key, action)) ci.cancel();
     }
     *///?}
 
     //? if >= 1.21.10 {
+    @AllowInjector(reason = "Runs on every input event, where a @WrapMethod would allocate an Operation on each call")
     @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
     private void polycompose$routeChar(long handle, CharacterEvent event, CallbackInfo ci) {
         if (handle == McWindow.handle() && GameKeyRouter.consumeChar(event.codepoint())) ci.cancel();
     }
     //?} elif > 1.8.9 {
-    /*@Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
+    /*@AllowInjector(reason = "Runs on every input event, where a @WrapMethod would allocate an Operation on each call")
+    @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
     private void polycompose$routeChar(long handle, int codepoint, int modifiers, CallbackInfo ci) {
         if (handle == McWindow.handle() && GameKeyRouter.consumeChar(codepoint)) ci.cancel();
     }
     *///?} else {
-    /*@WrapOperation(method = "next", at = @At(value = "INVOKE", target = "Lorg/lwjgl/input/Keyboard;readNext()Z"))
+    /*@AllowInjector(reason = "Consumed events are skipped by reading the next one, so the original runs once per queued event")
+    @WrapOperation(method = "next", at = @At(value = "INVOKE", target = "Lorg/lwjgl/input/Keyboard;readNext()Z"))
     private static boolean polycompose$skipConsumed(Operation<Boolean> original) {
         boolean read;
         do {

@@ -26,12 +26,12 @@ public class Mixin_SkiaFrame {
     private int framebufferHeight;
 
     @Inject(method = "refreshFramebufferSize", at = @At("TAIL"))
-    void impl$onResize(CallbackInfo ci) {
+    void polycompose$onResize(CallbackInfo ci) {
         GlHost.INSTANCE.recreateSurface(this.framebufferWidth, this.framebufferHeight);
     }
     //?} else {
     /*@Inject(method = "resize", at = @At("TAIL"))
-    void impl$onResize(int width, int height, CallbackInfo ci) {
+    void polycompose$onResize(int width, int height, CallbackInfo ci) {
         GlHost.INSTANCE.recreateSurface(width, height);
     }
     *///?}
@@ -43,7 +43,7 @@ public class Mixin_SkiaFrame {
     /^@Inject(method = "updateDisplay()V", at = @At("HEAD"))
     ^///?} else
     //@Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/pipeline/RenderTarget;draw(II)V"))
-    void impl$onDraw(CallbackInfo ci) {
+    void polycompose$onDraw(CallbackInfo ci) {
         //? if > 1.8.9 {
         GlHost.INSTANCE.drawAtPresent();
         //?} else

@@ -297,7 +297,7 @@ internal class SharedHudScene private constructor(options: ComposeOptions) :
         return openScene {
             CompositionLocalProvider(*pointer.wheel.provided()) {
                 for (slot in slots.sortedWith(slotOrder)) {
-                    key(slot) { slot.host() }
+                    key(slot) { slot.Host() }
                 }
             }
         }

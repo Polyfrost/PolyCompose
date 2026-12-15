@@ -9,6 +9,7 @@ import org.polyfrost.compose.minecraft.platform.McScreens;
 import org.polyfrost.compose.minecraft.platform.McWindow;
 import org.polyfrost.compose.minecraft.screen.ComposeScreen;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 //? if >= 1.21.4 {
@@ -21,7 +22,9 @@ import com.mojang.blaze3d.platform.FramerateLimitTracker;
 /*@Mixin(value = Minecraft.class, priority = 1500)
 *///?}
 public class Mixin_MainMenuFpsUncap {
+    @Unique
     private static final int MAIN_MENU_FPS_HEADROOM = 60;
+    @Unique
     private static final int FALLBACK_MONITOR_REFRESH_RATE = 60;
 
     //? if > 1.8.9 {

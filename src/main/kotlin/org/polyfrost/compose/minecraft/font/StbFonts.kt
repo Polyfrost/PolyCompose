@@ -65,7 +65,9 @@ internal object StbFonts : PolyFont.Engine, PolyGlyphPage.Rasterizer {
                 val fontOffset = stbtt_GetFontOffsetForIndex(data, 0)
                 check(stbtt_InitFont(info, data, fontOffset)) { "stb_truetype can't read font" }
                 emScale = stbtt_ScaleForMappingEmToPixels(info, 1f)
-                val asc = IntArray(1); val desc = IntArray(1); val gap = IntArray(1)
+                val asc = IntArray(1)
+                val desc = IntArray(1)
+                val gap = IntArray(1)
                 stbtt_GetFontVMetrics(info, asc, desc, gap)
                 val post = table(data, fontOffset, "post", 12)
                 val ulPos = if (post < 0) Float.NaN else -data.s16(post + 8) * emScale
@@ -104,7 +106,8 @@ internal object StbFonts : PolyFont.Engine, PolyGlyphPage.Rasterizer {
         }
 
         private fun findAdvance(glyph: Int): Int {
-            val adv = IntArray(1); val lsb = IntArray(1)
+            val adv = IntArray(1)
+            val lsb = IntArray(1)
             synchronized(this) {
                 if (freed) return 0
                 stbtt_GetGlyphHMetrics(info, glyph, adv, lsb)
@@ -122,7 +125,9 @@ internal object StbFonts : PolyFont.Engine, PolyGlyphPage.Rasterizer {
         }
 
         fun metrics(size: Float) = PolyFont.Metrics(
-            unitMetrics[0] * size, unitMetrics[1] * size, unitMetrics[2] * size,
+            unitMetrics[0] * size,
+            unitMetrics[1] * size,
+            unitMetrics[2] * size,
             if (unitMetrics[3].isNaN()) size * 0.08f else unitMetrics[3] * size,
             if (unitMetrics[4].isNaN()) size * 0.06f else unitMetrics[4] * size,
             if (unitMetrics[5].isNaN() || unitMetrics[6] <= 0f) unitMetrics[0] * size / 3f else unitMetrics[5] * size,
@@ -138,7 +143,10 @@ internal object StbFonts : PolyFont.Engine, PolyGlyphPage.Rasterizer {
         }
 
         private fun rasterExact(id: Int, scale: Float, shiftX: Float): PolyGlyphPage.Raster? {
-            val x0 = IntArray(1); val y0 = IntArray(1); val x1 = IntArray(1); val y1 = IntArray(1)
+            val x0 = IntArray(1)
+            val y0 = IntArray(1)
+            val x1 = IntArray(1)
+            val y1 = IntArray(1)
             stbtt_GetGlyphBitmapBoxSubpixel(info, id, scale, scale, shiftX, 0f, x0, y0, x1, y1)
             val w = x1[0] - x0[0]
             val h = y1[0] - y0[0]
@@ -221,9 +229,12 @@ internal object StbFonts : PolyFont.Engine, PolyGlyphPage.Rasterizer {
                         val v = shape.get(i)
                         out += floatArrayOf(
                             v.type().toFloat(),
-                            m[0] * v.x() + m[2] * v.y() + m[4], m[1] * v.x() + m[3] * v.y() + m[5],
-                            m[0] * v.cx() + m[2] * v.cy() + m[4], m[1] * v.cx() + m[3] * v.cy() + m[5],
-                            m[0] * v.cx1() + m[2] * v.cy1() + m[4], m[1] * v.cx1() + m[3] * v.cy1() + m[5],
+                            m[0] * v.x() + m[2] * v.y() + m[4],
+                            m[1] * v.x() + m[3] * v.y() + m[5],
+                            m[0] * v.cx() + m[2] * v.cy() + m[4],
+                            m[1] * v.cx() + m[3] * v.cy() + m[5],
+                            m[0] * v.cx1() + m[2] * v.cy1() + m[4],
+                            m[1] * v.cx1() + m[3] * v.cy1() + m[5],
                         )
                     }
                 } finally {
@@ -252,9 +263,12 @@ internal object StbFonts : PolyFont.Engine, PolyGlyphPage.Rasterizer {
                     dy = local[1] * x + local[3] * dy
                 }
                 val child = floatArrayOf(
-                    m[0] * local[0] + m[2] * local[1], m[1] * local[0] + m[3] * local[1],
-                    m[0] * local[2] + m[2] * local[3], m[1] * local[2] + m[3] * local[3],
-                    m[0] * dx + m[2] * dy + m[4], m[1] * dx + m[3] * dy + m[5],
+                    m[0] * local[0] + m[2] * local[1],
+                    m[1] * local[0] + m[3] * local[1],
+                    m[0] * local[2] + m[2] * local[3],
+                    m[1] * local[2] + m[3] * local[3],
+                    m[0] * dx + m[2] * dy + m[4],
+                    m[1] * dx + m[3] * dy + m[5],
                 )
                 if (!collect(data.u16(c + 2), child, out, depth + 1)) return false
                 if (flags and MORE_COMPONENTS == 0) return true
@@ -288,7 +302,10 @@ internal object StbFonts : PolyFont.Engine, PolyGlyphPage.Rasterizer {
         }
 
         private fun rasterDilated(id: Int, scale: Float, pixelSize: Float, shiftX: Float): PolyGlyphPage.Raster? {
-            val w = IntArray(1); val h = IntArray(1); val xo = IntArray(1); val yo = IntArray(1)
+            val w = IntArray(1)
+            val h = IntArray(1)
+            val xo = IntArray(1)
+            val yo = IntArray(1)
             val sdf = stbtt_GetGlyphSDF(info, scale, id, SDF_PAD, SDF_EDGE.toByte(), SDF_SCALE, w, h, xo, yo) ?: return null
             try {
                 val bias = 0.5f + DILATE * sqrt(pixelSize)
@@ -385,7 +402,7 @@ internal object StbFonts : PolyFont.Engine, PolyGlyphPage.Rasterizer {
             val id = face.glyph(cp)
             val fallback = if (id == 0 && !Character.isWhitespace(cp)) PolyGlyphPage.fallback(cp, if (i < text.length) text.codePointAt(i) else 0) else null
             val fid = fallback?.glyph(cp) ?: 0
-            if (fid != 0) extra += fallback!!.advance(fid) else units += face.advanceUnits(id)
+            if (fallback != null && fid != 0) extra += fallback.advance(fid) else units += face.advanceUnits(id)
             val kernable = fid == 0 && id != 0 && PolyGlyphPage.kernable(cp)
             if (kernable && kernGlyph != 0) extra += face.kern(kernGlyph, id)
             kernGlyph = if (kernable) id else 0

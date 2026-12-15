@@ -70,12 +70,13 @@ open class HudLayer(
         private set
 
     @Composable
+    @Suppress("ComposableNaming")
     protected open fun decorate(content: @Composable () -> Unit) {
         options.Decorate(this, content)
     }
 
     @Composable
-    internal fun layerContent() {
+    internal fun LayerContent() {
         decorate { content() }
     }
 

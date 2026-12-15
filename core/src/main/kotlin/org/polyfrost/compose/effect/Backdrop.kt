@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Immutable
+@Suppress("AbstractClassCanBeInterface")
 public sealed class BackdropSource {
     public object Behind : BackdropSource()
 
@@ -27,7 +28,9 @@ public class Backdrop(
     public val sample: Boolean = false,
     public val fallback: Color = Color.Unspecified,
 ) {
-    init { require(downscale == 1 || downscale == 2 || downscale == 4) }
+    init {
+        require(downscale == 1 || downscale == 2 || downscale == 4)
+    }
 
     override fun equals(other: Any?): Boolean = other is Backdrop && source == other.source && effects == other.effects &&
         downscale == other.downscale && padding == other.padding && sample == other.sample && fallback == other.fallback

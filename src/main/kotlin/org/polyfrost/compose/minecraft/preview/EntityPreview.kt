@@ -85,7 +85,7 @@ fun EntityPreview(
         spec.update(yaw, pitch, scale, showNameTag, headYaw, headPitch, followBodyYaw, verticalAnchor)
     }
     val key = listOf(entity, yaw, pitch, scale, showNameTag, headYaw, headPitch, followBodyYaw, verticalAnchor)
-    EntityPreviewContent(spec, key, modifier, live, maxPx, fallback)
+    EntityPreviewContent(spec, key, live, maxPx, fallback = fallback, modifier = modifier)
 }
 
 @Composable
@@ -110,16 +110,16 @@ fun PlayerPreview(
         spec.update(yaw, pitch, scale, showNameTag, headYaw, headPitch, followBodyYaw, verticalAnchor)
     }
     val key = listOf(playerId, yaw, pitch, scale, showNameTag, headYaw, headPitch, followBodyYaw, verticalAnchor)
-    EntityPreviewContent(spec, key, modifier, live, maxPx, fallback)
+    EntityPreviewContent(spec, key, live, maxPx, fallback = fallback, modifier = modifier)
 }
 
 @Composable
 private fun EntityPreviewContent(
     spec: EntityPreviewSpec,
     key: Any,
-    modifier: Modifier,
     live: Boolean,
     maxPx: Int,
+    modifier: Modifier = Modifier,
     fallback: @Composable BoxScope.() -> Unit,
 ) {
     McContent(

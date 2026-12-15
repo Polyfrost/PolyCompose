@@ -10,6 +10,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.scene.SingleComposeSceneRenderingScope
 import org.apache.logging.log4j.LogManager
+import org.apache.logging.log4j.Logger
 import org.polyfrost.compose.backend.PolyCanvas
 import org.polyfrost.compose.host.ComposeOptions
 import org.polyfrost.compose.host.GameInputLayer
@@ -227,7 +228,7 @@ internal class ProfilerComposeOverlay(private val sampler: LiveSampler) : Overla
     }
 
     private companion object {
-        val LOGGER = LogManager.getLogger("PolyCompose/Profiler")
+        val LOGGER: Logger = LogManager.getLogger("PolyCompose/Profiler")
         const val MIN_RATIO = 0.01f
         const val MAX_FAILURES = 4
         const val RETRY_NANOS = 1_000_000_000L

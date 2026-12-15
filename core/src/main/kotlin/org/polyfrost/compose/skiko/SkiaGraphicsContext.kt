@@ -23,8 +23,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.toSize
-import kotlin.math.abs
-import kotlin.math.cos
 import org.polyfrost.compose.backend.ChainEffect
 import org.polyfrost.compose.backend.DynamicOp
 import org.polyfrost.compose.backend.MatrixFilter
@@ -48,8 +46,10 @@ import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.render.PolyShadow
 import org.polyfrost.compose.render.PolyTessellator
 import org.polyfrost.compose.render.zeroSourceKeepsDst
+import kotlin.math.abs
+import kotlin.math.cos
 
-@Suppress("UNUSED_PARAMETER")
+@Suppress("UNUSED_PARAMETER", "UnusedPrivateProperty")
 public class SkiaGraphicsContext(measureDrawBounds: Boolean = false, snapshotCache: Boolean = true) : PlatformGraphicsContext() {
     override fun createPlatformGraphicsLayer(): PlatformGraphicsLayer = PolyGraphicsLayer()
 }
@@ -101,9 +101,9 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
 
     private var clipMoves = false
 
-    private class LayerCache(val version: Int, val props: Props, val key: Any, val movable: Boolean, val segs: List<Any>, val base: ClipBase? = null)
+    private class LayerCache(val version: Int, val props: Props, val key: Any, val movable: Boolean, val segs: MutableList<Any>, val base: ClipBase? = null)
 
-    private class ClipBase(val log: Any, val key: Any, val lx: Float, val ly: Float, val segs: List<Any>, val ranges: IntArray)
+    private class ClipBase(val log: Any, val key: Any, val lx: Float, val ly: Float, val segs: MutableList<Any>, val ranges: IntArray)
 
     private class Recut(val log: Any, val captured: Any, val from: Int, val to: Int, val dx: Float, val dy: Float)
 
@@ -182,7 +182,10 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
     }
 
     override fun draw(canvas: Canvas) {
-        if (canvas is RecordingCanvas) { canvas.polyOp(::drawNow); return }
+        if (canvas is RecordingCanvas) {
+            canvas.polyOp(::drawNow)
+            return
+        }
         if (canvas is PolyCanvas) drawNow(canvas)
     }
 
@@ -254,7 +257,11 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
         val mode = compositeMode()
         if (compositeAlpha() >= 1f && !isolated(mode) || effectLayer(c.renderer) != null) return drawCachedInLayer(c, cr)
         saveComposite(c.renderer, mode)
-        try { drawCachedInLayer(c, cr) } finally { c.renderer.restore() }
+        try {
+            drawCachedInLayer(c, cr)
+        } finally {
+            c.renderer.restore()
+        }
     }
 
     private fun compositeMode(): Int = layerBlendOf(blendMode)
@@ -310,14 +317,14 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
         return ClipBase(log, key, props.lx, props.ly, segs, ranges)
     }
 
-    private fun reusable(hit: LayerCache, cr: CapturingRenderer): List<Any>? {
+    private fun reusable(hit: LayerCache, cr: CapturingRenderer): MutableList<Any>? {
         if (!hit.movable) return if (cr.sameState(hit.key) && hit.props.matches(this) && hit.segs.allValid(cr)) hit.segs else null
         val pt = cr as? PolyTessellator ?: return null
         if (!hit.props.matchesMoved(this)) return null
         return shifted(hit, pt, cr) ?: recut(hit, pt, cr)
     }
 
-    private fun recut(hit: LayerCache, pt: PolyTessellator, cr: CapturingRenderer): List<Any>? {
+    private fun recut(hit: LayerCache, pt: PolyTessellator, cr: CapturingRenderer): MutableList<Any>? {
         val o = offset
         val base = hit.base
         if (base == null) {
@@ -340,7 +347,7 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
         return out
     }
 
-    private fun shifted(hit: LayerCache, pt: PolyTessellator, cr: CapturingRenderer): List<Any>? {
+    private fun shifted(hit: LayerCache, pt: PolyTessellator, cr: CapturingRenderer): MutableList<Any>? {
         val o = offset
         if (!pt.offsetFrom(hit.key, left + translationX - hit.props.lx, top + translationY - hit.props.ly, o) || !hit.segs.allValid(cr)) return null
         val dx = o[0]
@@ -363,7 +370,7 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
         return moved
     }
 
-    private fun replay(c: PolyCanvas, cr: CapturingRenderer, segs: List<Any>) {
+    private fun replay(c: PolyCanvas, cr: CapturingRenderer, segs: MutableList<Any>) {
         val pt = cr as? PolyTessellator
         capturing += null
         pt?.clipLogPush(false)
@@ -372,14 +379,20 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
                 val seg = segs[i]
                 val state = when (seg) {
                     is ChildRef -> seg.state
+
                     is DynamicRef -> seg.state
+
                     is Recut -> {
                         val mark = cr.mark()
                         pt?.clipRecut(seg.log, seg.captured, seg.from, seg.to, seg.dx, seg.dy)
-                        (segs as? MutableList<Any>)?.set(i, cr.since(mark))
+                        segs[i] = cr.since(mark)
                         continue
                     }
-                    else -> { cr.append(seg); continue }
+
+                    else -> {
+                        cr.append(seg)
+                        continue
+                    }
                 }
                 val saved = if (pt != null) pt.swapState(state) else cr.saveState().also { cr.restoreState(state) }
                 try {
@@ -414,7 +427,9 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
             r.translate(p.x, p.y)
             if (rotationX != 0f || rotationY != 0f) rotate3d(r)
             if (rotationZ != 0f) r.rotate(rotationZ)
-            if (scaleX != 1f || scaleY != 1f) { if (animating) r.animatedScale(scaleX, scaleY) else r.scale(scaleX, scaleY) }
+            if (scaleX != 1f || scaleY != 1f) {
+                if (animating) r.animatedScale(scaleX, scaleY) else r.scale(scaleX, scaleY)
+            }
             r.translate(-p.x, -p.y)
         }
         val o = outline
@@ -434,7 +449,11 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
             else recording.replay(c) { op ->
                 cap.cut(cr)
                 cap.ref(DynamicRef(op, cr.saveState()))
-                try { op(c) } finally { cap.resume(cr) }
+                try {
+                    op(c)
+                } finally {
+                    cap.resume(cr)
+                }
             }
         } finally {
             imageBlur = prevBlur
@@ -452,9 +471,14 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
         if (!clip) return
         when (val o = outline) {
             null -> r.clipRect(0f, 0f, size.width.toFloat(), size.height.toFloat())
+
             // Rounded outlines whose corners differ also arrive as paths
             is Outline.Generic -> r.clipTo(o.path)
-            else -> { val b = o.bounds; r.clipRRect(b.left, b.top, b.width, b.height, radiusOf(o)) }
+
+            else -> {
+                val b = o.bounds
+                r.clipRRect(b.left, b.top, b.width, b.height, radiusOf(o))
+            }
         }
     }
 
@@ -488,9 +512,11 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
         val items = (effect?.platformRenderEffect as? ChainEffect)?.items
         if (items != null) {
             val d = density ?: Density(1f)
-            for (item in items) when (item) {
-                is PolyEffect -> list += item
-                is Effect -> item.toPoly(d)?.let { list += it }
+            for (item in items) {
+                when (item) {
+                    is PolyEffect -> list += item
+                    is Effect -> item.toPoly(d)?.let { list += it }
+                }
             }
         }
         if (filter != null) colorFilterEffect(filter)?.let { list += it }
@@ -533,16 +559,20 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
 
 internal fun colorFilterEffect(filter: ColorFilter): PolyEffect? = when (val p = PolyPaint.filterPlatform(filter)) {
     is MatrixFilter -> PolyEffect.ColorMatrix(p.matrix.values.copyOf())
+
     is TintFilter -> {
         val c = p.color
         when (p.blendMode) {
             BlendMode.SrcOver -> PolyEffect.Tint(c.toArgb())
+
             BlendMode.Modulate -> PolyEffect.ColorMatrix(
                 floatArrayOf(c.red, 0f, 0f, 0f, 0f, 0f, c.green, 0f, 0f, 0f, 0f, 0f, c.blue, 0f, 0f, 0f, 0f, 0f, c.alpha, 0f),
             )
+
             BlendMode.SrcIn -> PolyEffect.ColorMatrix(
                 floatArrayOf(0f, 0f, 0f, 0f, c.red * 255f, 0f, 0f, 0f, 0f, c.green * 255f, 0f, 0f, 0f, 0f, c.blue * 255f, 0f, 0f, 0f, c.alpha, 0f),
             )
+
             BlendMode.SrcAtop -> {
                 val k = 1f - c.alpha
                 PolyEffect.ColorMatrix(
@@ -552,8 +582,10 @@ internal fun colorFilterEffect(filter: ColorFilter): PolyEffect? = when (val p =
                     ),
                 )
             }
+
             else -> null
         }
     }
+
     else -> null
 }

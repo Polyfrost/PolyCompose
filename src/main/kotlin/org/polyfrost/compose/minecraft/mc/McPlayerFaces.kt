@@ -106,7 +106,9 @@ object McPlayerFaces {
 
     private class Entry(val id: UUID) {
         @Volatile var fetched: McSkinLayers? = null
+
         @Volatile var settled = false
+
         @Volatile var fetching = false
         var attempts = 0
         var clientKey: String? = null
@@ -115,6 +117,7 @@ object McPlayerFaces {
         var observed: McSkinLayers? = null
         var observedDefault = false
         var clientCheckedAt = 0L
+
         @Volatile var lastUsed = 0L
     }
 
@@ -128,6 +131,7 @@ object McPlayerFaces {
     private val textures = lru<String, TextureLayers>()
     private var tickHook: AutoCloseable? = null
     private var reloadHook: AutoCloseable? = null
+
     @Volatile private var hooksQueued = false
     private var ticks = 0
 
@@ -195,7 +199,9 @@ object McPlayerFaces {
         val location = parse(texture) ?: return McSkinLayersResult.Unreadable
         val result = when (download(location)) {
             Download.PENDING -> McSkinLayersResult.Pending
+
             Download.FAILED -> McSkinLayersResult.Unreadable
+
             Download.DONE -> {
                 val bitmap = readTexture(location) ?: McResources.image(location.namespace, location.path)
                 bitmap?.let { buildLayers(texture, it, opaqueFace = false) }?.let(McSkinLayersResult::Loaded)
@@ -288,9 +294,11 @@ object McPlayerFaces {
         if (key != null && key == entry.clientKey && owner === entry.clientTexture) return
         val read = when {
             location == null || download(location) != Download.DONE -> null
+
             key == defaultKey(entry.id) -> replacedDefault(location)?.let { buildLayers(key, it, opaqueFace = true) } ?: defaultLayers(entry.id)
+
             else -> runCatching { readTexture(location) ?: McResources.image(location.namespace, location.path) }.getOrNull()
-                ?.let { buildLayers(key!!, it, opaqueFace = true) }
+                ?.let { buildLayers(location.toString(), it, opaqueFace = true) }
         }
         if (read != null) {
             entry.observed = read
@@ -431,7 +439,7 @@ object McPlayerFaces {
 
     private enum class Download { DONE, PENDING, FAILED }
 
-    private fun download(location: Identifier): Download {
+    private fun download(@Suppress("UnusedParameter") location: Identifier): Download {
         //? if = 1.8.9 {
         /*val texture = Minecraft.getInstance().textureManager.getTexture(location) as? HttpTexture ?: return Download.DONE
         val access = texture as HttpTextureAccessor
@@ -461,7 +469,8 @@ object McPlayerFaces {
         //return null
     }
 
-    private fun awaitingUpload(location: Identifier): Boolean {
+    @Suppress("FunctionOnlyReturningConstant")
+    private fun awaitingUpload(@Suppress("UnusedParameter") location: Identifier): Boolean {
         //? if >= 1.21.4 {
         return false
         //?} elif > 1.8.9 {
@@ -632,6 +641,7 @@ fun McPlayerFace(
 }
 
 @Composable
+@Suppress("ComposableParamOrder")
 fun NodeMcPlayerFace(
     id: UUID?,
     size: Float = 16f,
@@ -684,6 +694,7 @@ fun McPlayerFace(
 }
 
 @Composable
+@Suppress("ComposableParamOrder")
 fun NodeMcPlayerFace(
     id: UUID?,
     style: McHeadStyle,

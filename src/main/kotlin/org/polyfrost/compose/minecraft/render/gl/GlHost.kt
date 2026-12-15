@@ -113,12 +113,14 @@ object GlHost {
     val isVulkanModInstalled: Boolean
         get() = GpuBackend.isVulkanMod
 
+    @Suppress("MayBeConstant")
     @JvmField
     //? if = 1.21.1 {
     /*val vanillaPipeline = isVulkanModInstalled
     *///?} else
     val vanillaPipeline = false
 
+    @Suppress("MayBeConstant")
     @JvmField
     //? if >= 1.21.8 {
     val legacyGl = false
@@ -126,7 +128,8 @@ object GlHost {
     //val legacyGl = vanillaPipeline || !isVulkanModInstalled
 
     @JvmOverloads
-    fun unavailableReason(messages: HostMessages = HostMessages.Default): String? {
+    @Suppress("FunctionOnlyReturningConstant")
+    fun unavailableReason(@Suppress("UnusedParameter") messages: HostMessages = HostMessages.Default): String? {
         //? if >= 1.21.8 {
         return null
         //?} else {
@@ -534,7 +537,7 @@ object GlHost {
         *///?} else {
         val paint = glScreen
         if (paint == null) {
-        //?}
+            //?}
             screenFrame = null
             beneathFrame = null
             backdropFresh = false
@@ -746,7 +749,12 @@ object GlHost {
         }
 
     private fun paintGl(
-        fbo: Int, cached: GlRenderer?, spare: GlRenderer?, kept: Boolean = false, vbo: GlProgram.Vbo? = null, draw: (RenderContext) -> Unit,
+        fbo: Int,
+        cached: GlRenderer?,
+        spare: GlRenderer?,
+        kept: Boolean = false,
+        vbo: GlProgram.Vbo? = null,
+        draw: (RenderContext) -> Unit,
     ): GlRenderer? {
         val w = McWindow.viewportWidth()
         val h = McWindow.viewportHeight()
@@ -755,7 +763,14 @@ object GlHost {
     }
 
     private fun paintGl(
-        fbo: Int, w: Int, h: Int, cached: GlRenderer?, spare: GlRenderer?, kept: Boolean, vbo: GlProgram.Vbo?, draw: (RenderContext) -> Unit,
+        fbo: Int,
+        w: Int,
+        h: Int,
+        cached: GlRenderer?,
+        spare: GlRenderer?,
+        kept: Boolean,
+        vbo: GlProgram.Vbo?,
+        draw: (RenderContext) -> Unit,
         state: StoredGLState = gl,
     ): GlRenderer? {
         //? if = 1.21.1 {
@@ -785,12 +800,12 @@ object GlHost {
     private fun maxTextureSize(): Int =
         //? if >= 26.2 {
         RenderSystem.getDevice().deviceInfo.limits().maxTextureSize()
-        //? } else if >= 1.21.5 {
+    //? } else if >= 1.21.5 {
         /*RenderSystem.getDevice().maxTextureSize
         *///? } else if > 1.8.9 {
         /*RenderSystem.maxSupportedTextureSize()
         *///? } else
-        //Minecraft.getMaxTextureSize()
+    //Minecraft.getMaxTextureSize()
 
     private var maxTextureSizeCache = 0
 
@@ -821,12 +836,14 @@ object GlHost {
     private var hudVolatile: GlRenderer? = null
     private val stableLayer = GlRenderer.Layer(coalesce = true)
     private val volatileLayer = GlRenderer.Layer()
+
     //? if = 1.8.9
     //private var hudLayersReady = false
     //? if = 1.8.9
     //private val hudCache = GlRenderer.Layer.Cache()
     //? if > 1.8.9
     private var hudFresh = false
+
     //? if > 1.8.9
     private var hudAtlasGeneration = 0
 
@@ -838,6 +855,7 @@ object GlHost {
 
     // live canvases only run while the HUD target is painted, so repaint it when state they read changes
     private val liveReads = SnapshotStateObserver { it() }.also { it.start() }
+
     @Volatile private var liveStale = false
     private val onLiveStateChanged: (Any) -> Unit = { liveStale = true }
 
@@ -907,7 +925,6 @@ object GlHost {
         //?}
     }
 
-
     private fun resolveHudTarget(): RenderTarget? {
         val w = McWindow.viewportWidth()
         val h = McWindow.viewportHeight()
@@ -924,7 +941,9 @@ object GlHost {
             rt = try {
                 //? if >= 26.3 {
                 TextureTarget(
-                    null, w, h,
+                    null,
+                    w,
+                    h,
                     GpuFormat.RGBA8_UNORM,
                     GpuFormat.D32_FLOAT,
                 )
@@ -980,7 +999,6 @@ object GlHost {
     private const val EFFECT_IDLE_RELEASE_FRAMES = 60
     private const val HUD_TARGET = "hud"
 
-
     private fun onAllocFailure(what: String, w: Int, h: Int, error: Throwable) {
         allocFailedAt = System.currentTimeMillis()
         destroyHudTarget()
@@ -1004,5 +1022,5 @@ object GlHost {
 internal fun guiHidden(): Boolean =
     //? if >= 26.2 {
     Minecraft.getInstance().gui.hud.isHidden
-    //?} else
-    //Minecraft.getInstance().options.hideGui
+//?} else
+//Minecraft.getInstance().options.hideGui

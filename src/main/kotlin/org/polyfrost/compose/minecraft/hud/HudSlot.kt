@@ -132,9 +132,10 @@ internal class HudSlot(val layer: HudLayer, val seq: Int) {
         }
 
     @Composable
-    fun host() {
+    @Suppress("ModifierMissing")
+    fun Host() {
         CompositionLocalProvider(LocalDensity provides Density(density), LocalTickActivity provides tickActivity) {
-            Layout(content = { layer.layerContent() }, modifier = modifier, measurePolicy = measurePolicy)
+            Layout(content = { layer.LayerContent() }, modifier = modifier, measurePolicy = measurePolicy)
         }
     }
 }

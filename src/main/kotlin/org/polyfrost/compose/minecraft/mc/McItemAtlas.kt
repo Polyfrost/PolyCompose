@@ -133,6 +133,7 @@ internal object McItemAtlas {
     private class IconEntry(@Volatile override var stack: ItemStack) : McItemIconHandle {
         val revisionState = mutableIntStateOf(0)
         var decorationKey = Long.MIN_VALUE
+
         @Volatile
         var closedFlag = false
         override var decorations: Boolean = true
@@ -194,6 +195,7 @@ internal object McItemAtlas {
 
     const val contentGeneration: Int = 0
 
+    @Suppress("FunctionOnlyReturningConstant")
     fun isAtlas(@Suppress("UNUSED_PARAMETER") target: RenderTarget): Boolean = false
 
     fun open(stack: ItemStack): McItemIconHandle {
@@ -368,7 +370,7 @@ internal object McItemAtlas {
         var resolvedUsesBlockLight = true
         *///?}
         //? if < 1.21.8 && > 1.8.9
-        //val resolutionRandom = RandomSource.create(42L)
+        //val resolutionRandom: RandomSource = RandomSource.create(42L)
 
         override val isClosed: Boolean
             get() = closedFlag

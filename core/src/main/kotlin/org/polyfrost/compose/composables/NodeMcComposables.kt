@@ -9,6 +9,7 @@ import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.runtime.NodeApplier
 
 @Composable
+@Suppress("ComposableParamOrder")
 public fun NodeMcText(
     text: String,
     color: PolyColor = PolyColor.WHITE,
@@ -21,6 +22,7 @@ public fun NodeMcText(
 }
 
 @Composable
+@Suppress("ComposableParamOrder")
 public fun NodeMcText(
     text: String,
     outlineColor: PolyColor?,
@@ -45,6 +47,7 @@ public fun NodeMcText(
 }
 
 @Composable
+@Suppress("ComposableParamOrder")
 public fun NodeMcText(
     text: () -> String,
     outlineColor: PolyColor?,
@@ -58,7 +61,10 @@ public fun NodeMcText(
         factory = { McTextNode() },
         update = {
             set(literal) { this.literal = it }
-            set(text) { textProvider = it; this.text = it() }
+            set(text) {
+                textProvider = it
+                this.text = it()
+            }
             set(scale) { this.scale = it }
             set(color) { this.color = it }
             set(shadow) { this.shadow = it }

@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 //? if >= 1.21.8 {
 import com.mojang.renderpearl.api.commands.RenderPass;
 import net.minecraft.client.gui.render.GuiRenderer;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?}
@@ -25,6 +26,7 @@ import net.minecraft.client.gui.GuiGraphics;
 @Mixin(GuiRenderer.class)
 public class Mixin_ItemAtlasScissor {
     //? if >= 1.21.8 {
+    @AllowInjector(reason = "Runs at order 900 so the scissor is mapped before other mods' enableScissor injectors scale it")
     @Inject(method = "enableScissor", at = @At("HEAD"), cancellable = true, order = 900)
     private void polycompose$targetScissorBeforeScalers(ScreenRectangle rectangle, RenderPass pass, CallbackInfo ci) {
         GuiTargetRedirect.ScissorTransform transform = GuiTargetRedirect.scissorTransform;

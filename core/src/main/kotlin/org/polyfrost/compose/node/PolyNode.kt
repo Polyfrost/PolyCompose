@@ -140,13 +140,18 @@ public open class PolyNode {
         if (clip) ctx.restore()
     }
 
+    @Suppress("ComplexCondition")
     private fun decorate(ctx: RenderContext) {
         val s = style
         val bg = s.background
         val border = s.borderColor
         val stroke = s.borderWidth
         if (bg.chroma || stroke > 0f && border.chroma) {
-            val px = x; val py = y; val w = width; val h = height; val r = s.radius
+            val px = x
+            val py = y
+            val w = width
+            val h = height
+            val r = s.radius
             ctx.renderer.live { drawDecoration(it, px, py, w, h, r, bg.argb, if (stroke > 0f) border.argb else 0, stroke) }
             return
         }
@@ -169,8 +174,16 @@ public open class PolyNode {
     }
 
     private class Decoration(
-        val x: Float, val y: Float, val w: Float, val h: Float, val radius: Float,
-        val bg: Int, val border: Int, val stroke: Float, val key: Any, val captured: Any,
+        val x: Float,
+        val y: Float,
+        val w: Float,
+        val h: Float,
+        val radius: Float,
+        val bg: Int,
+        val border: Int,
+        val stroke: Float,
+        val key: Any,
+        val captured: Any,
     )
 }
 
