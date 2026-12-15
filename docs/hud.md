@@ -37,4 +37,4 @@ Set `isolated = true` if a layer needs its own scene, for example because it cha
 
 - Read game state inside the composable through Compose state or `remember`, and let PolyCompose skip redraws when it hasn't changed
 - Avoid starting new objects every frame inside the layer's content. It runs whenever the layer redraws
-- Press F9 in game to see what each layer costs. You can use `/polycompose profiler capture 10` to record ten seconds and `/polycompose profiler export` to save it
+- Bind "Toggle profiler overlay" in Controls, then press it in game to see what each layer costs. You can use `/polycompose profiler capture 10` to record ten seconds and `/polycompose profiler export` to save it

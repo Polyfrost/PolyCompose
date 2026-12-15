@@ -5,7 +5,7 @@ PolyCompose is a library mod that other mods use to draw their screens, menus an
 - Play with a controller in any menu built on PolyCompose, as long as you have [Controlify](https://modrinth.com/mod/controlify) installed. Text fields open Controlify's on-screen keyboard (1.21.1+)
 - Lots of HUDs from different mods cost very little when nothing on them is changing
 - Works alongside the mods in OneClient, including ImmediatelyFast, Gnetum, Argentum and Flashback
-- Press F9 to see how much time the UI takes each frame. You can use `/polycompose profiler` to record and export a capture when reporting lag
+- Bind "Toggle profiler overlay" in Controls to see how much time the UI takes each frame. You can use `/polycompose profiler` to record and export a capture when reporting lag
 
 ## Compatibility
 

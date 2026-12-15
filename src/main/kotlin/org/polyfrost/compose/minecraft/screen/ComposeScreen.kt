@@ -166,6 +166,8 @@ abstract class ComposeScreen(
 
     private var showing = false
 
+    internal val isShowing: Boolean get() = showing
+
     private var scenePoisoned = false
 
     private var sceneRebuilds = 0
@@ -1478,7 +1480,7 @@ abstract class ComposeScreen(
     }
 
     private fun controllerShortcut(key: Int): Int {
-        //? if >= 26.3 {
+        //? if sdl {
         return SDL_GetKeyFromScancode(key, 0, true)
         //?} else
         //return key
@@ -1498,8 +1500,8 @@ abstract class ComposeScreen(
         }
     }
 
-    internal fun controllerPress() {
-        if (!showing) return
+    internal fun controllerPress(): Boolean {
+        if (!showing) return false
         reportInputKind(InputKind.Controller)
         val key = InputConstants.KEY_RETURN
         val shortcut = controllerShortcut(key)
@@ -1507,6 +1509,7 @@ abstract class ComposeScreen(
             if (!sendKeyPressedEvent(key, shortcut, 0)) handleKeyPressed(key, 0)
             sendKeyReleasedEvent(key, shortcut, 0)
         }
+        return true
     }
 
     internal fun controllerTap(key: Int): Boolean {
@@ -1731,6 +1734,8 @@ private object SceneDensityCache {
     var windowH = -1
     var viewportW = -1
     var viewportH = -1
+    var guiScale = -1
+    var autoGuiScale = -1
     var checkedAt = 0L
     var density = 1f
 }
@@ -1741,15 +1746,21 @@ fun sceneDensity(): Float {
     val windowH = McWindow.windowHeight()
     val viewportW = McWindow.viewportWidth()
     val viewportH = McWindow.viewportHeight()
+    val guiScale = McWindow.guiScale()
+    val autoGuiScale = McWindow.autoGuiScale()
     val now = System.nanoTime()
     val sameWindow = windowW == cache.windowW && windowH == cache.windowH
     val sameViewport = viewportW == cache.viewportW && viewportH == cache.viewportH
-    if (sameWindow && sameViewport && now - cache.checkedAt < SceneDensityCache.RECHECK_NANOS) return cache.density
-    val density = querySceneDensity()
+    val sameScale = guiScale == cache.guiScale && autoGuiScale == cache.autoGuiScale
+    if (sameWindow && sameViewport && sameScale && now - cache.checkedAt < SceneDensityCache.RECHECK_NANOS) return cache.density
+    val relativeScale = if (guiScale > 0 && autoGuiScale > 0) guiScale.toFloat() / autoGuiScale else 1f
+    val density = querySceneDensity() * relativeScale
     cache.windowW = windowW
     cache.windowH = windowH
     cache.viewportW = viewportW
     cache.viewportH = viewportH
+    cache.guiScale = guiScale
+    cache.autoGuiScale = autoGuiScale
     cache.checkedAt = now
     cache.density = density
     return density

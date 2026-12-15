@@ -122,6 +122,18 @@ object McWindow {
     //? if = 1.8.9
     //private const val SCALE_EPSILON = 1e-3f
 
+    @JvmStatic
+    fun autoGuiScale(): Int {
+        val client = Minecraft.getInstance()
+        //? if = 1.8.9 {
+        /*var scale = 1
+        while (scale < 1000 && client.width / (scale + 1) >= 320 && client.height / (scale + 1) >= 240) scale++
+        if (client.isUnicode && scale % 2 != 0 && scale != 1) scale--
+        return scale
+        *///?} else
+        return client.window.calculateScale(0, client.options.forceUnicodeFont().get())
+    }
+
     private var lastPixelRatio = 1f
 
     @JvmStatic
