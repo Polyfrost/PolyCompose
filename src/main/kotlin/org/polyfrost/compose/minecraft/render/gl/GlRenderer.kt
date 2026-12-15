@@ -982,7 +982,7 @@ class GlRenderer private constructor(
 
     internal class Group private constructor(
         private val batches: List<GlProgram.Batch>, private val live: (() -> List<GlProgram.Segment>)?, private val changed: () -> Boolean,
-        alpha: Float, private var x: Int, private var y: Int, private var w: Int, private var h: Int, private val effect: GlEffects.Spec?,
+        private val alpha: Float, private var x: Int, private var y: Int, private var w: Int, private var h: Int, private val effect: GlEffects.Spec?,
         private val fit: Boolean, private val screenW: Int, private val screenH: Int,
     ) {
         private var target: IntArray? = null
@@ -1016,6 +1016,15 @@ class GlRenderer private constructor(
         }
 
         fun dirty(): Boolean = stale()
+
+        private fun records(src: List<GlProgram.Batch>, a: Float, l: Int, t: Int, width: Int, height: Int): Boolean {
+            if (live != null || effect != null || alpha != a || x != l || y != t || w != width || h != height || batches.size != src.size) return false
+            for (i in src.indices) {
+                val o = batches[i]; val n = src[i]
+                if (!o.sameKey(n) || !o.verts.contentEquals(n.verts) || !o.colors.contentEquals(n.colors)) return false
+            }
+            return true
+        }
 
         private fun render(composite: GlProgram.Batch, transient: ArrayList<Group>?, sink: ArrayList<Group>) {
             lastUsed = frame
@@ -1134,6 +1143,12 @@ class GlRenderer private constructor(
                     r = min(ceil(x1).toInt(), screenW); b = min(ceil(y1).toInt(), screenH)
                 }
                 if (r <= l || b <= t) return null
+                if (live == null && effect == null) {
+                    for (i in active.indices) {
+                        val g = active[i]
+                        if (g.records(batches, alpha, l, t, r - l, b - t)) return g
+                    }
+                }
                 return Group(batches, live, changed, alpha, l, t, r - l, b - t, effect, live != null && box == null && effect == null, screenW, screenH)
             }
 
