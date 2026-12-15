@@ -2381,7 +2381,7 @@ class BlazeHudLayer {
     }
 
     fun render(gfx: GuiGraphicsExtractor, draw: (stable: RenderContext, volatile: RenderContext) -> Unit) {
-        val guiScale = Minecraft.getInstance().window.guiScale.toFloat()
+        val guiScale = McWindow.effectiveGuiScale()
         if (dirty || guiScale != scale || stable.stale() || volatile.stale()) {
             scale = guiScale
             val a = reuse(stableRenderer, guiScale).also { stableRenderer = it }
@@ -2471,7 +2471,7 @@ internal class Recording(private val coalesce: Boolean = true, private val coale
     val usesGameFrame: Boolean get() = gameFrame || (lives.isNotEmpty() && anyIndexed(lives) { it.gameFrame })
 
     fun render(gfx: GuiGraphicsExtractor, dirty: Boolean, draw: (RenderContext) -> Unit) {
-        val guiScale = Minecraft.getInstance().window.guiScale.toFloat()
+        val guiScale = McWindow.effectiveGuiScale()
         if (dirty || guiScale != scale || stale()) {
             scale = guiScale
             val reused = spare?.takeIf { it.matches(guiScale) }
@@ -2626,7 +2626,7 @@ internal class LayerOp private constructor(
     }
 
     private fun renderOffscreen(): BlazeRenderer.Mesh? {
-        val gs = guiScale.roundToInt()
+        val gs = McWindow.guiScale()
         val w = bounds.width() * gs
         val h = bounds.height() * gs
         val offscreen = target ?: acquire(w, h).also { target = it; active.add(this) }
@@ -2649,7 +2649,7 @@ internal class LayerOp private constructor(
         if (e != null) {
             ox = e.chain.offsetX * e.scale / guiScale
             oy = e.chain.offsetY * e.scale / guiScale
-            val applied = if (e.passthrough) null else applyEffect(e, rt, w, h)
+            val applied = if (e.passthrough) null else applyEffect(if (gs.toFloat() == guiScale) e else e.scaled(gs / guiScale), rt, w, h)
             if (applied != null) {
                 view = applied.colorTextureView ?: view
                 shown = applied

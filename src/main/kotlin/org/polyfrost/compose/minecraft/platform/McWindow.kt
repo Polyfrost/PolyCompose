@@ -1,6 +1,16 @@
 package org.polyfrost.compose.minecraft.platform
 
 import net.minecraft.client.Minecraft
+import org.polyfrost.compose.host.ComposeHost
+
+//? if = 1.8.9 {
+/*import kotlin.math.abs
+*///?} elif >= 1.21.8 {
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
+//?}
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.render.Window
@@ -66,6 +76,51 @@ object McWindow {
         //?} else
         //return Minecraft.getInstance().window.guiScale.toInt()
     }
+
+    @JvmStatic
+    fun effectiveGuiScale(): Float {
+        val override = ComposeHost.guiScaleOverride()
+        if (override > 0f) return override
+        //? if = 1.8.9 {
+        /*val mc = Minecraft.getInstance()
+        val window = Window(mc)
+        val scale = window.scale
+        val scaledWidth = window.scaledWidth
+        if (scaledWidth <= 0.0) return scale.toFloat()
+        val precise = (mc.width / scaledWidth).toFloat()
+        return if (precise > 0f && precise.isFinite() && abs(precise - scale) > SCALE_EPSILON) precise else scale.toFloat()
+        *///?} elif >= 1.21.8 {
+        val window = Minecraft.getInstance().window
+        return inferredScale(window.width, window.height, window.guiScaledWidth, window.guiScaledHeight, window.guiScale)
+        //?} else
+        //return Minecraft.getInstance().window.guiScale.toFloat()
+    }
+
+    //? if >= 1.21.8 {
+    private fun inferredScale(framebufferW: Int, framebufferH: Int, guiW: Int, guiH: Int, scale: Int): Float {
+        if (scale <= 0 || framebufferW <= 0 || framebufferH <= 0 || guiW <= 0 || guiH <= 0) return scale.toFloat()
+        if (abs(framebufferW - guiW * scale) < scale && abs(framebufferH - guiH * scale) < scale) return scale.toFloat()
+        val low = max(framebufferW.toDouble() / guiW, framebufferH.toDouble() / guiH)
+        val high = min(upperScale(framebufferW, guiW), upperScale(framebufferH, guiH))
+        if (high <= low) return low.toFloat()
+        var step = 1.0
+        repeat(SNAP_DIGITS) {
+            val snapped = ceil(low / step - SNAP_EPSILON) * step
+            if (snapped < high) return snapped.toFloat()
+            step /= 10.0
+        }
+        return low.toFloat()
+    }
+
+    private fun upperScale(framebuffer: Int, gui: Int): Double =
+        if (gui > 1) framebuffer.toDouble() / (gui - 1) else Double.POSITIVE_INFINITY
+
+    private const val SNAP_EPSILON = 1e-6
+    private const val SNAP_DIGITS = 4
+    //?}
+
+    //? if = 1.8.9
+    //private const val SCALE_EPSILON = 1e-3f
 
     @JvmStatic
     fun autoGuiScale(): Int {

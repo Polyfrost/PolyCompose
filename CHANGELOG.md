@@ -8,6 +8,7 @@
 - The profiler overlay key is unbound by default. Bind "Toggle profiler overlay" in Controls to use it
 - Korean, Chinese and Japanese characters the UI font doesn't have use a font installed on the system instead of Minecraft's unifont
 - Compose screens and HUD layers shrink when the GUI scale is set below Auto
+- API: `ComposeHost.overrideGuiScale` lets a mod pass a GUI scale that isn't a whole number, so screens and HUDs line up with it
 - `McPlayerFace` with a `McHeadStyle` takes a `shape` to clip face and flat heads to, and a `ring` colour and `ringWidth` drawn around the outside of the head. On `LAYERED` heads the outline follows the edge of the hair overhang, and skins without an outer layer are drawn like flat heads
 - `NodeMcPlayerFace` with a `McHeadStyle` takes a corner `radius`, `ring` and `ringWidth`, and draws them the same way as `McPlayerFace`
 - `Modifier.outerBorder` draws a border around the outside of a shape, so it covers none of the content

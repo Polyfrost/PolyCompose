@@ -3,6 +3,7 @@ package org.polyfrost.compose.minecraft.canvas
 import net.minecraft.client.Minecraft
 import org.polyfrost.compose.backend.PolyCanvas
 import org.polyfrost.compose.minecraft.platform.HostEvents
+import org.polyfrost.compose.minecraft.platform.McWindow
 
 //? if > 1.8.9 {
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -28,10 +29,6 @@ import net.minecraft.client.renderer.texture.AbstractTexture
 import net.minecraft.resources.Identifier
 import net.minecraft.server.packs.resources.ResourceManager
 import org.polyfrost.compose.minecraft.render.OffscreenTarget
-*///?}
-
-//? if = 1.8.9 {
-/*import org.polyfrost.compose.minecraft.platform.McWindow
 *///?}
 
 object InlinePolyCanvas {
@@ -80,7 +77,7 @@ internal class InlineCanvasSurface(val name: String) {
 
     fun draw(ctx: GuiGraphicsExtractor?, block: (PolyCanvas) -> Unit): Boolean {
         if (ctx == null) return false
-        val guiScale = Minecraft.getInstance().window.guiScale.toFloat()
+        val guiScale = McWindow.effectiveGuiScale()
         val renderer = renderer?.takeIf { it.matches(guiScale) }?.also { it.reset() } ?: BlazeRenderer(guiScale).also { renderer = it }
         block(PolyCanvas(renderer))
         val ops = renderer.finish()
@@ -186,7 +183,7 @@ internal class InlineCanvasSurface(val name: String) {
         val h = mc.window.height
         if (w <= 0 || h <= 0 || !offscreen.resolve(w, h)) return false
         val target = offscreen.target ?: return false
-        val guiScale = mc.window.guiScale.toFloat()
+        val guiScale = McWindow.effectiveGuiScale()
         if (dirty || target !== cached || guiScale != cachedScale) {
             cached = null
             if (!drawGl(RenderTargetFbo.getFboId(target), w, h, topDown = true, clear = true, block)) return false

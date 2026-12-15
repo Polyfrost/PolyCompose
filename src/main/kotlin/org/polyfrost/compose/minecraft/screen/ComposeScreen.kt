@@ -1734,7 +1734,7 @@ private object SceneDensityCache {
     var windowH = -1
     var viewportW = -1
     var viewportH = -1
-    var guiScale = -1
+    var guiScale = -1f
     var autoGuiScale = -1
     var checkedAt = 0L
     var density = 1f
@@ -1746,14 +1746,14 @@ fun sceneDensity(): Float {
     val windowH = McWindow.windowHeight()
     val viewportW = McWindow.viewportWidth()
     val viewportH = McWindow.viewportHeight()
-    val guiScale = McWindow.guiScale()
+    val guiScale = McWindow.effectiveGuiScale()
     val autoGuiScale = McWindow.autoGuiScale()
     val now = System.nanoTime()
     val sameWindow = windowW == cache.windowW && windowH == cache.windowH
     val sameViewport = viewportW == cache.viewportW && viewportH == cache.viewportH
     val sameScale = guiScale == cache.guiScale && autoGuiScale == cache.autoGuiScale
     if (sameWindow && sameViewport && sameScale && now - cache.checkedAt < SceneDensityCache.RECHECK_NANOS) return cache.density
-    val relativeScale = if (guiScale > 0 && autoGuiScale > 0) guiScale.toFloat() / autoGuiScale else 1f
+    val relativeScale = if (guiScale > 0f && autoGuiScale > 0) guiScale / autoGuiScale else 1f
     val density = querySceneDensity() * relativeScale
     cache.windowW = windowW
     cache.windowH = windowH

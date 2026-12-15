@@ -109,7 +109,7 @@ internal class ProfilerComposeOverlay(private val sampler: LiveSampler) : Overla
     }
 
     private fun step(handle: SceneHandle, w: Int, h: Int): Boolean {
-        val density = McWindow.guiScale().toFloat().coerceAtLeast(1f)
+        val density = McWindow.effectiveGuiScale().coerceAtLeast(1f)
         if (handle.resize(w, h, density)) dirty = true
         platform.updateContainerSize(w, h, density)
         sampler.refreshIfDue(System.nanoTime())
