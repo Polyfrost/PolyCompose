@@ -66,7 +66,7 @@ public object ControllerNavigation {
     }
 
     private inline fun drive(action: (NavigationBackend) -> Boolean): Boolean {
-        val current = backend ?: return false
+        val current = backend?.takeIf { it.isAvailable() } ?: return false
         enabled = true
         Controllers.reportActive(true)
         return action(current)

@@ -111,5 +111,5 @@ internal object ScreenNavigator : NavigationBackend {
         else -> cycleFocus(screen, button)
     }
 
-    private fun current(): ComposeScreen? = McScreens.current() as? ComposeScreen
+    private fun current(): ComposeScreen? = (McScreens.current() as? ComposeScreen)?.takeIf { it.isShowing }
 }

@@ -166,6 +166,8 @@ abstract class ComposeScreen(
 
     private var showing = false
 
+    internal val isShowing: Boolean get() = showing
+
     private var scenePoisoned = false
 
     private var sceneRebuilds = 0
