@@ -7,6 +7,7 @@ import org.polyfrost.compose.minecraft.font.McFontService
 import org.polyfrost.compose.minecraft.platform.ComposeClasspathCheck
 import org.polyfrost.compose.minecraft.platform.McScreens
 import org.polyfrost.compose.minecraft.profile.ProfilerHooks
+import org.polyfrost.compose.minecraft.screen.ScreenNavigator
 import org.polyfrost.compose.minecraft.warmup.Warmup
 import org.polyfrost.compose.render.FontManager
 
@@ -20,6 +21,7 @@ object PolyComposeClient : ClientModInitializer {
         McFontService.init()
         BackStack.owner = { McScreens.current() }
         ProfilerHooks.install()
+        ScreenNavigator.install()
         Warmup.start()
     }
 
