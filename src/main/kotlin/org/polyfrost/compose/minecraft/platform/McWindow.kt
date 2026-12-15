@@ -123,6 +123,12 @@ object McWindow {
     //private const val SCALE_EPSILON = 1e-3f
 
     @JvmStatic
+    fun guiScaleFactor(): Float = guiScaleFactor(effectiveGuiScale(), autoGuiScale())
+
+    internal fun guiScaleFactor(guiScale: Float, autoGuiScale: Int): Float =
+        if (guiScale > 0f && autoGuiScale > 0) guiScale / autoGuiScale else 1f
+
+    @JvmStatic
     fun autoGuiScale(): Int {
         val client = Minecraft.getInstance()
         //? if = 1.8.9 {

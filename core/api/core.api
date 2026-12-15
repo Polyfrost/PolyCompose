@@ -754,6 +754,10 @@ public final class org/polyfrost/compose/host/GameInputLayer$DefaultImpls {
 	public static fun consumeScroll (Lorg/polyfrost/compose/host/GameInputLayer;DD)Z
 }
 
+public final class org/polyfrost/compose/host/GuiScaleFactorKt {
+	public static final fun getLocalGuiScaleFactor ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public abstract interface class org/polyfrost/compose/host/GuiScaleProvider {
 	public abstract fun guiScale ()F
 }
