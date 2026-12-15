@@ -2,12 +2,14 @@ package org.polyfrost.compose.minecraft.render.blaze
 
 //? if >= 1.21.8 {
 //? if >= 26.3 {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.pipeline.ShaderType
 //?} else {
-/*import com.mojang.blaze3d.pipeline.RenderPipeline
-import com.mojang.blaze3d.shaders.ShaderType
+/*import com.mojang.blaze3d.shaders.ShaderType
 *///?}
+//? if 26.3 {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline
+*///?} else
+import com.mojang.blaze3d.pipeline.RenderPipeline
 import java.util.concurrent.ConcurrentHashMap
 //? if < 26.3
 //import net.minecraft.client.Minecraft
@@ -22,10 +24,12 @@ internal object EffectShaders {
     private const val PROBE_SOURCE = "void main() {}"
     private const val CUSTOM_PREFIX = "effect/custom/"
     private const val INCLUDE = "/assets/polycompose/shaders/include/poly_effect.glsl"
+
     //? if >= 26.3 {
     private const val HEADER = "#version 330\n#extension GL_ARB_separate_shader_objects : require\n"
     private const val INPUT = "layout(location = 0) in"
     private const val OUTPUT = "layout(location = 0) out"
+
     //?} else {
     /*private const val HEADER = "#version 330\n"
     private const val INPUT = "in"

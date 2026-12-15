@@ -39,7 +39,9 @@ class OffscreenTarget(val depth: Boolean = true) {
         try {
             //? if >= 26.3 {
             val rt = TextureTarget(
-                null, w, h,
+                null,
+                w,
+                h,
                 GpuFormat.RGBA8_UNORM,
                 if (depth) GpuFormat.D32_FLOAT else null,
             )
@@ -47,10 +49,6 @@ class OffscreenTarget(val depth: Boolean = true) {
             /*val rt = TextureTarget(null, w, h, true, GpuFormat.RGBA8_UNORM)
             *///?} else if >= 1.21.11 {
             /*val rt = TextureTarget(null, w, h, true)
-            *///?} else if >= 1.21.5 {
-            /*val rt = TextureTarget(null, w, h, depth)
-            *///?} else if >= 1.21.4 {
-            /*val rt = TextureTarget(w, h, true)
             *///?} elif > 1.8.9 {
             /*val rt = TextureTarget(w, h, true, Minecraft.ON_OSX)
             *///?} else
@@ -63,7 +61,8 @@ class OffscreenTarget(val depth: Boolean = true) {
                 destroy()
                 return false
             }
-            lastW = w; lastH = h
+            lastW = w
+            lastH = h
             return true
         } catch (t: Throwable) {
             LOG.warn("Failed to create offscreen target", t)
@@ -89,11 +88,6 @@ class OffscreenTarget(val depth: Boolean = true) {
         /*val colorTex = rt.colorTexture ?: return
         val encoder = RenderSystem.getDevice().createCommandEncoder()
         encoder.clearColorTexture(colorTex, 0)
-        //? if < 1.21.10 {
-        /*        rt.depthTexture?.let { encoder.clearDepthTexture(it, 1.0) }
-        *///?}
-        *///?} elif >= 1.21.4 {
-        /*rt.clear()
         *///?} elif > 1.8.9 {
         /*rt.clear(Minecraft.ON_OSX)
         *///?} else
@@ -105,10 +99,12 @@ class OffscreenTarget(val depth: Boolean = true) {
     fun destroy() {
         //? if < 1.21.5
         //val bound = RenderTargetFbo.saveBoundTarget()
-        target?.destroyBuffers(); target = null
+        target?.destroyBuffers()
+        target = null
         //? if < 1.21.5
         //RenderTargetFbo.restoreBoundTarget(bound)
-        lastW = -1; lastH = -1
+        lastW = -1
+        lastH = -1
     }
 
     fun dispose() {

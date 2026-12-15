@@ -23,7 +23,19 @@ import org.polyfrost.compose.render.RenderContext
 //? if > 1.8.9 {
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import java.util.function.IntSupplier
+import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite
+import net.minecraft.client.renderer.texture.TextureAtlasSprite
+import net.minecraft.resources.Identifier
 //?}
+
+//? if >= 1.21.11 {
+import net.minecraft.data.AtlasIds
+//?} elif > 1.8.9 {
+/*import java.util.IdentityHashMap
+import net.minecraft.core.registries.BuiltInRegistries
+*///?}
 
 class McSpriteRegion @JvmOverloads constructor(
     val u: Float = 0f,
@@ -54,6 +66,12 @@ internal sealed interface GuiSpriteScaling {
         val stretchInner: Boolean,
     ) : GuiSpriteScaling
 }
+
+//? if > 1.8.9 {
+interface AtlasSpriteRenderer {
+    fun atlasSprite(sprite: TextureAtlasSprite, x: Float, y: Float, w: Float, h: Float, alpha: Float): Boolean
+}
+//?}
 
 private class GuiSpriteEntry(val bitmap: PolyBitmap, val scaling: GuiSpriteScaling)
 
@@ -130,10 +148,62 @@ object McSprites {
     @JvmStatic
     fun mobEffect(id: String): PolyBitmap? = atlasSprite("${McResources.namespace(id)}:mob_effect/${McResources.path(id)}")
 
+    //? if > 1.8.9 {
+
+    /** The game's atlas sprite for mob effect [id], or null when there is none. Draw it with [drawAtlasSprite]. */
+    @JvmStatic
+    fun mobEffectSprite(id: String): TextureAtlasSprite? {
+        ensureReloadHook()
+        revisionState.intValue
+        val sprite = runCatching {
+            val key = Identifier.fromNamespaceAndPath(McResources.namespace(id), McResources.path(id))
+            //? if >= 1.21.11 {
+            Minecraft.getInstance().atlasManager.getAtlasOrThrow(AtlasIds.GUI).getSprite(key.withPrefix("mob_effect/"))
+            //?} else {
+            /*val effect = BuiltInRegistries.MOB_EFFECT.getHolder(key).orElse(null) ?: return null
+            Minecraft.getInstance().mobEffectTextures.get(effect)
+            *///?}
+        }.getOrNull() ?: return null
+        return sprite.takeUnless { it.contents().name() == MissingTextureAtlasSprite.getLocation() }
+    }
+
+    /**
+     * Draws [sprite] from the game's atlas texture, so it shows the frame the game has animated it to.
+     * Returns false when the renderer can't draw game atlases.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun drawAtlasSprite(ctx: RenderContext, sprite: TextureAtlasSprite, x: Float, y: Float, w: Float, h: Float, alpha: Float = 1f): Boolean {
+        ensureReloadHook()
+        revisionState.intValue
+        val renderer = ctx.renderer
+        if (renderer !is AtlasSpriteRenderer) return false
+        if (w <= 0f || h <= 0f) return true
+        val a = alpha.coerceIn(0f, 1f)
+        if (!animated(sprite)) return renderer.atlasSprite(sprite, x, y, w, h, a)
+        renderer.live(x, y, w, h, ATLAS_TICK) { (it as? AtlasSpriteRenderer)?.atlasSprite(sprite, x, y, w, h, a) }
+        return true
+    }
+
+    // the game redraws animated sprites into their atlas once per client tick
+    private val ATLAS_TICK = IntSupplier { HostEvents.tick.toInt() }
+
+    //? if >= 1.21.11 {
+    private fun animated(sprite: TextureAtlasSprite): Boolean = sprite.contents().isAnimated
+    //?} else {
+    /*private val animatedSprites = IdentityHashMap<TextureAtlasSprite, Boolean>()
+
+    private fun animated(sprite: TextureAtlasSprite): Boolean =
+        animatedSprites.getOrPut(sprite) { sprite.contents().uniqueFrames.limit(2).count() > 1 }
+    *///?}
+    //?}
+
     @JvmStatic
     fun invalidate() {
         synchronized(cache) { cache.clear() }
         synchronized(guiCache) { guiCache.clear() }
+        //? if < 1.21.11 && > 1.8.9
+        //animatedSprites.clear()
         Snapshot.withMutableSnapshot { revisionState.intValue++ }
     }
 

@@ -4,6 +4,12 @@ package org.polyfrost.compose.minecraft.render.gl
 import com.mojang.renderpearl.backend.opengl.GlStateManager
 //?}
 
+//? if >= 26.4 {
+import com.mojang.blaze3d.systems.RenderSystem
+import org.polyfrost.compose.minecraft.mixin.blaze3d.GlDeviceAccessor
+import org.polyfrost.compose.minecraft.mixin.blaze3d.GpuDeviceAccessor
+//?}
+
 //? if > 1.8.9 {
 import org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE
 import org.lwjgl.opengl.GL11.GL_ALPHA_TEST
@@ -86,13 +92,21 @@ import org.lwjgl.opengl.GL30
 *///?}
 
 fun resyncTextureBindCache() {
-    //? if > 1.8.9 {
+    //? if >= 26.4 {
+    val backend = (RenderSystem.getDevice() as GpuDeviceAccessor).`polycompose$getBackend`() as? GlDeviceAccessor ?: return
+    val state: GlStateManager = backend.`polycompose$getStateManager`()
     for (unit in 0..7) {
+        state._activeTexture(GL_TEXTURE0 + unit)
+        state._bindTexture(0)
+    }
+    state._activeTexture(GL_TEXTURE0)
+    //?} elif > 1.8.9 {
+    /*for (unit in 0..7) {
         GlStateManager._activeTexture(GL_TEXTURE0 + unit)
         GlStateManager._bindTexture(0)
     }
     GlStateManager._activeTexture(GL_TEXTURE0)
-    //?} else {
+    *///?} else {
     /*for (unit in 0..7) {
         GlStateManager.activeTexture(GL13.GL_TEXTURE0 + unit)
         GlStateManager.bindTexture(0)
@@ -185,22 +199,14 @@ class StoredGLState(val exact: Boolean = false) {
     }
 
     private fun saveBindingsFromCache(): Boolean {
-        //? if >= 1.21.5 {
-        /^drawFramebuffer = GlStateManager.getFrameBuffer(GL_DRAW_FRAMEBUFFER)
-        readFramebuffer = GlStateManager.getFrameBuffer(GL_READ_FRAMEBUFFER)
-        return true
-        ^///?} else
-        //return false
+        return false
     }
 
     private fun saveFromCache() {
         texture = GlStateManager.TEXTURES[0].binding
         saveCapsFromCache()
         scissor = GlStateManager.SCISSOR.mode.enabled
-        //? if < 1.21.5
-        //viewport.let { it[0] = Viewport.x(); it[1] = Viewport.y(); it[2] = Viewport.width(); it[3] = Viewport.height() }
-        //? if >= 1.21.5
-        //glGetIntegerv(GL_VIEWPORT, viewport)
+        viewport.let { it[0] = Viewport.x(); it[1] = Viewport.y(); it[2] = Viewport.width(); it[3] = Viewport.height() }
         saveUntracked()
     }
 
@@ -250,8 +256,7 @@ class StoredGLState(val exact: Boolean = false) {
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFramebuffer)
         glBindFramebuffer(GL_READ_FRAMEBUFFER, readFramebuffer)
         glUseProgram(program)
-        //? if < 1.21.5
-        //BufferUploader.invalidate()
+        BufferUploader.invalidate()
         glBindBuffer(GL_ARRAY_BUFFER, arrayBuffer)
         if (unpackBuffer != 0) glBindBuffer(GL_PIXEL_UNPACK_BUFFER, unpackBuffer)
         glActiveTexture(GL_TEXTURE0)

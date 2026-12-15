@@ -675,7 +675,9 @@ public final class org/polyfrost/compose/host/ComposeHost {
 	public static final fun getGameInput ()Ljava/util/List;
 	public static final fun getLegacyInput ()Ljava/util/List;
 	public static final fun getOverlays ()Ljava/util/List;
+	public static final fun guiScaleOverride ()F
 	public static final fun onFontsChanged (Ljava/lang/Runnable;)Ljava/lang/AutoCloseable;
+	public static final fun overrideGuiScale (Lorg/polyfrost/compose/host/GuiScaleProvider;)Ljava/lang/AutoCloseable;
 	public static final fun requestFramerate (I)Ljava/lang/AutoCloseable;
 	public static final fun requestedFramerate ()Ljava/lang/Integer;
 }
@@ -752,6 +754,10 @@ public final class org/polyfrost/compose/host/GameInputLayer$DefaultImpls {
 	public static fun consumeScroll (Lorg/polyfrost/compose/host/GameInputLayer;DD)Z
 }
 
+public abstract interface class org/polyfrost/compose/host/GuiScaleProvider {
+	public abstract fun guiScale ()F
+}
+
 public final class org/polyfrost/compose/host/HostErrors {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/polyfrost/compose/host/HostErrors;
@@ -821,6 +827,10 @@ public abstract interface class org/polyfrost/compose/host/LegacyInputObserver {
 public final class org/polyfrost/compose/host/LegacyInputObserver$DefaultImpls {
 	public static fun onDrainedKeyboard (Lorg/polyfrost/compose/host/LegacyInputObserver;)V
 	public static fun onDrainedMouse (Lorg/polyfrost/compose/host/LegacyInputObserver;)Z
+}
+
+public final class org/polyfrost/compose/host/MaxDensityKt {
+	public static final fun getLocalMaxDensity ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public abstract interface class org/polyfrost/compose/host/OverlayRenderer {
@@ -976,6 +986,20 @@ public final class org/polyfrost/compose/host/controller/ControllerHint {
 	public final fun getLabel ()Ljava/lang/String;
 }
 
+public final class org/polyfrost/compose/host/controller/ControllerNavigation {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/host/controller/ControllerNavigation;
+	public static final fun activate ()Z
+	public static final fun back ()Z
+	public static final fun enable ()V
+	public static final fun isAvailable ()Z
+	public static final fun isEnabled ()Z
+	public static final fun move (Lorg/polyfrost/compose/host/controller/NavigationDirection;)Z
+	public static final fun press (Lorg/polyfrost/compose/host/controller/ControllerButton;)Z
+	public static final fun scroll (FF)Z
+	public static final fun setActive (Z)V
+}
+
 public final class org/polyfrost/compose/host/controller/ControllerPanKt {
 	public static final fun controllerPan (Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;)Landroidx/compose/ui/Modifier;
 	public static synthetic fun controllerPan$default (Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
@@ -1018,6 +1042,18 @@ public final class org/polyfrost/compose/host/controller/FocusEntryKt {
 	public static synthetic fun focusEntry$default (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/focus/FocusRequester;ZILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 	public static final fun focusWhenShown (Landroidx/compose/ui/Modifier;ZLjava/lang/Object;)Landroidx/compose/ui/Modifier;
 	public static synthetic fun focusWhenShown$default (Landroidx/compose/ui/Modifier;ZLjava/lang/Object;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
+public final class org/polyfrost/compose/host/controller/NavigationDirection : java/lang/Enum {
+	public static final field Down Lorg/polyfrost/compose/host/controller/NavigationDirection;
+	public static final field Left Lorg/polyfrost/compose/host/controller/NavigationDirection;
+	public static final field Next Lorg/polyfrost/compose/host/controller/NavigationDirection;
+	public static final field Previous Lorg/polyfrost/compose/host/controller/NavigationDirection;
+	public static final field Right Lorg/polyfrost/compose/host/controller/NavigationDirection;
+	public static final field Up Lorg/polyfrost/compose/host/controller/NavigationDirection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/compose/host/controller/NavigationDirection;
+	public static fun values ()[Lorg/polyfrost/compose/host/controller/NavigationDirection;
 }
 
 public final class org/polyfrost/compose/layout/ExtensionsKt {
@@ -2004,6 +2040,11 @@ public final class org/polyfrost/compose/render/ImageSource$Url : org/polyfrost/
 	public final fun getUrl ()Ljava/lang/String;
 }
 
+public final class org/polyfrost/compose/render/OuterBorderKt {
+	public static final fun outerBorder-xT4_qwU (Landroidx/compose/ui/Modifier;FJLandroidx/compose/ui/graphics/Shape;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun outerBorder-xT4_qwU$default (Landroidx/compose/ui/Modifier;FJLandroidx/compose/ui/graphics/Shape;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
 public final class org/polyfrost/compose/render/PolyBackdrop {
 	public static final field $stable I
 	public static final field Companion Lorg/polyfrost/compose/render/PolyBackdrop$Companion;
@@ -2827,6 +2868,7 @@ public abstract class org/polyfrost/compose/render/PolyTessellator : org/polyfro
 	public fun clipPolygon ([F)V
 	public fun clipRRect (FFFFF)V
 	public fun clipRect (FFFF)V
+	public fun commitShifted (Ljava/lang/Object;)V
 	public fun deviceScale ()F
 	public fun deviceTransform ()[F
 	protected final fun drawBoxesSince (I)[F

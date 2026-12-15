@@ -13,7 +13,8 @@ import org.polyfrost.compose.minecraft.mixin.blaze3d.GpuDeviceAccessor
 
 //? if >= 1.21.5 {
 import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.renderpearl.backend.opengl.GlTexture
+//? if < 26.4
+//import com.mojang.renderpearl.backend.opengl.GlTexture
 //?}
 
 //? if >= 1.21.5 && < 26.1 {
@@ -43,8 +44,11 @@ object RenderTargetFbo {
         val backend = (device as GpuDeviceAccessor).`polycompose$getBackend`()
         if (backend !is GlDeviceAccessor) return -1
         val dsa = backend.`polycompose$getDirectStateAccess`()
-        val color = frameBuffer.colorTexture as? GlTexture ?: return -1
-        val depth = frameBuffer.depthTexture as? GlTexture
+        // GlTexture is package-private from 26.4, but its FrameBufferAttachment interface is enough here
+        //~ if >= 26.4 'GlTexture' -> 'FrameBufferAttachment'
+        val color = frameBuffer.colorTexture as? FrameBufferAttachment ?: return -1
+        //~ if >= 26.4 'GlTexture' -> 'FrameBufferAttachment'
+        val depth = frameBuffer.depthTexture as? FrameBufferAttachment
         return backend.`polycompose$getFrameBufferCache`().getFbo(dsa, listOf<FrameBufferAttachment>(color), depth)
     }
     //? } else if >= 26.1 {
@@ -75,7 +79,8 @@ object RenderTargetFbo {
 
     //? if >= 1.21.5 {
     fun getColorTexId(frameBuffer: RenderTarget): Int =
-        (frameBuffer.colorTexture as? GlTexture)?.glId() ?: -1
+        //~ if >= 26.4 'GlTexture' -> 'FrameBufferAttachment'
+        (frameBuffer.colorTexture as? FrameBufferAttachment)?.glId() ?: -1
     //? } else {
     /*fun getColorTexId(frameBuffer: RenderTarget): Int = frameBuffer.colorTextureId
     *///? }

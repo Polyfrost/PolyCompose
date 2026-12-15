@@ -1,11 +1,13 @@
 package org.polyfrost.compose.minecraft.mixin.render;
 
 //? if >= 1.21.8 {
-//? if >= 26.3 {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-//?} else
-//import com.mojang.blaze3d.pipeline.RenderPipeline;
+//? if 26.3 {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+*///?} else
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+//? if >= 26.4
+import net.minecraft.client.gui.GuiPipeline;
 //? if >= 26.1 {
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 //?} else
@@ -49,21 +51,17 @@ public class Mixin_BlitRenderStateWarp implements WarpedBlit {
 
     @AllowInjector(reason = "Runs for every GUI blit, where a @WrapMethod would allocate an Operation on each call")
     @Inject(method = "pipeline", at = @At("HEAD"), cancellable = true)
-    private void polycompose$cutPipeline(CallbackInfoReturnable<RenderPipeline> cir) {
+    //~ if >= 26.4 '<RenderPipeline>' -> '<GuiPipeline>'
+    private void polycompose$cutPipeline(CallbackInfoReturnable<GuiPipeline> cir) {
         GuiItemCut cut = this.polycompose$cut;
-        if (cut != null) cir.setReturnValue(cut.pipeline);
+        //~ if >= 26.4 'cut.pipeline)' -> 'cut.guiPipeline())'
+        if (cut != null) cir.setReturnValue(cut.guiPipeline());
     }
 
-    //? if >= 1.21.10 {
     @AllowInjector(reason = "Runs for every GUI blit, where a @WrapMethod would allocate an Operation on each call")
     @Inject(method = "buildVertices", at = @At("HEAD"), cancellable = true)
     private void polycompose$warpVertices(VertexConsumer consumer, CallbackInfo ci) {
         float z = 0f;
-        //?} else {
-    /*@AllowInjector(reason = "Runs for every GUI blit, where a @WrapMethod would allocate an Operation on each call")
-    @Inject(method = "buildVertices", at = @At("HEAD"), cancellable = true)
-    private void polycompose$warpVertices(VertexConsumer consumer, float z, CallbackInfo ci) {
-    *///?}
         BlitRenderState self = (BlitRenderState) (Object) this;
         GuiItemCut cut = this.polycompose$cut;
         if (cut != null) {

@@ -1,7 +1,7 @@
 package org.polyfrost.compose.minecraft.mixin.compat;
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.gui.screen.Screen;
+/*import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.compose.minecraft.screen.ComposeScreen;
 import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Mixin;

@@ -7,13 +7,15 @@ import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout
 import com.mojang.renderpearl.api.pipeline.BlendFunction
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.pipeline.UniformType
 //?} else {
 /*import com.mojang.blaze3d.pipeline.BlendFunction
-import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.shaders.UniformType
 *///?}
+//? if 26.3 {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline
+*///?} else
+import com.mojang.blaze3d.pipeline.RenderPipeline
 //? if 26.2
 //import com.mojang.blaze3d.pipeline.BindGroupLayout
 //? if >= 26.1 && < 26.3
@@ -31,10 +33,14 @@ import java.util.Optional
 import org.joml.Vector4f
 import org.joml.Vector4fc
 //?} else {
-/*import com.mojang.blaze3d.textures.TextureFormat
+/*import com.mojang.renderpearl.api.textures.TextureFormat
 import java.util.OptionalInt
 *///?}
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.pipeline.RenderPipelines
+//? if >= 26.4 {
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
+import net.minecraft.client.renderer.RenderPassLayouts
+//?}
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.host.BackdropSample
 import org.polyfrost.compose.minecraft.platform.HostEvents
@@ -79,9 +85,15 @@ internal object BlazeBackdrop {
     private class Pooled(val texture: GpuTexture, val view: GpuTextureView, val width: Int, val height: Int)
 
     private class Src(
-        val view: GpuTextureView, val texture: GpuTexture,
-        val ox: Float, val oy: Float, val ws: Float,
-        val texW: Float, val texH: Float, val usedW: Float, val usedH: Float,
+        val view: GpuTextureView,
+        val texture: GpuTexture,
+        val ox: Float,
+        val oy: Float,
+        val ws: Float,
+        val texW: Float,
+        val texH: Float,
+        val usedW: Float,
+        val usedH: Float,
     )
 
     private class Ctx(val height: Float, val scale: Float, val rect: FloatArray, val uniforms: EffectUniforms)
@@ -115,9 +127,11 @@ internal object BlazeBackdrop {
     }
 
     fun pipeline(location: String, fragment: String, blend: Boolean, vararg uniforms: String): RenderPipeline {
-        val builder = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+        //~ if >= 26.4 'POST_PROCESSING_SNIPPET)' -> 'GLOBALS_SNIPPET).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)'
+        val builder = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .withLocation(Identifier.fromNamespaceAndPath("polycompose", location))
-            .withVertexShader("core/screenquad")
+            //~ if >= 26.4 'screenquad' -> 'screentriangle'
+            .withVertexShader("core/screentriangle")
             .withFragmentShader(Identifier.fromNamespaceAndPath("polycompose", fragment))
         //? if >= 26.2 {
         val layout = BindGroupLayout.builder()
@@ -145,7 +159,8 @@ internal object BlazeBackdrop {
         if (pipeline in failed) return false
         val ok = try {
             //? if >= 26.3 {
-            RenderSystem.getCompiledPipelineNullable(pipeline) != null
+            //~ if >= 26.4 '(pipeline)' -> '(pipeline, RenderPassLayouts.COLOR_ONLY.subpass(0))'
+            RenderSystem.getCompiledPipelineNullable(pipeline, RenderPassLayouts.COLOR_ONLY.subpass(0)) != null
             //?} else
             //RenderSystem.getDevice().precompilePipeline(pipeline).isValid
         } catch (e: Exception) {
@@ -170,7 +185,12 @@ internal object BlazeBackdrop {
         var cy0 = max(spec.y0 - reach, 0f)
         var cx1 = min(spec.x1 + reach, w)
         var cy1 = min(spec.y1 + reach, h)
-        spec.clip?.let { cx0 = max(cx0, it[0]); cy0 = max(cy0, it[1]); cx1 = min(cx1, it[2]); cy1 = min(cy1, it[3]) }
+        spec.clip?.let {
+            cx0 = max(cx0, it[0])
+            cy0 = max(cy0, it[1])
+            cx1 = min(cx1, it[2])
+            cy1 = min(cy1, it[3])
+        }
         if (cx1 <= cx0 || cy1 <= cy0) return
         val clip = floatArrayOf(cx0, cy0, cx1, cy1)
         val ctx = Ctx(h, spec.scale, floatArrayOf(spec.x0, spec.y0, spec.x1, spec.y1), slots)
@@ -200,10 +220,18 @@ internal object BlazeBackdrop {
         lastUsed = System.nanoTime()
         val w = content.width.toFloat()
         val h = content.height.toFloat()
-        var x0 = e.x0; var y0 = e.y0; var x1 = e.x1; var y1 = e.y1; var radius = e.radius
+        var x0 = e.x0
+        var y0 = e.y0
+        var x1 = e.x1
+        var y1 = e.y1
+        var radius = e.radius
         if (e.chain.textureStages.any { it is PolyEffect.Blur && !it.clampEdges }) {
             val grow = e.chain.outset * e.scale
-            x0 -= grow; y0 -= grow; x1 += grow; y1 += grow; radius += grow
+            x0 -= grow
+            y0 -= grow
+            x1 += grow
+            y1 += grow
+            radius += grow
         }
         val ctx = Ctx(h, e.scale, floatArrayOf(x0, y0, x1, y1), uniforms)
         try {
@@ -379,9 +407,18 @@ internal object BlazeBackdrop {
         val kx = src.ws * src.texW
         val ky = src.ws * src.texH
         val d = blurData
-        d[0] = dst.width.toFloat(); d[1] = dst.height.toFloat(); d[2] = 0f; d[3] = 0f
-        d[4] = ws / kx; d[5] = ws / ky; d[6] = (ox - src.ox) / kx; d[7] = (oy - src.oy) / ky
-        d[8] = stepX / src.texW; d[9] = stepY / src.texH; d[10] = 0f; d[11] = 0f
+        d[0] = dst.width.toFloat()
+        d[1] = dst.height.toFloat()
+        d[2] = 0f
+        d[3] = 0f
+        d[4] = ws / kx
+        d[5] = ws / ky
+        d[6] = (ox - src.ox) / kx
+        d[7] = (oy - src.oy) / ky
+        d[8] = stepX / src.texW
+        d[9] = stepY / src.texH
+        d[10] = 0f
+        d[11] = 0f
         clampOf(src, d, 12)
         val buf = ctx.uniforms.buffer(d, BLUR_FLOATS)
         pass(dst.view, false) { rp ->
@@ -419,22 +456,40 @@ internal object BlazeBackdrop {
     }
 
     private fun fillEffect(
-        rect: FloatArray, radius: Float, alpha: Float, mode: Int, frost: Float, chain: PolyEffectChain, scale: Float,
-        fallback: Int, src: Src?, h: Float, params: FloatArray?,
+        rect: FloatArray,
+        radius: Float,
+        alpha: Float,
+        mode: Int,
+        frost: Float,
+        chain: PolyEffectChain,
+        scale: Float,
+        fallback: Int,
+        src: Src?,
+        h: Float,
+        params: FloatArray?,
     ) {
         val d = effect
         d.fill(0f)
-        d[0] = rect[0]; d[1] = rect[1]; d[2] = rect[2]; d[3] = rect[3]
+        d[0] = rect[0]
+        d[1] = rect[1]
+        d[2] = rect[2]
+        d[3] = rect[3]
         val r = chain.refract
         d[4] = radius
-        if (r != null) { d[5] = r.band * scale; d[6] = r.strength; d[7] = r.dispersion }
+        if (r != null) {
+            d[5] = r.band * scale
+            d[6] = r.strength
+            d[7] = r.dispersion
+        }
         if (src != null) {
             d[8] = src.ox
             d[9] = if (bottomUp) h - src.oy else src.oy
             d[10] = 1f / (src.ws * src.texW)
             d[11] = (if (bottomUp) -1f else 1f) / (src.ws * src.texH)
         }
-        d[12] = alpha; d[13] = mode.toFloat(); d[14] = frost
+        d[12] = alpha
+        d[13] = mode.toFloat()
+        d[14] = frost
         val m = chain.colorMatrix
         EffectParams.matrixInto(m, d, 16)
         if (m != null) EffectParams.matrixOffsetInto(m, d, 32)
@@ -449,10 +504,31 @@ internal object BlazeBackdrop {
 
     private fun fillTarget(w: Float, h: Float, mapX: Float, mapY: Float, scaleX: Float, scaleY: Float, src: Src?, clip: FloatArray?) {
         val t = targetData
-        t[0] = w; t[1] = h; t[2] = 0f; t[3] = 0f
-        t[4] = mapX; t[5] = mapY; t[6] = scaleX; t[7] = scaleY
-        if (src != null) clampOf(src, t, 8) else { t[8] = 0f; t[9] = 0f; t[10] = 1f; t[11] = 1f }
-        if (clip != null) { t[12] = clip[0]; t[13] = clip[1]; t[14] = clip[2]; t[15] = clip[3] } else { t[12] = -FAR; t[13] = -FAR; t[14] = FAR; t[15] = FAR }
+        t[0] = w
+        t[1] = h
+        t[2] = 0f
+        t[3] = 0f
+        t[4] = mapX
+        t[5] = mapY
+        t[6] = scaleX
+        t[7] = scaleY
+        if (src != null) clampOf(src, t, 8) else {
+            t[8] = 0f
+            t[9] = 0f
+            t[10] = 1f
+            t[11] = 1f
+        }
+        if (clip != null) {
+            t[12] = clip[0]
+            t[13] = clip[1]
+            t[14] = clip[2]
+            t[15] = clip[3]
+        } else {
+            t[12] = -FAR
+            t[13] = -FAR
+            t[14] = FAR
+            t[15] = FAR
+        }
     }
 
     private fun clampOf(src: Src, out: FloatArray, at: Int) {
@@ -471,7 +547,8 @@ internal object BlazeBackdrop {
         //?} else
         //val clearColor = if (clear) OptionalInt.of(0) else OptionalInt.empty()
         EffectGpuTimer.count(EffectGpuTimer.PASSES)
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass({ "PolyCompose backdrop" }, out, clearColor).use { rp ->
+        //~ if >= 26.4 ', out,' -> ', RenderPassLayouts.COLOR_ONLY, out,'
+        RenderSystem.getDevice().createCommandEncoder().createRenderPass({ "PolyCompose backdrop" }, RenderPassLayouts.COLOR_ONLY, out, clearColor).use { rp ->
             RenderSystem.bindDefaultUniforms(rp)
             block(rp)
         }
@@ -479,29 +556,23 @@ internal object BlazeBackdrop {
 
     private fun setPipeline(rp: RenderPass, pipeline: RenderPipeline) {
         //? if >= 26.3 {
-        rp.setPipeline(RenderSystem.getCompiledPipeline(pipeline))
+        //~ if >= 26.4 '(pipeline))' -> '(pipeline, rp.activeSubpass()))'
+        rp.setPipeline(RenderSystem.getCompiledPipeline(pipeline, rp.activeSubpass()))
         //?} else
         //rp.setPipeline(pipeline)
     }
 
     private fun bindSource(rp: RenderPass, view: GpuTextureView, linear: Boolean) {
-        //? if >= 1.21.11
         val sampler = RenderSystem.getSamplerCache().getClampToEdge(if (linear) FilterMode.LINEAR else FilterMode.NEAREST)
         //? if >= 26.3 {
         rp.setUniform("Source", view, sampler)
-        //?} elif >= 1.21.11 {
+        //?} else {
         /*rp.bindTexture("Source", view, sampler)
-        *///?} else {
-        /*legacyFilter(view, if (linear) FilterMode.LINEAR else FilterMode.NEAREST)
-        rp.bindSampler("Source", view)
         *///?}
     }
 
     private fun drawTriangle(rp: RenderPass) {
         RenderCounters.batch(3)
-        // 1.21.8 needs a vertex buffer bound even though screenquad reads none
-        //? if = 1.21.8
-        //rp.setVertexBuffer(0, RenderSystem.getQuadVertexBuffer())
         //? if >= 26.2 {
         rp.draw(3, 1, 0, 0)
         //?} else
@@ -571,9 +642,18 @@ internal object BlazeBackdrop {
             val kx = src.ws * src.texW
             val ky = src.ws * src.texH
             val d = blurData
-            d[0] = SAMPLE_GRID.toFloat(); d[1] = SAMPLE_GRID.toFloat(); d[2] = 0f; d[3] = 0f
-            d[4] = wsx / kx; d[5] = wsy / ky; d[6] = (spec.x0 - src.ox) / kx; d[7] = (my0 - src.oy) / ky
-            d[8] = 0f; d[9] = 0f; d[10] = 0f; d[11] = 0f
+            d[0] = SAMPLE_GRID.toFloat()
+            d[1] = SAMPLE_GRID.toFloat()
+            d[2] = 0f
+            d[3] = 0f
+            d[4] = wsx / kx
+            d[5] = wsy / ky
+            d[6] = (spec.x0 - src.ox) / kx
+            d[7] = (my0 - src.oy) / ky
+            d[8] = 0f
+            d[9] = 0f
+            d[10] = 0f
+            d[11] = 0f
             clampOf(src, d, 12)
             val buf = ctx.uniforms.buffer(d, BLUR_FLOATS)
             pass(target.view, false) { rp ->
@@ -587,10 +667,11 @@ internal object BlazeBackdrop {
                 ?: device.createBuffer({ "PolyCompose backdrop sample" }, GpuBuffer.USAGE_COPY_DST or GpuBuffer.USAGE_MAP_READ, SAMPLE_BYTES)
             buffer = b
             val read = PendingRead(b, key, frame)
-            //? if >= 1.21.11 {
-            device.createCommandEncoder().copyTextureToBuffer(target.texture, b, 0L, { read.done = true }, 0, 0, 0, SAMPLE_GRID, SAMPLE_GRID)
+            //? if >= 26.4 {
+            device.createCommandEncoder().copyTextureToBuffer(target.texture, b, 0L, 0, 0, 0, SAMPLE_GRID, SAMPLE_GRID)
+            RenderSystem.queueFencedTask { read.done = true }
             //?} else
-            //device.createCommandEncoder().copyTextureToBuffer(target.texture, b, 0, { read.done = true }, 0, 0, 0, SAMPLE_GRID, SAMPLE_GRID)
+            //device.createCommandEncoder().copyTextureToBuffer(target.texture, b, 0L, { read.done = true }, 0, 0, 0, SAMPLE_GRID, SAMPLE_GRID)
             pendingReads += read
         } catch (e: Exception) {
             warnSample(e)
@@ -671,10 +752,7 @@ internal object BlazeBackdrop {
     private const val POOL_STEP = 64
     private const val MAX_PENDING_READS = 8
     private const val MAX_SAMPLE_BUFFERS = 4
-    //? if >= 1.21.11 {
     private const val SAMPLE_BYTES = SAMPLE_GRID * SAMPLE_GRID * 4L
-    //?} else
-    //private const val SAMPLE_BYTES = SAMPLE_GRID * SAMPLE_GRID * 4
     private const val GAME_FRAME_SCALE = 4f
 }
 //?}

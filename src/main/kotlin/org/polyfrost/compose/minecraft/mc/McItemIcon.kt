@@ -170,7 +170,7 @@ fun NodeMcItemIcon(
 ) {
     val handle = rememberItemIconHandle(stack, decorations)
     val scale = LocalContentScale.current
-    SideEffect { handle.setBaseSize(size * McWindow.guiScale() * scale, maxScale) }
+    SideEffect { handle.setBaseSize(size * McWindow.effectiveGuiScale() * scale, maxScale) }
     val revision = handle.revision
     val available = McItemIcons.available
     val onDraw: RenderContext.(Float, Float, Float, Float) -> Unit = remember(handle, stack, revision, available, decorations, countOverride, alpha) {

@@ -46,10 +46,17 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
     @Unique
     private static boolean polycompose$detachedPrepare;
 
+    //? if >= 26.4 {
     @Shadow
+    private boolean tryEnableScissor(ScreenRectangle area, RenderPass pass) {
+        throw new AssertionError();
+    }
+    //?} else {
+    /*@Shadow
     private void enableScissor(ScreenRectangle area, RenderPass pass) {
         throw new AssertionError();
     }
+    *///?}
 
     //? if >= 26.2 {
     @Inject(method = "addElementToMesh", at = @At("TAIL"))
@@ -69,7 +76,6 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
     /*@Shadow @Final private List<?> meshesToDraw;
 
     @Inject(method = "addElementToMesh", at = @At("TAIL"))
-    //~ if < 1.21.10 'element,' -> 'element, int layer,'
     private void polycompose$noteKept(GuiElementRenderState element, CallbackInfo ci) {
         if (!KeptMeshes.submitted) return;
         KeptMeshes.added(meshesToDraw.size(), element);
@@ -111,10 +117,17 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
     }
     *///?}
 
+    //? if >= 26.4 {
     @Override
+    public boolean polycompose$enableScissor(ScreenRectangle area, RenderPass pass) {
+        return tryEnableScissor(area, pass);
+    }
+    //?} else {
+    /*@Override
     public void polycompose$enableScissor(ScreenRectangle area, RenderPass pass) {
         enableScissor(area, pass);
     }
+    *///?}
 
     @Inject(method = "prepare", at = @At("HEAD"))
     private void polycompose$notePrepare(CallbackInfo ci) {

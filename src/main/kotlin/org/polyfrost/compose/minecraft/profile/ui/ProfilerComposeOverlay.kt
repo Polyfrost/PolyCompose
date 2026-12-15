@@ -110,7 +110,7 @@ internal class ProfilerComposeOverlay(private val sampler: LiveSampler) : Overla
     }
 
     private fun step(handle: SceneHandle, w: Int, h: Int): Boolean {
-        val density = McWindow.guiScale().toFloat().coerceAtLeast(1f)
+        val density = McWindow.effectiveGuiScale().coerceAtLeast(1f)
         if (handle.resize(w, h, density)) dirty = true
         platform.updateContainerSize(w, h, density)
         sampler.refreshIfDue(System.nanoTime())
@@ -237,7 +237,10 @@ internal class ProfilerComposeOverlay(private val sampler: LiveSampler) : Overla
         fun pointerPosition(): Offset {
             //? if > 1.8.9 {
             val mouse = Minecraft.getInstance().mouseHandler
-            return Offset(mouse.xpos().toFloat(), mouse.ypos().toFloat())
+            //? if >= 26.4 {
+            return Offset(mouse.xpos.toFloat(), mouse.ypos.toFloat())
+            //?} else
+            //return Offset(mouse.xpos().toFloat(), mouse.ypos().toFloat())
             //?} else {
             /*val pixelRatio = McWindow.pixelRatio()
             return Offset(Mouse.getX() / pixelRatio, (McWindow.viewportHeight() - Mouse.getY() - 1) / pixelRatio)

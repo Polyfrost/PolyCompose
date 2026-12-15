@@ -30,6 +30,9 @@ fun dep(name: String): String = polyfrost.prop("deps.$name")
 val compose = dep("compose")
 val twelvemonkeys = dep("twelvemonkeys")
 val fabricLanguageKotlinVersion = dep("fabric_language_kotlin")
+val controlifyVersion = polyfrost.propOrNull("deps.controlify")
+
+sc.constants["controlify"] = controlifyVersion != null
 
 group = polyfrost.prop("mod.group")
 
@@ -56,7 +59,9 @@ polyfrost {
         }
         onlyOn("fabric") {
             field("custom.modmenu")
-            entrypoint("controlify", "org.polyfrost.compose.minecraft.compat.controlify.PolyComposeControlify", adapter = "kotlin")
+            if (controlifyVersion != null) {
+                entrypoint("controlify", "org.polyfrost.compose.minecraft.compat.controlify.PolyComposeControlify", adapter = "kotlin")
+            }
         }
     }
     publishing {
@@ -116,7 +121,7 @@ dependencies {
             modImplementation(dependency)
             include(dependency)
         }
-        polyfrost.propOrNull("deps.controlify")?.let { modCompileOnly("maven.modrinth:controlify:$it") { isTransitive = false } }
+        controlifyVersion?.let { modCompileOnly("maven.modrinth:controlify:$it") { isTransitive = false } }
     }
 
     api("org.jetbrains.compose.runtime:runtime-desktop:$compose")
@@ -263,11 +268,16 @@ tasks.processResources {
             exclude("META-INF/MANIFEST.MF", "META-INF/INDEX.LIST", "META-INF/versions/**")
         }
     }
+    if (sc.eval(mcVersion, ">= 26.4")) {
+        // Stonecutter doesn't process JSON, and 26.4 renamed vanilla's fullscreen vertex shader
+        filesMatching("assets/polycompose/post_effect/*.json") {
+            filter { it.replace("minecraft:core/screenquad", "minecraft:core/screentriangle") }
+        }
+    }
     if (sc.eval(mcVersion, "< 1.21.8")) {
         exclude("assets/polycompose/post_effect/**")
         exclude("assets/polycompose/shaders/core/**", "assets/polycompose/shaders/post/**")
     }
-    if (!sc.eval(mcVersion, "= 1.21.8")) exclude("assets/minecraft/shaders/core/screenquad.vsh")
 }
 
 tasks.matching { it.name == "createMinecraftArtifacts" }.configureEach {

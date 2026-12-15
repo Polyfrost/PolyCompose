@@ -367,6 +367,10 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
             }
         }
         cache = LayerCache(version, Props(this), pt.movableKey() ?: return null, true, moved, hit.base)
+        for (i in moved.indices) {
+            val seg = moved[i]
+            if (seg !is ChildRef && seg !is DynamicRef) pt.commitShifted(seg)
+        }
         return moved
     }
 

@@ -11,11 +11,14 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.renderer.PostChain
 import net.minecraft.client.renderer.PostPass
+//? if >= 26.4
+import net.minecraft.client.renderer.RenderPassLayouts
 import net.minecraft.resources.Identifier
 import org.lwjgl.system.MemoryStack
 import org.polyfrost.compose.minecraft.mixin.render.GuiRenderStateBlurAccessor
 import org.polyfrost.compose.minecraft.mixin.render.PostChainAccessor
 import org.polyfrost.compose.minecraft.mixin.render.PostPassAccessor
+import org.polyfrost.compose.minecraft.platform.McWindow
 import org.polyfrost.compose.minecraft.render.OffscreenTarget
 //? if >= 26.2 {
 import java.util.Optional
@@ -58,7 +61,7 @@ object UiBlur {
         if (alpha <= 0f || !request(ctx)) return
         val main = Minecraft.getInstance().gameRenderer.mainRenderTarget()
         val target = out.target ?: return
-        val guiScale = Minecraft.getInstance().window.guiScale.toFloat()
+        val guiScale = McWindow.effectiveGuiScale()
         val view = target.colorTextureView
         val cached = compositor?.takeIf { it.matches(guiScale) }
         val renderer = if (
@@ -225,15 +228,16 @@ object UiBlur {
     private fun draw(pass: PostPass, input: GpuTextureView, output: RenderTarget, info: GpuBuffer) {
         val access = pass as PostPassAccessor
         val view = output.colorTextureView ?: return
-        //? if >= 1.21.11
         val sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
         //? if >= 26.2 {
         val clear = Optional.empty<Vector4fc>()
         //?} else
         //val clear = OptionalInt.empty()
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass({ "PolyCompose UI blur" }, view, clear).use { rp ->
+        //~ if >= 26.4 ', view,' -> ', RenderPassLayouts.COLOR_ONLY, view,'
+        RenderSystem.getDevice().createCommandEncoder().createRenderPass({ "PolyCompose UI blur" }, RenderPassLayouts.COLOR_ONLY, view, clear).use { rp ->
             //? if >= 26.3 {
-            rp.setPipeline(RenderSystem.getCompiledPipeline(access.`polycompose$getPipeline`()))
+            //~ if >= 26.4 '`polycompose$getPipeline`())' -> '`polycompose$getPipeline`(), rp.activeSubpass())'
+            rp.setPipeline(RenderSystem.getCompiledPipeline(access.`polycompose$getPipeline`(), rp.activeSubpass()))
             //?} else
             //rp.setPipeline(access.`polycompose$getPipeline`())
             RenderSystem.bindDefaultUniforms(rp)
@@ -241,14 +245,9 @@ object UiBlur {
             for ((name, buffer) in access.`polycompose$getCustomUniforms`()) rp.setUniform(name, buffer)
             //? if >= 26.3 {
             rp.setUniform("InSampler", input, sampler)
-            //?} elif >= 1.21.11 {
+            //?} else {
             /*rp.bindTexture("InSampler", input, sampler)
-            *///?} else {
-            /*legacyFilter(input, FilterMode.LINEAR)
-            rp.bindSampler("InSampler", input)
             *///?}
-            //? if = 1.21.8
-            //rp.setVertexBuffer(0, RenderSystem.getQuadVertexBuffer())
             //? if >= 26.2 {
             rp.draw(3, 1, 0, 0)
             //?} else

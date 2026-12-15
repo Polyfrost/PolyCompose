@@ -163,10 +163,8 @@ class PolyOffscreen(width: Int, height: Int) : AutoCloseable {
 
     //? if >= 1.21.8 {
     private fun drawInto(rt: RenderTarget, draw: () -> Unit): Boolean {
-        //? if >= 1.21.10 {
         val colorTexture = rt.colorTexture ?: return false
         val depthTexture = rt.depthTexture ?: return false
-        //?}
         //? if < 26.3 {
         /*val colorView = rt.colorTextureView ?: return false
         val depthView = rt.depthTextureView ?: return false
@@ -178,11 +176,10 @@ class PolyOffscreen(width: Int, height: Int) : AutoCloseable {
         //? if >= 26.2 {
         RenderSystem.getDevice().createCommandEncoder()
             .clearColorAndDepthTextures(colorTexture, Vector4f(0f, 0f, 0f, 0f), depthTexture, 0.0)
-        //?} elif >= 1.21.10 {
+        //?} else {
         /*RenderSystem.getDevice().createCommandEncoder()
             .clearColorAndDepthTextures(colorTexture, 0x00000000, depthTexture, 1.0)
-        *///?} else
-        //offscreen.clear()
+        *///?}
 
         val w = rt.width.toFloat()
         val h = rt.height.toFloat()
@@ -210,13 +207,15 @@ class PolyOffscreen(width: Int, height: Int) : AutoCloseable {
         GuiTargetRedirect.target = rt
         //? }
 
-        val scissor = RenderSystem.getScissorStateForRenderTypeDraws()
+        //? if < 26.4 {
+        /*val scissor = RenderSystem.getScissorStateForRenderTypeDraws()
         val hadScissor = scissor.enabled()
         val scissorX = scissor.x()
         val scissorY = scissor.y()
         val scissorW = scissor.width()
         val scissorH = scissor.height()
         RenderSystem.disableScissorForRenderTypeDraws()
+        *///?}
 
         //? if >= 26.2 || < 1.21.10 {
         val modelView = RenderSystem.getModelViewStack()
@@ -238,14 +237,14 @@ class PolyOffscreen(width: Int, height: Int) : AutoCloseable {
             RenderSystem.restoreProjectionMatrix()
             savedLights?.let { RenderSystem.setShaderLights(it) }
             savedFog?.let { RenderSystem.setShaderFog(it) }
-            if (hadScissor) RenderSystem.enableScissorForRenderTypeDraws(scissorX, scissorY, scissorW, scissorH)
+            //? if < 26.4
+            //if (hadScissor) RenderSystem.enableScissorForRenderTypeDraws(scissorX, scissorY, scissorW, scissorH)
         }
         return true
     }
     //?} else if > 1.8.9 {
     /*private fun drawInto(rt: RenderTarget, draw: () -> Unit): Boolean {
-        //? if < 1.21.5
-        //val bound = RenderTargetFbo.saveBoundTarget()
+        val bound = RenderTargetFbo.saveBoundTarget()
         offscreen.clear()
 
         val previousTarget = GuiTargetRedirect.target
@@ -254,25 +253,18 @@ class PolyOffscreen(width: Int, height: Int) : AutoCloseable {
         val modelView = RenderSystem.getModelViewStack()
         modelView.pushMatrix()
         modelView.identity()
-        //? if >= 1.21.4 {
-        RenderSystem.setProjectionMatrix(ortho, ProjectionType.ORTHOGRAPHIC)
-        //?} else {
-        /^RenderSystem.setProjectionMatrix(ortho, VertexSorting.ORTHOGRAPHIC_Z)
+        RenderSystem.setProjectionMatrix(ortho, VertexSorting.ORTHOGRAPHIC_Z)
         RenderSystem.applyModelViewMatrix()
-        ^///?}
         GuiTargetRedirect.target = rt
-        //? if < 1.21.5
-        //rt.bindWrite(true)
+        rt.bindWrite(true)
         try {
             draw()
         } finally {
             GuiTargetRedirect.target = previousTarget
             modelView.popMatrix()
-            //? if < 1.21.4
-            //RenderSystem.applyModelViewMatrix()
+            RenderSystem.applyModelViewMatrix()
             RenderSystem.restoreProjectionMatrix()
-            //? if < 1.21.5
-            //RenderTargetFbo.restoreBoundTarget(bound)
+            RenderTargetFbo.restoreBoundTarget(bound)
         }
         return true
     }
