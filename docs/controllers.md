@@ -95,7 +95,7 @@ The stick goes straight to the focused element's `controllerPan`, or to the near
 
 ## Driving screens from another controller mod
 
-Mods that read the controller themselves, without Controlify, can steer the open `ComposeScreen` through `ControllerNavigation`. With Controlify, PolyCompose drives screens through the same internal navigator, so focus moves, actions and scrolling behave the same. Controlify does not need `ControllerNavigation`.
+Mods that read the controller themselves, without Controlify, can steer the open `ComposeScreen` through `ControllerNavigation`. It works on every supported version, 1.8.9 included. With Controlify, PolyCompose drives screens through the same internal navigator, so focus moves, actions and scrolling behave the same. Controlify does not need `ControllerNavigation`.
 
 ```kotlin
 ControllerNavigation.enable()
@@ -108,17 +108,17 @@ ControllerNavigation.press(ControllerButton.RIGHT_BUMPER)
 ControllerNavigation.scroll(stickX, stickY)
 ```
 
-Call these from the client thread. Call `enable()` while the game starts, before any Compose screen opens. Screens opened before it aren't supported until they are reopened. This includes `retainsScene` screens, which also need `disposeRetainedScene()` first, because reopening one reuses its old scene.
+Call these from the client thread. Call `enable()` in your client initializer, before any Compose screen opens. Screens opened before it aren't supported until they are reopened. This includes `retainsScene` screens, which also need `disposeRetainedScene()` first, because reopening one reuses its old scene.
 
 | Call | Does |
 | --- | --- |
 | `move(direction)` | Same as the d-pad or left stick. `Next` and `Previous` cycle focus in order |
-| `activate()` | Same as A: sends Enter to the focused element. Returns `true` whenever a Compose screen is open |
+| `activate()` | Same as A: sends Enter to the focused element. Returns `true` while a Compose screen is open, even if nothing used the Enter |
 | `back()` | Same as B: closes the top `BackStack` entry, then the screen |
 | `press(button)` | Runs the focused element's action for that button, or the screen-wide one. X falls back to the Menu key, bumpers and triggers to cycling focus |
-| `scroll(x, y)` | Same as the right stick, from -1 to 1 on each axis, once per tick. Returns `true` whenever a Compose screen is open |
+| `scroll(x, y)` | Same as the right stick, from -1 to 1 on each axis, once per tick. Returns `true` while a Compose screen is open, even if nothing scrolled |
 
-Each call returns `false` when no Compose screen is open. `move`, `back` and `press` also return `false` when nothing handled them. `scroll(0f, 0f)` does nothing and leaves the controller state alone. `isAvailable` tells you whether a Compose screen is open. The calls mark the controller as in use, so `Controllers.isActive` turns `true` and controller-only focus targets become reachable. Call `setActive(false)` when the player goes back to the mouse. Hold-to-repeat is up to the caller.
+Each call returns `false` and changes nothing when no Compose screen is open. `move`, `back` and `press` also return `false` when nothing handled them. `scroll(0f, 0f)` does nothing and leaves the controller state alone. `isAvailable` tells you whether a Compose screen is open. The calls mark the controller as in use, so `Controllers.isActive` turns `true` and controller-only focus targets become reachable. Call `setActive(false)` when the player goes back to the mouse. Your mod and Controlify share one in-use flag, and the last call wins. If you call `setActive(false)` while the player uses Controlify, PolyCompose treats the controller as unused until Controlify sees the next controller input. Hold-to-repeat is up to the caller.
 
 ## Actions outside screens
 
