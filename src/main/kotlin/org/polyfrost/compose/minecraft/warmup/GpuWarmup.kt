@@ -25,6 +25,7 @@ import org.polyfrost.compose.minecraft.mixin.render.PostPassAccessor
 import org.polyfrost.compose.minecraft.render.blaze.BlazeBackdrop
 import org.polyfrost.compose.minecraft.render.blaze.BlendPipelines
 import org.polyfrost.compose.minecraft.render.blaze.KeptMeshes
+import org.polyfrost.compose.minecraft.render.blaze.PolyGuiPipelines
 import org.polyfrost.compose.minecraft.render.blaze.UiBlur
 //?}
 
@@ -98,6 +99,7 @@ internal object GpuWarmup {
             steps += Step { keepingProgram { GlEffects.warmPasses() } }
         }
         //? if >= 1.21.8 {
+        steps += compile(PolyGuiPipelines.pipelines)
         steps += compile(KeptMeshes.pipelines)
         steps += compile(BlendPipelines.pipelines)
         steps += compile(listOf(BlazeBackdrop.composite))
