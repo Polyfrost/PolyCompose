@@ -976,6 +976,20 @@ public final class org/polyfrost/compose/host/controller/ControllerHint {
 	public final fun getLabel ()Ljava/lang/String;
 }
 
+public final class org/polyfrost/compose/host/controller/ControllerNavigation {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/host/controller/ControllerNavigation;
+	public static final fun activate ()Z
+	public static final fun back ()Z
+	public static final fun enable ()V
+	public static final fun isAvailable ()Z
+	public static final fun isEnabled ()Z
+	public static final fun move (Lorg/polyfrost/compose/host/controller/NavigationDirection;)Z
+	public static final fun press (Lorg/polyfrost/compose/host/controller/ControllerButton;)Z
+	public static final fun scroll (FF)Z
+	public static final fun setActive (Z)V
+}
+
 public final class org/polyfrost/compose/host/controller/ControllerPanKt {
 	public static final fun controllerPan (Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;)Landroidx/compose/ui/Modifier;
 	public static synthetic fun controllerPan$default (Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
@@ -1018,6 +1032,18 @@ public final class org/polyfrost/compose/host/controller/FocusEntryKt {
 	public static synthetic fun focusEntry$default (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/focus/FocusRequester;ZILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 	public static final fun focusWhenShown (Landroidx/compose/ui/Modifier;ZLjava/lang/Object;)Landroidx/compose/ui/Modifier;
 	public static synthetic fun focusWhenShown$default (Landroidx/compose/ui/Modifier;ZLjava/lang/Object;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
+public final class org/polyfrost/compose/host/controller/NavigationDirection : java/lang/Enum {
+	public static final field Down Lorg/polyfrost/compose/host/controller/NavigationDirection;
+	public static final field Left Lorg/polyfrost/compose/host/controller/NavigationDirection;
+	public static final field Next Lorg/polyfrost/compose/host/controller/NavigationDirection;
+	public static final field Previous Lorg/polyfrost/compose/host/controller/NavigationDirection;
+	public static final field Right Lorg/polyfrost/compose/host/controller/NavigationDirection;
+	public static final field Up Lorg/polyfrost/compose/host/controller/NavigationDirection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/compose/host/controller/NavigationDirection;
+	public static fun values ()[Lorg/polyfrost/compose/host/controller/NavigationDirection;
 }
 
 public final class org/polyfrost/compose/layout/ExtensionsKt {
