@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- API: Added `McPlayerFaces.remoteFetchAllowed`. Set it to false to stop player heads from downloading skins from Mojang. Heads whose skin the game hasn't loaded show the default skin until it's set back to true
+
 ## [3.1.6]
 
 - Fixed the UI failing to render with VulkanMod on Minecraft 1.21.1

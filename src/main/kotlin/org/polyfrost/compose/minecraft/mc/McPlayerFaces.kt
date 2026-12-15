@@ -19,7 +19,6 @@ import java.net.URI
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 import java.util.UUID
-import java.util.concurrent.CancellationException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
 import net.minecraft.client.Minecraft
@@ -120,6 +119,8 @@ object McPlayerFaces {
         @Volatile var lastUsed = 0L
     }
 
+    private object FetchDisabled : RuntimeException(null, null, false, false)
+
     private class TextureLayers(val result: McSkinLayersResult, val readAt: Long, val location: Identifier?, val owner: Any?)
 
     private val revisionState = mutableIntStateOf(0)
@@ -140,6 +141,11 @@ object McPlayerFaces {
     @JvmStatic
     @Volatile
     var remoteFetchAllowed: Boolean = true
+        set(value) {
+            val reopened = value && !field
+            field = value
+            if (reopened) bump()
+        }
 
     @JvmStatic
     val revision: Int
@@ -346,7 +352,7 @@ object McPlayerFaces {
 
     private fun fetch(entry: Entry) {
         val outcome = runCatching { download(entry.id) }
-        if (outcome.exceptionOrNull() is CancellationException) {
+        if (outcome.exceptionOrNull() === FetchDisabled) {
             entry.fetching = false
             return
         }
@@ -372,12 +378,12 @@ object McPlayerFaces {
     }
 
     private fun download(id: UUID): McSkinLayers? {
-        if (!remoteFetchAllowed) throw CancellationException()
+        if (!remoteFetchAllowed) throw FetchDisabled
         val profile = httpGet("https://sessionserver.mojang.com/session/minecraft/profile/${id.toString().replace("-", "")}") ?: return null
         val encoded = TEXTURES_VALUE.find(String(profile, StandardCharsets.UTF_8))?.groupValues?.get(1) ?: return null
         val textures = String(Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8)
         val url = SKIN_URL.find(textures)?.groupValues?.get(1) ?: return null
-        if (!remoteFetchAllowed) throw CancellationException()
+        if (!remoteFetchAllowed) throw FetchDisabled
         val bytes = httpGet(url) ?: return null
         val skin = PolyBitmap.decode(bytes) ?: return null
         return buildLayers(url, skin, opaqueFace = true)
