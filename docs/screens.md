@@ -39,12 +39,12 @@ Compose animations already ask for frames on their own, so most animated screens
 
 ## GUI scale
 
-Screens and HUD layers follow the player's GUI scale. At Auto, Compose sizes match the system's display scaling. If the player picks a smaller GUI scale, everything shrinks by that scale divided by the one Auto would pick.
+Screens and HUD layers follow the player's GUI scale. Compose sizes match the system's display scaling, but never get bigger than vanilla's GUI at the current scale. On a large window at Auto that limit is rarely reached; at low GUI scales it is what sets the size.
 
-A UI that sizes itself to the window, for example by working out its own density from the window size, undoes that shrink. Multiply your own fit by `LocalGuiScaleFactor` to keep it. The value is 1 at Auto and smaller below it, and it updates when the player changes the GUI scale while the screen is open. Outside composition, `McWindow.guiScaleFactor()` returns the same value.
+A UI that sizes itself to the window, for example by working out its own density from the window size, skips that limit. Cap your own fit with `LocalMaxDensity` to keep it. It is in the same units as `LocalDensity`, updates when the player changes the GUI scale while the screen is open, and is infinite outside Minecraft. Outside composition, `McWindow.maxDensity()` returns the same value.
 
 ```kotlin
-val density = fitToWindow() * LocalGuiScaleFactor.current
+val density = minOf(fitToWindow(), LocalMaxDensity.current)
 CompositionLocalProvider(LocalDensity provides Density(density)) { content() }
 ```
 

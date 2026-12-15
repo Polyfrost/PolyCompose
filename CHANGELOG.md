@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Compose screens and HUDs are never bigger than vanilla's GUI at the current GUI scale, instead of shrinking by the GUI scale divided by Auto. They no longer get tiny at GUI scale 2 on large windows
+- API: Replaced `LocalGuiScaleFactor` and `McWindow.guiScaleFactor()` with `LocalMaxDensity` and `McWindow.maxDensity()`. UIs that fit themselves to the window cap their density with it
+
 ## [3.2.0]
 
 - Fixed the F3 debug screen drawing over PolyCompose screens on 1.8.9 and 1.21.1

@@ -754,10 +754,6 @@ public final class org/polyfrost/compose/host/GameInputLayer$DefaultImpls {
 	public static fun consumeScroll (Lorg/polyfrost/compose/host/GameInputLayer;DD)Z
 }
 
-public final class org/polyfrost/compose/host/GuiScaleFactorKt {
-	public static final fun getLocalGuiScaleFactor ()Landroidx/compose/runtime/ProvidableCompositionLocal;
-}
-
 public abstract interface class org/polyfrost/compose/host/GuiScaleProvider {
 	public abstract fun guiScale ()F
 }
@@ -831,6 +827,10 @@ public abstract interface class org/polyfrost/compose/host/LegacyInputObserver {
 public final class org/polyfrost/compose/host/LegacyInputObserver$DefaultImpls {
 	public static fun onDrainedKeyboard (Lorg/polyfrost/compose/host/LegacyInputObserver;)V
 	public static fun onDrainedMouse (Lorg/polyfrost/compose/host/LegacyInputObserver;)Z
+}
+
+public final class org/polyfrost/compose/host/MaxDensityKt {
+	public static final fun getLocalMaxDensity ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public abstract interface class org/polyfrost/compose/host/OverlayRenderer {

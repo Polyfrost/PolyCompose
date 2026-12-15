@@ -46,7 +46,7 @@ import org.polyfrost.compose.host.HostCallbacks
 import org.polyfrost.compose.host.HostErrors
 import org.polyfrost.compose.host.KeyState
 import org.polyfrost.compose.host.LocalUiOversample
-import org.polyfrost.compose.host.LocalGuiScaleFactor
+import org.polyfrost.compose.host.LocalMaxDensity
 import org.polyfrost.compose.host.LocalComposeOptions
 import org.polyfrost.compose.host.SceneKind
 import org.polyfrost.compose.host.InputKind
@@ -392,7 +392,7 @@ abstract class ComposeScreen(
                 LocalClipboard provides SystemClipboard,
                 LocalUriHandler provides HostUriHandler,
                 LocalUiOversample provides uiOversample.floatValue,
-                LocalGuiScaleFactor provides providedGuiScaleFactor(),
+                LocalMaxDensity provides providedMaxDensity(),
                 *wheel.provided(),
                 LocalComposeOptions provides options,
                 LocalTickActivity provides tickActivity,
@@ -1737,14 +1737,13 @@ private object SceneDensityCache {
     var viewportW = -1
     var viewportH = -1
     var guiScale = -1f
-    var autoGuiScale = -1
     var checkedAt = 0L
     var density = 1f
 }
 
-private val guiScaleFactorState = mutableFloatStateOf(1f)
+private val maxDensityState = mutableFloatStateOf(Float.POSITIVE_INFINITY)
 
-internal fun providedGuiScaleFactor(): Float = guiScaleFactorState.floatValue
+internal fun providedMaxDensity(): Float = maxDensityState.floatValue
 
 fun sceneDensity(): Float {
     val cache = SceneDensityCache
@@ -1753,21 +1752,19 @@ fun sceneDensity(): Float {
     val viewportW = McWindow.viewportWidth()
     val viewportH = McWindow.viewportHeight()
     val guiScale = McWindow.effectiveGuiScale()
-    val autoGuiScale = McWindow.autoGuiScale()
     val now = System.nanoTime()
     val sameWindow = windowW == cache.windowW && windowH == cache.windowH
     val sameViewport = viewportW == cache.viewportW && viewportH == cache.viewportH
-    val sameScale = guiScale == cache.guiScale && autoGuiScale == cache.autoGuiScale
+    val sameScale = guiScale == cache.guiScale
     if (sameWindow && sameViewport && sameScale && now - cache.checkedAt < SceneDensityCache.RECHECK_NANOS) return cache.density
-    val factor = McWindow.guiScaleFactor(guiScale, autoGuiScale)
-    val density = querySceneDensity() * factor
-    guiScaleFactorState.floatValue = factor
+    val maxDensity = McWindow.maxDensity(guiScale, McWindow.pixelRatio())
+    val density = minOf(querySceneDensity(), maxDensity)
+    maxDensityState.floatValue = maxDensity
     cache.windowW = windowW
     cache.windowH = windowH
     cache.viewportW = viewportW
     cache.viewportH = viewportH
     cache.guiScale = guiScale
-    cache.autoGuiScale = autoGuiScale
     cache.checkedAt = now
     cache.density = density
     return density

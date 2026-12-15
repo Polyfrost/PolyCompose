@@ -123,10 +123,12 @@ object McWindow {
     //private const val SCALE_EPSILON = 1e-3f
 
     @JvmStatic
-    fun guiScaleFactor(): Float = guiScaleFactor(effectiveGuiScale(), autoGuiScale())
+    fun maxDensity(): Float = maxDensity(effectiveGuiScale(), pixelRatio())
 
-    internal fun guiScaleFactor(guiScale: Float, autoGuiScale: Int): Float =
-        if (guiScale > 0f && autoGuiScale > 0) guiScale / autoGuiScale else 1f
+    internal fun maxDensity(guiScale: Float, pixelRatio: Float): Float =
+        if (guiScale > 0f && pixelRatio > 0f) guiScale * DENSITY_PER_GUI_PIXEL / pixelRatio else Float.POSITIVE_INFINITY
+
+    private const val DENSITY_PER_GUI_PIXEL = 0.75f
 
     @JvmStatic
     fun autoGuiScale(): Int {

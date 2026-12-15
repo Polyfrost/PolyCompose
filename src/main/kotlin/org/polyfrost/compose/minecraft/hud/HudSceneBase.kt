@@ -20,7 +20,7 @@ import org.polyfrost.compose.host.ComposeHost
 import org.polyfrost.compose.host.ComposeOptions
 import org.polyfrost.compose.host.HostCallbacks
 import org.polyfrost.compose.host.LocalComposeOptions
-import org.polyfrost.compose.host.LocalGuiScaleFactor
+import org.polyfrost.compose.host.LocalMaxDensity
 import org.polyfrost.compose.host.SceneKind
 import org.polyfrost.compose.minecraft.platform.HostUriHandler
 import org.polyfrost.compose.minecraft.platform.McWindow
@@ -28,7 +28,7 @@ import org.polyfrost.compose.minecraft.platform.SystemClipboard
 import org.polyfrost.compose.minecraft.platform.SystemClipboardManager
 import org.polyfrost.compose.minecraft.screen.SceneFrames
 import org.polyfrost.compose.minecraft.screen.SceneHandle
-import org.polyfrost.compose.minecraft.screen.providedGuiScaleFactor
+import org.polyfrost.compose.minecraft.screen.providedMaxDensity
 import org.polyfrost.compose.profile.FrameProfiler
 import org.polyfrost.compose.profile.ProfileHost
 import org.polyfrost.compose.profile.ProfilePhase
@@ -140,7 +140,7 @@ internal abstract class HudSceneBase(private val key: String, protected val opti
                     LocalClipboardManager provides SystemClipboardManager,
                     LocalClipboard provides SystemClipboard,
                     LocalUriHandler provides HostUriHandler,
-                    LocalGuiScaleFactor provides providedGuiScaleFactor(),
+                    LocalMaxDensity provides providedMaxDensity(),
                 ) { content() }
             }
             created
