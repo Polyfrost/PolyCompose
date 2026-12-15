@@ -49,6 +49,18 @@ On 1.8.9, PolyCompose screens read the input queue themselves. If your mod posts
 
 `ComposeHost.requestFramerate(fps)` asks for a frame rate cap while the request is open. When several mods ask at once, the highest one wins. Close it as soon as you don't need it.
 
+## GUI scale
+
+If your mod sets a GUI scale that isn't a whole number, like 1.5, tell PolyCompose about it so screens and HUDs line up with what the game draws:
+
+```kotlin
+val guiScale = ComposeHost.overrideGuiScale { if (MyConfig.enabled) MyConfig.guiScale else 0f }
+```
+
+Return the number of framebuffer pixels in one GUI unit, or 0 to leave the scale alone. PolyCompose asks on the render thread several times a frame, so keep it cheap. If more than one mod sets a scale, the newest one that returns a number above 0 wins. Close the handle to remove yours.
+
+Without one, PolyCompose works the scale out from the window and GUI sizes, which can be slightly off.
+
 ## Overlays
 
 An `OverlayRenderer` draws above everything, screens included, which suits toasts and notifications. Set `showWhenGuiHidden` to keep it visible when the player hides the GUI with F1.

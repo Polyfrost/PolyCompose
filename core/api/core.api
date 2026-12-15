@@ -675,7 +675,9 @@ public final class org/polyfrost/compose/host/ComposeHost {
 	public static final fun getGameInput ()Ljava/util/List;
 	public static final fun getLegacyInput ()Ljava/util/List;
 	public static final fun getOverlays ()Ljava/util/List;
+	public static final fun guiScaleOverride ()F
 	public static final fun onFontsChanged (Ljava/lang/Runnable;)Ljava/lang/AutoCloseable;
+	public static final fun overrideGuiScale (Lorg/polyfrost/compose/host/GuiScaleProvider;)Ljava/lang/AutoCloseable;
 	public static final fun requestFramerate (I)Ljava/lang/AutoCloseable;
 	public static final fun requestedFramerate ()Ljava/lang/Integer;
 }
@@ -750,6 +752,10 @@ public final class org/polyfrost/compose/host/GameInputLayer$DefaultImpls {
 	public static fun consumeButton (Lorg/polyfrost/compose/host/GameInputLayer;IZ)Z
 	public static fun consumeKey (Lorg/polyfrost/compose/host/GameInputLayer;ILorg/polyfrost/compose/host/KeyState;)Z
 	public static fun consumeScroll (Lorg/polyfrost/compose/host/GameInputLayer;DD)Z
+}
+
+public abstract interface class org/polyfrost/compose/host/GuiScaleProvider {
+	public abstract fun guiScale ()F
 }
 
 public final class org/polyfrost/compose/host/HostErrors {

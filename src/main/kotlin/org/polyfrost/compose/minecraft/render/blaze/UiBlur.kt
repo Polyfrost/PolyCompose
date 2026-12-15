@@ -18,6 +18,7 @@ import org.lwjgl.system.MemoryStack
 import org.polyfrost.compose.minecraft.mixin.render.GuiRenderStateBlurAccessor
 import org.polyfrost.compose.minecraft.mixin.render.PostChainAccessor
 import org.polyfrost.compose.minecraft.mixin.render.PostPassAccessor
+import org.polyfrost.compose.minecraft.platform.McWindow
 import org.polyfrost.compose.minecraft.render.OffscreenTarget
 //? if >= 26.2 {
 import java.util.Optional
@@ -60,7 +61,7 @@ object UiBlur {
         if (alpha <= 0f || !request(ctx)) return
         val main = Minecraft.getInstance().gameRenderer.mainRenderTarget()
         val target = out.target ?: return
-        val guiScale = Minecraft.getInstance().window.guiScale.toFloat()
+        val guiScale = McWindow.effectiveGuiScale()
         val view = target.colorTextureView
         val cached = compositor?.takeIf { it.matches(guiScale) }
         val renderer = if (

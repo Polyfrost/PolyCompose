@@ -658,7 +658,7 @@ object GlHost {
             refresh(rt)
             val w = rt.width
             val h = rt.height
-            val guiScale = client.window.guiScale.toFloat()
+            val guiScale = McWindow.effectiveGuiScale()
 
             //? if >= 1.21.5 {
             //? if >= 26.4 {
