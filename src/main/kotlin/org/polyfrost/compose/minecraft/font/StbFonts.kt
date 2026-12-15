@@ -314,8 +314,13 @@ internal object StbFonts : PolyFont.Engine, PolyGlyphPage.Rasterizer {
     private val faces = ConcurrentHashMap<String, Face>()
     private val failed = HashMap<String, ByteArray>()
 
-    override fun face(name: String): PolyGlyphPage.Face? =
-        if (name == PolyTessellator.FALLBACK_FONT) CustomEmoji.fallback(stbFace(name)) else stbFace(name)
+    override fun face(name: String): PolyGlyphPage.Face? = when (name) {
+        PolyTessellator.FALLBACK_FONT -> CustomEmoji.fallback(stbFace(name))
+        SYSTEM_FONT -> system
+        else -> stbFace(name)
+    }
+
+    private val system by lazy { runCatching { SystemFallbackFace.load(::Face) }.getOrNull() }
 
     private fun stbFace(name: String): Face? {
         val bytes = FontManager.fontData(name) ?: return null
@@ -405,6 +410,7 @@ internal object StbFonts : PolyFont.Engine, PolyGlyphPage.Rasterizer {
     private const val CACHE_PAGE_MASK = (1 shl CACHE_PAGE_BITS) - 1
     private const val CACHE_PAGES = 0x110000 ushr CACHE_PAGE_BITS
     private const val FLAG_PROBE = 0x1F1E6
+    private const val SYSTEM_FONT = "polycompose:system"
     private const val SDF_EDGE = 128
     private const val SDF_SCALE = 32f
     private const val FLATNESS = 0.35f
