@@ -7,10 +7,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.CompletionException
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -18,8 +14,13 @@ import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.ImageLoader
 import org.polyfrost.compose.render.ImageSource
 import org.polyfrost.compose.render.PolyBitmap
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 @Stable
+@Suppress("AbstractClassCanBeInterface")
 public sealed class ImageState {
     public object Loading : ImageState()
 

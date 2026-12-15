@@ -17,8 +17,10 @@ public object BackdropSample {
     @Volatile
     private var sampledAt = 0L
 
+    @Suppress("MayBeConstant")
     public val columns: Int = 8
 
+    @Suppress("MayBeConstant")
     public val rows: Int = 8
 
     @Volatile

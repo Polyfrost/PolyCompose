@@ -3,6 +3,7 @@ package org.polyfrost.compose.render
 import kotlin.math.hypot
 import kotlin.math.sqrt
 
+@Suppress("AbstractClassCanBeInterface")
 public sealed class PolyEffect {
     public class Blur(public val radiusX: Float, public val radiusY: Float, public val clampEdges: Boolean) : PolyEffect() {
         public constructor(radius: Float, clampEdges: Boolean) : this(radius, radius, clampEdges)
@@ -17,7 +18,9 @@ public sealed class PolyEffect {
     }
 
     public class ColorMatrix(public val values: FloatArray) : PolyEffect() {
-        init { require(values.size == 20) }
+        init {
+            require(values.size == 20)
+        }
 
         override fun equals(other: Any?): Boolean = other is ColorMatrix && values.contentEquals(other.values)
         override fun hashCode(): Int = values.contentHashCode()
@@ -54,6 +57,7 @@ public sealed class PolyEffect {
         override fun hashCode(): Int = shader.hashCode() * 31 + params.contentHashCode()
     }
 
+    @Suppress("LongParameterList")
     public class Liquid(
         public val thickness: Float,
         public val refraction: Float,
@@ -75,25 +79,58 @@ public sealed class PolyEffect {
         public val sampleId: Int,
         public val corners: FloatArray?,
     ) : PolyEffect() {
+        @Suppress("LongParameterList")
         public constructor(
-            thickness: Float, refraction: Float, dispersion: Float, specular: Float, shapes: FloatArray, shapeCount: Int, spacing: Float,
-            glowX: Float, glowY: Float, glowRadius: Float, glowStrength: Float, appear: Float, style: Float, shadow: Float, dim: Float,
-            sizeFactor: Float, clear: Boolean, sampleId: Int,
+            thickness: Float,
+            refraction: Float,
+            dispersion: Float,
+            specular: Float,
+            shapes: FloatArray,
+            shapeCount: Int,
+            spacing: Float,
+            glowX: Float,
+            glowY: Float,
+            glowRadius: Float,
+            glowStrength: Float,
+            appear: Float,
+            style: Float,
+            shadow: Float,
+            dim: Float,
+            sizeFactor: Float,
+            clear: Boolean,
+            sampleId: Int,
         ) : this(
             thickness, refraction, dispersion, specular, shapes, shapeCount, spacing, glowX, glowY, glowRadius, glowStrength,
             appear, style, shadow, dim, sizeFactor, clear, sampleId, null,
         )
 
+        @Suppress("LongParameterList")
         public constructor(
-            thickness: Float, refraction: Float, dispersion: Float, specular: Float, shapes: FloatArray, shapeCount: Int, spacing: Float,
-            glowX: Float, glowY: Float, glowRadius: Float, glowStrength: Float, appear: Float, style: Float, shadow: Float, dim: Float,
-            sizeFactor: Float, clear: Boolean,
+            thickness: Float,
+            refraction: Float,
+            dispersion: Float,
+            specular: Float,
+            shapes: FloatArray,
+            shapeCount: Int,
+            spacing: Float,
+            glowX: Float,
+            glowY: Float,
+            glowRadius: Float,
+            glowStrength: Float,
+            appear: Float,
+            style: Float,
+            shadow: Float,
+            dim: Float,
+            sizeFactor: Float,
+            clear: Boolean,
         ) : this(
             thickness, refraction, dispersion, specular, shapes, shapeCount, spacing, glowX, glowY, glowRadius, glowStrength,
             appear, style, shadow, dim, sizeFactor, clear, 0, null,
         )
 
-        init { require(shapeCount in 0..MAX_SHAPES && shapes.size >= shapeCount * SHAPE_STRIDE && (corners == null || corners.size >= shapeCount * CORNER_STRIDE)) }
+        init {
+            require(shapeCount in 0..MAX_SHAPES && shapes.size >= shapeCount * SHAPE_STRIDE && (corners == null || corners.size >= shapeCount * CORNER_STRIDE))
+        }
 
         public val reach: Float
             get() {
@@ -153,7 +190,9 @@ public sealed class PolyEffect {
 }
 
 public class PolyEffectShader(public val key: String, public val source: String, public val paramCount: Int) {
-    init { require(paramCount in 0..MAX_PARAMS) }
+    init {
+        require(paramCount in 0..MAX_PARAMS)
+    }
 
     override fun equals(other: Any?): Boolean = other is PolyEffectShader && key == other.key && source == other.source && paramCount == other.paramCount
     override fun hashCode(): Int = (key.hashCode() * 31 + source.hashCode()) * 31 + paramCount
@@ -186,23 +225,36 @@ public class PolyEffectChain(public val effects: List<PolyEffect>) {
         var matrix: FloatArray? = null
         var dx = 0f
         var dy = 0f
-        for (e in effects) when (e) {
-            is PolyEffect.Blur -> if (e.radius > 0f) {
-                val last = stages.lastOrNull()
-                if (last is PolyEffect.Blur && last.clampEdges == e.clampEdges) {
-                    val x = hypot(last.sigmaX, e.sigmaX)
-                    val y = hypot(last.sigmaY, e.sigmaY)
-                    stages[stages.lastIndex] = PolyEffect.Blur(if (x > 0f) PolyEffect.radiusOf(x) else 0f, if (y > 0f) PolyEffect.radiusOf(y) else 0f, e.clampEdges)
-                } else stages += e
+        for (e in effects) {
+            when (e) {
+                is PolyEffect.Blur -> if (e.radius > 0f) {
+                    val last = stages.lastOrNull()
+                    if (last is PolyEffect.Blur && last.clampEdges == e.clampEdges) {
+                        val x = hypot(last.sigmaX, e.sigmaX)
+                        val y = hypot(last.sigmaY, e.sigmaY)
+                        stages[stages.lastIndex] = PolyEffect.Blur(if (x > 0f) PolyEffect.radiusOf(x) else 0f, if (y > 0f) PolyEffect.radiusOf(y) else 0f, e.clampEdges)
+                    } else stages += e
+                }
+
+                is PolyEffect.Custom -> stages += e
+
+                is PolyEffect.Refract -> refract = e
+
+                is PolyEffect.Noise -> noise = e
+
+                is PolyEffect.Highlight -> highlight = e
+
+                is PolyEffect.Liquid -> liquid = e
+
+                is PolyEffect.ColorMatrix -> matrix = concat(e.values, matrix)
+
+                is PolyEffect.Tint -> matrix = concat(tintMatrix(e.color), matrix)
+
+                is PolyEffect.Offset -> {
+                    dx += e.dx
+                    dy += e.dy
+                }
             }
-            is PolyEffect.Custom -> stages += e
-            is PolyEffect.Refract -> refract = e
-            is PolyEffect.Noise -> noise = e
-            is PolyEffect.Highlight -> highlight = e
-            is PolyEffect.Liquid -> liquid = e
-            is PolyEffect.ColorMatrix -> matrix = concat(e.values, matrix)
-            is PolyEffect.Tint -> matrix = concat(tintMatrix(e.color), matrix)
-            is PolyEffect.Offset -> { dx += e.dx; dy += e.dy }
         }
         var leading = 0f
         var total = 0f

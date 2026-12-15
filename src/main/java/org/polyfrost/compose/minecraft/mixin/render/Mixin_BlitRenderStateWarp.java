@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemCut;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemWarp;
 import org.polyfrost.compose.minecraft.render.blaze.WarpedBlit;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -48,6 +49,7 @@ public class Mixin_BlitRenderStateWarp implements WarpedBlit {
         this.polycompose$itemY = itemY;
     }
 
+    @AllowInjector(reason = "Runs for every GUI blit, where a @WrapMethod would allocate an Operation on each call")
     @Inject(method = "pipeline", at = @At("HEAD"), cancellable = true)
     //~ if >= 26.4 '<RenderPipeline>' -> '<GuiPipeline>'
     private void polycompose$cutPipeline(CallbackInfoReturnable<GuiPipeline> cir) {
@@ -56,6 +58,7 @@ public class Mixin_BlitRenderStateWarp implements WarpedBlit {
         if (cut != null) cir.setReturnValue(cut.guiPipeline());
     }
 
+    @AllowInjector(reason = "Runs for every GUI blit, where a @WrapMethod would allocate an Operation on each call")
     @Inject(method = "buildVertices", at = @At("HEAD"), cancellable = true)
     private void polycompose$warpVertices(VertexConsumer consumer, CallbackInfo ci) {
         float z = 0f;

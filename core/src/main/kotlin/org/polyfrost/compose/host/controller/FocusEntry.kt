@@ -24,6 +24,7 @@ private const val SHOW_FOCUS_FRAMES = 30
 @ApiStatus.Internal
 public val ShownGroupKey: SemanticsPropertyKey<Any> = SemanticsPropertyKey("ControllerShownGroup")
 
+@Suppress("ModifierComposed")
 public fun Modifier.focusWhenShown(shown: Boolean, key: Any? = null): Modifier = composed {
     val requester = remember { FocusRequester() }
     val token = remember { Any() }

@@ -119,7 +119,9 @@ object McPlayerFaces {
 
     private class Entry(val id: UUID) {
         @Volatile var fetched: McSkinLayers? = null
+
         @Volatile var settled = false
+
         @Volatile var fetching = false
         var attempts = 0
         var clientKey: String? = null
@@ -128,14 +130,16 @@ object McPlayerFaces {
         var observed: McSkinLayers? = null
         var observedDefault = false
         var clientCheckedAt = 0L
+
         @Volatile var lastUsed = 0L
     }
 
-    private object FetchDisabled : RuntimeException(null, null, false, false)
+    private class FetchDisabled : RuntimeException(null, null, false, false)
 
     private class TextureLayers(val result: McSkinLayersResult, val readAt: Long, val location: Identifier?, val owner: Any?)
 
     private val revisionState = mutableIntStateOf(0)
+
     @Volatile private var lastLocalId: UUID? = null
     private val entries = lru<UUID, Entry>()
     private val fetchQueue = ArrayDeque<Entry>()
@@ -144,6 +148,7 @@ object McPlayerFaces {
     private val textures = lru<String, TextureLayers>()
     private var tickHook: AutoCloseable? = null
     private var reloadHook: AutoCloseable? = null
+
     @Volatile private var hooksQueued = false
     private var ticks = 0
 
@@ -277,9 +282,11 @@ object McPlayerFaces {
         val mask = layers.layeredSilhouette
         val opaque = color or (0xFF shl 24)
         if (alpha < 255) ctx.saveLayerAlpha(alpha / 255f)
-        for (dx in -1..1) for (dy in -1..1) {
-            if (dx == 0 && dy == 0) continue
-            ctx.renderer.image(mask, left + dx * step, top + dy * step, w, h, 0f, v0, 1f, 1f - v0, opaque, FilterQuality.None)
+        for (dx in -1..1) {
+            for (dy in -1..1) {
+                if (dx == 0 && dy == 0) continue
+                ctx.renderer.image(mask, left + dx * step, top + dy * step, w, h, 0f, v0, 1f, 1f - v0, opaque, FilterQuality.None)
+            }
         }
         if (alpha < 255) ctx.restore()
     }
@@ -397,9 +404,11 @@ object McPlayerFaces {
         if (key != null && key == entry.clientKey && owner === entry.clientTexture) return
         val read = when {
             location == null -> null
+
             key == defaultKey(entry.id) -> replacedDefault(location)?.let { buildLayers(key, it, opaqueFace = true) } ?: defaultLayers(entry.id)
+
             else -> runCatching { readHead(location) ?: McResources.image(location.namespace, location.path)?.let(::headOf) }.getOrNull()
-                ?.let { buildLayers(key!!, it, opaqueFace = true) }
+                ?.let { buildLayers(location.toString(), it, opaqueFace = true) }
         }
         if (read != null) {
             entry.observed = read
@@ -452,7 +461,7 @@ object McPlayerFaces {
             return
         }
         val outcome = runCatching { download(entry.id) }
-        if (outcome.exceptionOrNull() === FetchDisabled) {
+        if (outcome.exceptionOrNull() is FetchDisabled) {
             entry.fetching = false
             return
         }
@@ -480,12 +489,12 @@ object McPlayerFaces {
     }
 
     private fun download(id: UUID): McSkinLayers? {
-        if (!remoteFetchAllowed) throw FetchDisabled
+        if (!remoteFetchAllowed) throw FetchDisabled()
         val profile = httpGet("https://sessionserver.mojang.com/session/minecraft/profile/${id.toString().replace("-", "")}") ?: return null
         val encoded = TEXTURES_VALUE.find(String(profile, StandardCharsets.UTF_8))?.groupValues?.get(1) ?: return null
         val textures = String(Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8)
         val url = SKIN_URL.find(textures)?.groupValues?.get(1) ?: return null
-        if (!remoteFetchAllowed) throw FetchDisabled
+        if (!remoteFetchAllowed) throw FetchDisabled()
         val bytes = httpGet(url) ?: return null
         val skin = PolyBitmap.decode(bytes) ?: return null
         return headOf(skin)?.let { buildLayers(url, it, opaqueFace = true) }
@@ -558,7 +567,8 @@ object McPlayerFaces {
 
     private fun replacedDefault(location: Identifier): SkinHead? = runCatching { readHead(location) }.getOrNull()
 
-    private fun awaitingDownload(location: Identifier): Boolean {
+    @Suppress("FunctionOnlyReturningConstant")
+    private fun awaitingDownload(@Suppress("UnusedParameter") location: Identifier): Boolean {
         //? if < 1.21.4 {
         /*val texture = textureOwner(location)
         return texture is HeadTexture && texture.`polycompose$getHead`() == null
@@ -717,6 +727,7 @@ fun McPlayerFace(
 }
 
 @Composable
+@Suppress("ComposableParamOrder")
 fun NodeMcPlayerFace(
     id: UUID?,
     size: Float = 16f,
@@ -781,9 +792,9 @@ private fun FaceBox(
     ringWidth: Dp,
 ) {
     val layered = style == McHeadStyle.LAYERED && layers?.hasHat == true
-    var box = modifier.size(size)
-    if (!layered && ring != null) box = box.outerBorder(ringWidth, ring, shape)
-    if (!layered && shape != RectangleShape) box = box.clip(shape)
+    val box = modifier.size(size)
+        .let { if (!layered && ring != null) it.outerBorder(ringWidth, ring, shape) else it }
+        .let { if (!layered && shape != RectangleShape) it.clip(shape) else it }
     val outline = if (layered) ring?.toArgb() else null
     Box(
         box.drawBehind {
@@ -840,6 +851,7 @@ fun McPlayerFace(
 
 /** [McPlayerFace] for node trees, with a corner [radius] in place of a shape */
 @Composable
+@Suppress("ComposableParamOrder")
 fun NodeMcPlayerFace(
     id: UUID?,
     style: McHeadStyle,
@@ -891,6 +903,7 @@ private fun NodeFace(
 
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @Composable
+@Suppress("ComposableParamOrder")
 fun NodeMcPlayerFace(
     id: UUID?,
     style: McHeadStyle,

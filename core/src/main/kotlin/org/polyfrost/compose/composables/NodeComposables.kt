@@ -31,12 +31,18 @@ public fun NodeBox(
 }
 
 @Composable
+@Suppress("ComposableParamOrder")
 public fun NodeImage(
     modifier: NodeModifier = NodeModifier,
     image: PolyBitmap,
 ) {
     ComposeNode<ImageNode, NodeApplier>(
-        factory = { ImageNode(image).also { it.style.layoutType = LayoutType.Box; it.remeasure() } },
+        factory = {
+            ImageNode(image).also {
+                it.style.layoutType = LayoutType.Box
+                it.remeasure()
+            }
+        },
         update = {
             set(modifier) { modifier.applyTo(style) }
             set(image) { setImage(it) }
@@ -45,6 +51,7 @@ public fun NodeImage(
 }
 
 @Composable
+@Suppress("ComposableParamOrder")
 public fun NodeRow(
     gap: Float = 0f,
     modifier: NodeModifier = NodeModifier,
@@ -61,6 +68,7 @@ public fun NodeRow(
 }
 
 @Composable
+@Suppress("ComposableParamOrder")
 public fun NodeColumn(
     gap: Float = 0f,
     modifier: NodeModifier = NodeModifier,
@@ -77,6 +85,7 @@ public fun NodeColumn(
 }
 
 @Composable
+@Suppress("ComposableParamOrder")
 public fun NodeText(
     text: String,
     color: PolyColor = PolyColor.WHITE,
@@ -137,7 +146,10 @@ public fun NodeRect(
     ComposeNode<BaseNode, NodeApplier>(
         factory = { BaseNode().also { it.style.layoutType = LayoutType.Box } },
         update = {
-            set(modifier) { modifier.applyTo(style); style.background = color }
+            set(modifier) {
+                modifier.applyTo(style)
+                style.background = color
+            }
             set(color) { style.background = it }
         },
     )

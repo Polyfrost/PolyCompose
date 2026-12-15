@@ -51,10 +51,10 @@ class McSpriteRegion @JvmOverloads constructor(
     }
 }
 
-internal sealed class GuiSpriteScaling {
-    object Stretch : GuiSpriteScaling()
+internal sealed interface GuiSpriteScaling {
+    object Stretch : GuiSpriteScaling
 
-    class Tile(val width: Int, val height: Int) : GuiSpriteScaling()
+    class Tile(val width: Int, val height: Int) : GuiSpriteScaling
 
     class NineSlice(
         val width: Int,
@@ -64,7 +64,7 @@ internal sealed class GuiSpriteScaling {
         val right: Int,
         val bottom: Int,
         val stretchInner: Boolean,
-    ) : GuiSpriteScaling()
+    ) : GuiSpriteScaling
 }
 
 //? if > 1.8.9 {
@@ -96,8 +96,8 @@ object McSprites {
     val guiSprites: Boolean
         //? if > 1.8.9 {
         get() = true
-        //?} else
-        //get() = false
+    //?} else
+    //get() = false
 
     @JvmStatic
     fun texture(id: String): PolyBitmap? = load("t|$id") {
@@ -128,11 +128,13 @@ object McSprites {
         val color = PolyColor(tint)
         when (val scaling = entry.scaling) {
             GuiSpriteScaling.Stretch -> ctx.image(bitmap, x, y, w, h, 0f, 0f, 1f, 1f, color, filter)
+
             is GuiSpriteScaling.Tile -> {
                 val tw = scaling.width.toFloat()
                 val th = scaling.height.toFloat()
                 tiled(ctx, bitmap, color, filter, x, y, unit, 0f, 0f, w / unit, h / unit, 0f, 0f, tw, th, tw, th)
             }
+
             is GuiSpriteScaling.NineSlice -> nineSlice(ctx, bitmap, color, filter, x, y, unit, w / unit, h / unit, scaling)
         }
         return true
@@ -147,6 +149,7 @@ object McSprites {
     fun mobEffect(id: String): PolyBitmap? = atlasSprite("${McResources.namespace(id)}:mob_effect/${McResources.path(id)}")
 
     //? if > 1.8.9 {
+
     /** The game's atlas sprite for mob effect [id], or null when there is none. Draw it with [drawAtlasSprite]. */
     @JvmStatic
     fun mobEffectSprite(id: String): TextureAtlasSprite? {

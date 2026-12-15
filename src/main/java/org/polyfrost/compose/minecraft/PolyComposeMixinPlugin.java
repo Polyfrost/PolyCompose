@@ -21,17 +21,16 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
     private static final Logger LOGGER = LogManager.getLogger("PolyCompose");
-    private static final String MIXIN_PACKAGE = "org.polyfrost.compose.minecraft.mixin.";
     private static final Set<String> APPLIED = ConcurrentHashMap.newKeySet();
     private static final Set<String> EXPECTED_PSEUDO = ConcurrentHashMap.newKeySet();
     private static final AtomicBoolean PSEUDO_CHECKED = new AtomicBoolean();
     private static final Set<String> INJECTORS = Set.of(
-        "Lorg/spongepowered/asm/mixin/injection/Inject;",
-        "Lorg/spongepowered/asm/mixin/injection/Redirect;",
-        "Lorg/spongepowered/asm/mixin/injection/ModifyArg;",
-        "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;",
-        "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;",
-        "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;"
+            "Lorg/spongepowered/asm/mixin/injection/Inject;",
+            "Lorg/spongepowered/asm/mixin/injection/Redirect;",
+            "Lorg/spongepowered/asm/mixin/injection/ModifyArg;",
+            "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;",
+            "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;",
+            "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;"
     );
 
     protected boolean isOptional() {
@@ -145,10 +144,12 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         return mixins;
     }
 
+    //? if >= 1.21.8 {
     private static void pseudo(List<String> mixins, String name) {
         mixins.add(name);
-        EXPECTED_PSEUDO.add(MIXIN_PACKAGE + name);
+        EXPECTED_PSEUDO.add("org.polyfrost.compose.minecraft.mixin." + name);
     }
+    //?}
 
     public static void reportMissingPseudoTargets() {
         if (!PSEUDO_CHECKED.compareAndSet(false, true)) return;

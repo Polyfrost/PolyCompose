@@ -1,11 +1,11 @@
 package org.polyfrost.compose.render
 
+import org.jetbrains.annotations.ApiStatus
 import java.nio.IntBuffer
 import java.util.WeakHashMap
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
-import org.jetbrains.annotations.ApiStatus
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
@@ -175,9 +175,11 @@ public object PolyGlyphPage {
         public fun dirtyRows(since: Int): IntRange {
             var first = -1
             var last = -1
-            for (y in 0 until SIZE) if (rowVersions[y] > since) {
-                if (first < 0) first = y
-                last = y
+            for (y in 0 until SIZE) {
+                if (rowVersions[y] > since) {
+                    if (first < 0) first = y
+                    last = y
+                }
             }
             return if (first < 0) IntRange.EMPTY else first..last
         }
@@ -190,7 +192,11 @@ public object PolyGlyphPage {
             var x = penX
             var y = penY
             var row = rowH
-            if (x + w + PAD > SIZE) { x = PAD; y += row + PAD; row = 0 }
+            if (x + w + PAD > SIZE) {
+                x = PAD
+                y += row + PAD
+                row = 0
+            }
             if (y + h + PAD > SIZE) return -1
             penX = x + w + PAD
             penY = y
@@ -234,7 +240,11 @@ public object PolyGlyphPage {
     }
 
     public class Atlas internal constructor(
-        internal val face: Face, internal val bucket: Int, internal val lum: Int, internal val outline: Int, internal val ring: Boolean = false,
+        internal val face: Face,
+        internal val bucket: Int,
+        internal val lum: Int,
+        internal val outline: Int,
+        internal val ring: Boolean = false,
     ) {
         private var keys = IntArray(INITIAL_SLOTS).also { it.fill(-1) }
         private var values = arrayOfNulls<Any>(INITIAL_SLOTS)
@@ -276,7 +286,12 @@ public object PolyGlyphPage {
 
         internal fun drop(page: Page) {
             var hit = false
-            for (v in values) if (v is Glyph && v.page === page) { hit = true; break }
+            for (v in values) {
+                if (v is Glyph && v.page === page) {
+                    hit = true
+                    break
+                }
+            }
             if (hit) rebuild(keys.size, page)
         }
 
@@ -344,9 +359,11 @@ public object PolyGlyphPage {
     private val recent = arrayOfNulls<Atlas>(RECENT_ATLASES)
     private var recentNext = 0
 
+    @Suppress("UnusedParameter")
     @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
     public fun atlas(face: Face, bucket: Int, lum: Int = -1): HashMap<Int, Glyph?> = HashMap()
 
+    @Suppress("UnusedParameter")
     @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
     public fun atlas(face: Face, bucket: Int, outlinePx: Float, round: Boolean, lum: Int = -1): HashMap<Int, Glyph?> = HashMap()
 
@@ -371,7 +388,10 @@ public object PolyGlyphPage {
         var hit: Atlas? = null
         for (i in list.indices) {
             val a = list[i]
-            if (a.matches(face, bucket, lum, outline, ring)) { hit = a; break }
+            if (a.matches(face, bucket, lum, outline, ring)) {
+                hit = a
+                break
+            }
         }
         if (hit == null) {
             hit = Atlas(face, bucket, lum, outline, ring)
@@ -405,10 +425,22 @@ public object PolyGlyphPage {
         if (m.bucket >= 0 && dt < MOTION_GAP_NANOS) return
         val d = Integer.signum(bucket - m.bucket)
         when {
-            m.bucket < 0 || dt > MOTION_WINDOW_NANOS -> { m.steps = 1; m.direction = 0 }
+            m.bucket < 0 || dt > MOTION_WINDOW_NANOS -> {
+                m.steps = 1
+                m.direction = 0
+            }
+
             d == 0 -> return
-            m.direction == 0 || d == m.direction -> { m.steps++; m.direction = d }
-            else -> { m.steps = 2; m.direction = d }
+
+            m.direction == 0 || d == m.direction -> {
+                m.steps++
+                m.direction = d
+            }
+
+            else -> {
+                m.steps = 2
+                m.direction = d
+            }
         }
         m.bucket = bucket
         m.at = now
@@ -476,9 +508,11 @@ public object PolyGlyphPage {
         return when (Character.UnicodeScript.of(cp)) {
             Character.UnicodeScript.HANGUL, Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA,
             Character.UnicodeScript.KATAKANA, Character.UnicodeScript.BOPOMOFO -> true
+
             else -> when (Character.UnicodeBlock.of(cp)) {
                 Character.UnicodeBlock.CJK_SYMBOLS_AND_PUNCTUATION, Character.UnicodeBlock.HALFWIDTH_AND_FULLWIDTH_FORMS,
                 Character.UnicodeBlock.ENCLOSED_CJK_LETTERS_AND_MONTHS, Character.UnicodeBlock.CJK_COMPATIBILITY -> true
+
                 else -> false
             }
         }
@@ -587,12 +621,19 @@ public object PolyGlyphPage {
         init {
             var n = 0
             for (ky in 0 until span) {
-                flatLo[ky] = span; flatHi[ky] = -1; outerLo[ky] = span; outerHi[ky] = -1
+                flatLo[ky] = span
+                flatHi[ky] = -1
+                outerLo[ky] = span
+                outerHi[ky] = -1
                 for (kx in 0 until span) {
                     val w = weights[ky * span + kx]
                     if (w <= 0f) continue
-                    outerLo[ky] = min(outerLo[ky], kx); outerHi[ky] = kx
-                    if (w >= 1f) { flatLo[ky] = min(flatLo[ky], kx); flatHi[ky] = kx } else n++
+                    outerLo[ky] = min(outerLo[ky], kx)
+                    outerHi[ky] = kx
+                    if (w >= 1f) {
+                        flatLo[ky] = min(flatLo[ky], kx)
+                        flatHi[ky] = kx
+                    } else n++
                 }
             }
             fringe = IntArray(n)
@@ -600,7 +641,10 @@ public object PolyGlyphPage {
             var i = 0
             for (k in weights.indices) {
                 val w = weights[k]
-                if (w > 0f && w < 1f) { fringe[i] = k; fringeWeights[i++] = w }
+                if (w > 0f && w < 1f) {
+                    fringe[i] = k
+                    fringeWeights[i++] = w
+                }
             }
         }
     }
@@ -647,19 +691,21 @@ public object PolyGlyphPage {
         val h = r.h + e * 2
         val weights = kernel(radius, e, round)
         val out = ByteArray(w * h)
-        for (y in 0 until h) for (x in 0 until w) {
-            var a = 0f
-            for (ky in 0..e * 2) {
-                val sy = y - ky
-                if (sy !in 0 until r.h) continue
-                for (kx in 0..e * 2) {
-                    val sx = x - kx
-                    if (sx !in 0 until r.w) continue
-                    val v = (r.coverage[sy * r.w + sx].toInt() and 0xFF) * weights[ky * (e * 2 + 1) + kx]
-                    if (v > a) a = v
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                var a = 0f
+                for (ky in 0..e * 2) {
+                    val sy = y - ky
+                    if (sy !in 0 until r.h) continue
+                    for (kx in 0..e * 2) {
+                        val sx = x - kx
+                        if (sx !in 0 until r.w) continue
+                        val v = (r.coverage[sy * r.w + sx].toInt() and 0xFF) * weights[ky * (e * 2 + 1) + kx]
+                        if (v > a) a = v
+                    }
                 }
+                out[y * w + x] = a.roundToInt().toByte()
             }
-            out[y * w + x] = a.roundToInt().toByte()
         }
         return Raster(r.offX - e, r.offY - e, w, h, out)
     }
@@ -670,19 +716,21 @@ public object PolyGlyphPage {
         val span = e * 2 + 1
         val weights = kernel(radius, e, true)
         val out = outer.coverage
-        for (y in 0 until r.h) for (x in 0 until r.w) {
-            var gap = 0f
-            for (ky in 0 until span) {
-                val sy = y + ky - e
-                for (kx in 0 until span) {
-                    val sx = x + kx - e
-                    val c = if (sy in 0 until r.h && sx in 0 until r.w) r.coverage[sy * r.w + sx].toInt() and 0xFF else 0
-                    val v = (255 - c) * weights[ky * span + kx]
-                    if (v > gap) gap = v
+        for (y in 0 until r.h) {
+            for (x in 0 until r.w) {
+                var gap = 0f
+                for (ky in 0 until span) {
+                    val sy = y + ky - e
+                    for (kx in 0 until span) {
+                        val sx = x + kx - e
+                        val c = if (sy in 0 until r.h && sx in 0 until r.w) r.coverage[sy * r.w + sx].toInt() and 0xFF else 0
+                        val v = (255 - c) * weights[ky * span + kx]
+                        if (v > gap) gap = v
+                    }
                 }
+                val o = (y + e) * outer.w + x + e
+                out[o] = max(0, (out[o].toInt() and 0xFF) - (255f - gap).roundToInt()).toByte()
             }
-            val o = (y + e) * outer.w + x + e
-            out[o] = max(0, (out[o].toInt() and 0xFF) - (255f - gap).roundToInt()).toByte()
         }
         return outer
     }
@@ -696,30 +744,32 @@ public object PolyGlyphPage {
         val out = ByteArray(w * h)
         if (r.w <= 0 || r.h <= 0) return Raster(r.offX - e, r.offY - e, w, h, out)
         val rows = RangeMax(IntArray(r.w * r.h) { r.coverage[it].toInt() and 0xFF }, r.w, r.h)
-        for (y in 0 until h) for (x in 0 until w) {
-            var flat = 0
-            var outer = 0
-            for (ky in max(0, y - r.h + 1)..min(span - 1, y)) {
-                val sy = y - ky
-                val oL = max(0, x - k.outerHi[ky])
-                val oR = min(r.w - 1, x - k.outerLo[ky])
-                if (oL > oR) continue
-                outer = max(outer, rows.query(sy, oL, oR))
-                val fL = max(0, x - k.flatHi[ky])
-                val fR = min(r.w - 1, x - k.flatLo[ky])
-                if (fL <= fR) flat = max(flat, rows.query(sy, fL, fR))
-            }
-            var a = flat.toFloat()
-            if (outer > flat) {
-                for (i in k.fringe.indices) {
-                    val sy = y - k.fringe[i] / span
-                    val sx = x - k.fringe[i] % span
-                    if (sy !in 0 until r.h || sx !in 0 until r.w) continue
-                    val v = (r.coverage[sy * r.w + sx].toInt() and 0xFF) * k.fringeWeights[i]
-                    if (v > a) a = v
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                var flat = 0
+                var outer = 0
+                for (ky in max(0, y - r.h + 1)..min(span - 1, y)) {
+                    val sy = y - ky
+                    val oL = max(0, x - k.outerHi[ky])
+                    val oR = min(r.w - 1, x - k.outerLo[ky])
+                    if (oL > oR) continue
+                    outer = max(outer, rows.query(sy, oL, oR))
+                    val fL = max(0, x - k.flatHi[ky])
+                    val fR = min(r.w - 1, x - k.flatLo[ky])
+                    if (fL <= fR) flat = max(flat, rows.query(sy, fL, fR))
                 }
+                var a = flat.toFloat()
+                if (outer > flat) {
+                    for (i in k.fringe.indices) {
+                        val sy = y - k.fringe[i] / span
+                        val sx = x - k.fringe[i] % span
+                        if (sy !in 0 until r.h || sx !in 0 until r.w) continue
+                        val v = (r.coverage[sy * r.w + sx].toInt() and 0xFF) * k.fringeWeights[i]
+                        if (v > a) a = v
+                    }
+                }
+                out[y * w + x] = a.roundToInt().toByte()
             }
-            out[y * w + x] = a.roundToInt().toByte()
         }
         return Raster(r.offX - e, r.offY - e, w, h, out)
     }
@@ -732,34 +782,36 @@ public object PolyGlyphPage {
         val span = k.span
         val gaps = RangeMax(IntArray(r.w * r.h) { 255 - (r.coverage[it].toInt() and 0xFF) }, r.w, r.h)
         val out = outer.coverage
-        for (y in 0 until r.h) for (x in 0 until r.w) {
-            var flat = 0
-            var wide = 0
-            for (ky in 0 until span) {
-                if (k.outerLo[ky] > k.outerHi[ky]) continue
-                val sy = y + ky - e
-                val inside = sy in 0 until r.h
-                val oL = x + k.outerLo[ky] - e
-                val oR = x + k.outerHi[ky] - e
-                wide = max(wide, if (inside && oL >= 0 && oR < r.w) gaps.query(sy, oL, oR) else 255)
-                if (k.flatLo[ky] > k.flatHi[ky]) continue
-                val fL = x + k.flatLo[ky] - e
-                val fR = x + k.flatHi[ky] - e
-                flat = max(flat, if (inside && fL >= 0 && fR < r.w) gaps.query(sy, fL, fR) else 255)
-                if (flat == 255) break
-            }
-            var gap = flat.toFloat()
-            if (wide > flat) {
-                for (i in k.fringe.indices) {
-                    val sy = y + k.fringe[i] / span - e
-                    val sx = x + k.fringe[i] % span - e
-                    val c = if (sy in 0 until r.h && sx in 0 until r.w) r.coverage[sy * r.w + sx].toInt() and 0xFF else 0
-                    val v = (255 - c) * k.fringeWeights[i]
-                    if (v > gap) gap = v
+        for (y in 0 until r.h) {
+            for (x in 0 until r.w) {
+                var flat = 0
+                var wide = 0
+                for (ky in 0 until span) {
+                    if (k.outerLo[ky] > k.outerHi[ky]) continue
+                    val sy = y + ky - e
+                    val inside = sy in 0 until r.h
+                    val oL = x + k.outerLo[ky] - e
+                    val oR = x + k.outerHi[ky] - e
+                    wide = max(wide, if (inside && oL >= 0 && oR < r.w) gaps.query(sy, oL, oR) else 255)
+                    if (k.flatLo[ky] > k.flatHi[ky]) continue
+                    val fL = x + k.flatLo[ky] - e
+                    val fR = x + k.flatHi[ky] - e
+                    flat = max(flat, if (inside && fL >= 0 && fR < r.w) gaps.query(sy, fL, fR) else 255)
+                    if (flat == 255) break
                 }
+                var gap = flat.toFloat()
+                if (wide > flat) {
+                    for (i in k.fringe.indices) {
+                        val sy = y + k.fringe[i] / span - e
+                        val sx = x + k.fringe[i] % span - e
+                        val c = if (sy in 0 until r.h && sx in 0 until r.w) r.coverage[sy * r.w + sx].toInt() and 0xFF else 0
+                        val v = (255 - c) * k.fringeWeights[i]
+                        if (v > gap) gap = v
+                    }
+                }
+                val o = (y + e) * outer.w + x + e
+                out[o] = max(0, (out[o].toInt() and 0xFF) - (255f - gap).roundToInt()).toByte()
             }
-            val o = (y + e) * outer.w + x + e
-            out[o] = max(0, (out[o].toInt() and 0xFF) - (255f - gap).roundToInt()).toByte()
         }
         return outer
     }
@@ -780,7 +832,10 @@ public object PolyGlyphPage {
         val lineage = b.lineage
         if (lineage != null && placedLineages.containsKey(lineage)) return null
         val now = System.nanoTime()
-        if (now - placedSince > 1_000_000_000L) { placedSince = now; placed = 0 }
+        if (now - placedSince > 1_000_000_000L) {
+            placedSince = now
+            placed = 0
+        }
         if (++placed > 128) return null
         val area = (b.width + 2) * (b.height + 2)
         if (bitmapArea + area > BITMAP_AREA) {
@@ -863,9 +918,16 @@ public object PolyGlyphPage {
         if (cpuInvalidatedPending) cpuApplyInvalidations()
         val q = if (outlinePx <= 0f) 0 else quarters(outlinePx)
         val probe = cpuProbe.get()
-        probe.face = face; probe.bucket = bucket; probe.lum = if (q == 0) lum else -1
-        probe.outline = if (round || ring) q else -q; probe.slot = id * SUBPIXELS + phase; probe.ring = ring && q != 0
-        cpuGlyphs[probe]?.let { probe.face = null; return it as? Glyph }
+        probe.face = face
+        probe.bucket = bucket
+        probe.lum = if (q == 0) lum else -1
+        probe.outline = if (round || ring) q else -q
+        probe.slot = id * SUBPIXELS + phase
+        probe.ring = ring && q != 0
+        cpuGlyphs[probe]?.let {
+            probe.face = null
+            return it as? Glyph
+        }
         val key = probe.copy()
         probe.face = null
         val mine = CompletableFuture<Glyph?>()

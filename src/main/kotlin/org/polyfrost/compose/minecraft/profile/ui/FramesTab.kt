@@ -55,6 +55,7 @@ internal fun FramesTab(state: ProfilerScreenState) {
 }
 
 @Composable
+@Suppress("MultipleEmitters")
 private fun LiveFrames(state: ProfilerScreenState) {
     val sampler = ProfilerUi.sampler
     Canvas(Modifier.fillMaxWidth().height(40.dp)) {
@@ -69,6 +70,7 @@ private fun LiveFrames(state: ProfilerScreenState) {
 }
 
 @Composable
+@Suppress("MultipleEmitters")
 private fun CaptureFrames(state: ProfilerScreenState, source: ProfileCapture) {
     val data = remember(source) {
         val n = source.frames.size

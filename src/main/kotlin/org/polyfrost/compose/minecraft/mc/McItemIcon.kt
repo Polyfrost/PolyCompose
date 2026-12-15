@@ -41,8 +41,8 @@ object McItemIcons {
     val cooldownOverlay: Boolean
         //? if > 1.8.9 {
         get() = true
-        //?} else
-        //get() = false
+    //?} else
+    //get() = false
 
     @JvmStatic
     fun open(stack: ItemStack): McItemIconHandle = McItemAtlas.open(stack)
@@ -158,6 +158,7 @@ fun NodeMcItemIcon(
 }
 
 @Composable
+@Suppress("ComposableParamOrder")
 fun NodeMcItemIcon(
     stack: ItemStack,
     size: Float = McItemIcons.ITEM_SIZE,
@@ -184,6 +185,7 @@ fun NodeMcItemIcon(
 }
 
 @Composable
+@Suppress("ComposableParamOrder")
 fun NodeMcItemIcon(
     item: Item,
     size: Float = McItemIcons.ITEM_SIZE,

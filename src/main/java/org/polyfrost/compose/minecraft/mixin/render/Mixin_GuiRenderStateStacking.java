@@ -12,6 +12,7 @@ import net.minecraft.client.gui.render.state.ScreenArea;
 import org.jspecify.annotations.Nullable;
 import org.polyfrost.compose.minecraft.render.blaze.BlazeRenderer;
 import org.polyfrost.compose.minecraft.render.blaze.StackingGuiRenderState;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -21,22 +22,32 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(GuiRenderState.class)
 public abstract class Mixin_GuiRenderStateStacking implements StackingGuiRenderState {
-    @Shadow private @Nullable ScreenRectangle lastElementBounds;
+    @SuppressWarnings("UnusedVariable")
+    @Shadow
+    private @Nullable ScreenRectangle lastElementBounds;
 
-    @Shadow public abstract void up();
+    @Shadow
+    public abstract void up();
 
-    @Unique private int polycompose$stacked = -1;
-    @Unique private int polycompose$left;
-    @Unique private int polycompose$top;
-    @Unique private int polycompose$right;
-    @Unique private int polycompose$bottom;
-    @Unique private boolean polycompose$barrier;
+    @Unique
+    private int polycompose$stacked = -1;
+    @Unique
+    private int polycompose$left;
+    @Unique
+    private int polycompose$top;
+    @Unique
+    private int polycompose$right;
+    @Unique
+    private int polycompose$bottom;
+    @Unique
+    private boolean polycompose$barrier;
 
     @Override
     public void polycompose$setStacking(boolean stacking) {
         polycompose$stacked = stacking ? 0 : -1;
     }
 
+    @AllowInjector(reason = "Runs for every GUI element submitted, where a @WrapMethod would allocate an Operation on each call")
     @Inject(method = "findAppropriateNode", at = @At("HEAD"), cancellable = true)
     private void polycompose$stack(ScreenArea area, CallbackInfoReturnable<Boolean> cir) {
         if (polycompose$stacked < 0) return;

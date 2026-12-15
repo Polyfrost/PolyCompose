@@ -89,7 +89,7 @@ import net.minecraft.client.input.MouseButtonEvent
 //?}
 
 //? if sdl {
-import org.lwjgl.sdl.SDLVideo.*
+import org.lwjgl.sdl.SDLVideo.SDL_GetWindowDisplayScale
 //?} else {
 /*import org.lwjgl.glfw.GLFW
 *///?}
@@ -144,9 +144,11 @@ abstract class ComposeScreen(
     }
 
     @Composable
+    @Suppress("ComposableNaming")
     abstract fun compose()
 
     @Composable
+    @Suppress("ComposableNaming")
     protected open fun decorate(content: @Composable () -> Unit) {
         options.Decorate(this, content)
     }
@@ -157,6 +159,7 @@ abstract class ComposeScreen(
 
     private val uiOversample = mutableFloatStateOf(1f)
 
+    @Suppress("VarCouldBeVal")
     private var detachedAt = 0L
 
     private val tickActivity = TickActivity {
@@ -417,8 +420,9 @@ abstract class ComposeScreen(
         val probe = sceneContextOrNull?.pointerProbe ?: return false
         return try {
             probe.hits(pointerPosition())
+        } catch (t: VirtualMachineError) {
+            throw t
         } catch (t: Throwable) {
-            if (t is VirtualMachineError) throw t
             LOGGER.debug("Pointer hit test failed", t)
             false
         }
@@ -440,7 +444,8 @@ abstract class ComposeScreen(
     override fun resize(
         //? if < 1.21.11
         //minecraft: Minecraft,
-        width: Int, height: Int
+        width: Int,
+        height: Int
     ) {
         this.width = width
         this.height = height
@@ -469,7 +474,7 @@ abstract class ComposeScreen(
     //? if > 1.8.9 {
     //? if >= 26.4 {
     override fun extractBackground(ctx: GuiGraphicsExtractor) {
-    //?} else {
+        //?} else {
     /*//~ if >= 26.1 'renderBackground' -> 'extractBackground'
     override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
     *///?}
@@ -675,11 +680,11 @@ abstract class ComposeScreen(
 
     //? if >= 26.4 {
     override fun extractRenderState(ctx: GuiGraphicsExtractor) {
-    //?} elif > 1.8.9 {
+        //?} elif > 1.8.9 {
     /*//~ if >= 26.1 'render' -> 'extractRenderState'
     override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
     *///?} else
-    //override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
+        //override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
         if (!isPresented()) return
         //? if = 1.8.9 {
         /*handleInputs()
@@ -781,7 +786,8 @@ abstract class ComposeScreen(
         if (sceneRebuilds >= MAX_SCENE_REBUILDS) {
             LOGGER.error(
                 "Compose scene for {} failed {} times without a good frame in between; closing it.",
-                this::class.java.simpleName, sceneRebuilds,
+                this::class.java.simpleName,
+                sceneRebuilds,
             )
             closeSceneQuietly()
             closeWithMessage(options.messages.renderError)
@@ -1029,10 +1035,10 @@ abstract class ComposeScreen(
     //? if >= 1.21.10 {
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
         val button = event.button()
-    //?} elif > 1.8.9 {
+        //?} elif > 1.8.9 {
     /*override fun mouseClicked(x: Double, y: Double, button: Int): Boolean {
     *///?} else
-    //override fun mouseClicked(x: Int, y: Int, button: Int) {
+        //override fun mouseClicked(x: Int, y: Int, button: Int) {
         reportInputKind(InputKind.Pointer)
         hideControllerFocus()
         //~ if = 1.8.9 'button' -> 'KeyCodes.mouseFromLegacy(button)' {
@@ -1057,10 +1063,10 @@ abstract class ComposeScreen(
     //? if >= 1.21.10 {
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
         val button = event.button()
-    //?} elif > 1.8.9 {
+        //?} elif > 1.8.9 {
     /*override fun mouseReleased(x: Double, y: Double, button: Int): Boolean {
     *///?} else
-    //override fun mouseReleased(x: Int, y: Int, button: Int) {
+        //override fun mouseReleased(x: Int, y: Int, button: Int) {
         //~ if = 1.8.9 'button' -> 'KeyCodes.mouseFromLegacy(button)' {
         if (!heldButtons.remove(button) && mouseHeldAtOpen > 0) mouseHeldAtOpen--
         val interceptConsumed = interceptMouse(button, false)
@@ -1190,7 +1196,7 @@ abstract class ComposeScreen(
         val modifiers = 0
         //? } else
         //val modifiers = event.modifiers
-    //?} elif > 1.8.9 {
+        //?} elif > 1.8.9 {
     /*override fun charTyped(char: Char, modifiers: Int): Boolean {
        val codepoint = char.code
     *///?} else {
@@ -1207,6 +1213,7 @@ abstract class ComposeScreen(
     }
 
     fun Int.ctrlDown() = this and InputConstants.MOD_CONTROL != 0
+
     //? if >= 1.21.9 || = 1.8.9 {
     fun Int.shiftDown() = this and InputConstants.MOD_SHIFT != 0
     fun Int.altDown() = this and InputConstants.MOD_ALT != 0
@@ -1257,8 +1264,14 @@ abstract class ComposeScreen(
     private val sentKeys = HashMap<Int, Int>()
 
     private val navigationKeys = intArrayOf(
-        InputConstants.KEY_TAB, InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT,
-        InputConstants.KEY_SPACE, InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER,
+        InputConstants.KEY_TAB,
+        InputConstants.KEY_UP,
+        InputConstants.KEY_DOWN,
+        InputConstants.KEY_LEFT,
+        InputConstants.KEY_RIGHT,
+        InputConstants.KEY_SPACE,
+        InputConstants.KEY_RETURN,
+        InputConstants.KEY_NUMPADENTER,
     )
     private val consumedButtons = HashSet<Int>()
 
@@ -1268,7 +1281,7 @@ abstract class ComposeScreen(
         //~ if !sdl 'event.shortcutKey()' -> 'bindingKey'
         val shortcutKey = event.shortcutKey()
         val modifiers = event.modifiers
-    //?} else {
+        //?} else {
     /*//? if > 1.8.9 {
     override fun keyPressed(key: Int, scanCode: Int, modifiers: Int): Boolean {
     //?} else
@@ -1292,7 +1305,7 @@ abstract class ComposeScreen(
         //~ if !sdl 'event.shortcutKey()' -> 'bindingKey'
         val shortcutKey = event.shortcutKey()
         val modifiers = event.modifiers
-    //?} else {
+        //?} else {
     /*//? if > 1.8.9 {
     override fun keyReleased(key: Int, scanCode: Int, modifiers: Int): Boolean {
     //?} else
@@ -1609,7 +1622,7 @@ abstract class ComposeScreen(
         focusTrail.removeAll { !semantics.isAlive(it.owner) }
         val newest = focusTrail.lastOrNull() ?: return
         val restored = withScene {
-            focusTrail.asReversed().any { semantics.focusAt(it.owner, it.bounds) } ||
+            focusTrail.asReversed().any { entry -> semantics.focusAt(entry.owner, entry.bounds) } ||
                 semantics.focusNearest(newest.owner, newest.bounds)
         } == true
         if (restored) {
@@ -1634,13 +1647,16 @@ abstract class ComposeScreen(
             } else {
                 when (controllerSemantics?.moveSpatially(direction)) {
                     SpatialNavigation.MOVED -> true
+
                     SpatialNavigation.SCROLLED -> {
                         pendingSpatial = direction
                         pendingTicks = PENDING_SPATIAL_TICKS
                         pendingFrom = controllerSemantics?.focusedNode()
                         true
                     }
+
                     SpatialNavigation.BLOCKED -> false
+
                     else -> focus?.moveFocus(direction) == true
                 }
             }

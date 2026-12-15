@@ -23,6 +23,8 @@ public class PolyComposeClock {
             HostErrors.error("Compose effect failed; its composition stopped updating, other compositions are unaffected", e)
         }
     }
+
+    @Suppress("InjectDispatcher")
     private val scope = CoroutineScope(Dispatchers.Unconfined + clock + SupervisorJob() + effectErrors)
 
     private val live = mutableListOf<Recomposer>()
@@ -37,8 +39,9 @@ public class PolyComposeClock {
                 r.runRecomposeAndApplyChanges()
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: VirtualMachineError) {
+                throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
-                if (e is VirtualMachineError) throw e
                 HostErrors.error("Compose content failed and stopped updating; other compositions are unaffected", e)
             } finally {
                 r.cancel()
