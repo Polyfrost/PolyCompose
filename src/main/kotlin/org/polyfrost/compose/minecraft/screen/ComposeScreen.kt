@@ -46,6 +46,7 @@ import org.polyfrost.compose.host.HostCallbacks
 import org.polyfrost.compose.host.HostErrors
 import org.polyfrost.compose.host.KeyState
 import org.polyfrost.compose.host.LocalUiOversample
+import org.polyfrost.compose.host.LocalGuiScaleFactor
 import org.polyfrost.compose.host.LocalComposeOptions
 import org.polyfrost.compose.host.SceneKind
 import org.polyfrost.compose.host.InputKind
@@ -391,6 +392,7 @@ abstract class ComposeScreen(
                 LocalClipboard provides SystemClipboard,
                 LocalUriHandler provides HostUriHandler,
                 LocalUiOversample provides uiOversample.floatValue,
+                LocalGuiScaleFactor provides providedGuiScaleFactor(),
                 *wheel.provided(),
                 LocalComposeOptions provides options,
                 LocalTickActivity provides tickActivity,
@@ -1740,6 +1742,10 @@ private object SceneDensityCache {
     var density = 1f
 }
 
+private val guiScaleFactorState = mutableFloatStateOf(1f)
+
+internal fun providedGuiScaleFactor(): Float = guiScaleFactorState.floatValue
+
 fun sceneDensity(): Float {
     val cache = SceneDensityCache
     val windowW = McWindow.windowWidth()
@@ -1753,8 +1759,9 @@ fun sceneDensity(): Float {
     val sameViewport = viewportW == cache.viewportW && viewportH == cache.viewportH
     val sameScale = guiScale == cache.guiScale && autoGuiScale == cache.autoGuiScale
     if (sameWindow && sameViewport && sameScale && now - cache.checkedAt < SceneDensityCache.RECHECK_NANOS) return cache.density
-    val relativeScale = if (guiScale > 0f && autoGuiScale > 0) guiScale / autoGuiScale else 1f
-    val density = querySceneDensity() * relativeScale
+    val factor = McWindow.guiScaleFactor(guiScale, autoGuiScale)
+    val density = querySceneDensity() * factor
+    guiScaleFactorState.floatValue = factor
     cache.windowW = windowW
     cache.windowH = windowH
     cache.viewportW = viewportW

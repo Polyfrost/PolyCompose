@@ -37,6 +37,17 @@ Compose animations already ask for frames on their own, so most animated screens
 - `retainsScene` keeps the composition alive when the screen closes, so reopening it is instant and keeps its state. Call `disposeRetainedScene()` when you're done with it for good.
 - `drawsControllerFocusRing` turns off the ring drawn around the focused element when a controller is in use, for screens that draw their own focus styling.
 
+## GUI scale
+
+Screens and HUD layers follow the player's GUI scale. At Auto, Compose sizes match the system's display scaling. If the player picks a smaller GUI scale, everything shrinks by that scale divided by the one Auto would pick.
+
+A UI that sizes itself to the window, for example by working out its own density from the window size, undoes that shrink. Multiply your own fit by `LocalGuiScaleFactor` to keep it. The value is 1 at Auto and smaller below it, and it updates when the player changes the GUI scale while the screen is open. Outside composition, `McWindow.guiScaleFactor()` returns the same value.
+
+```kotlin
+val density = fitToWindow() * LocalGuiScaleFactor.current
+CompositionLocalProvider(LocalDensity provides Density(density)) { content() }
+```
+
 ## Controllers
 
 If the player has Controlify installed, every `ComposeScreen` works with a controller and you don't have to write anything for it. The d-pad acts like the arrow keys, A clicks, B goes back, and text fields open Controlify's on-screen keyboard docked under your screen with a preview of the field. See [Controllers](controllers.md) for button actions and the rest.
