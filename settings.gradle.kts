@@ -1,12 +1,12 @@
 pluginManagement {
     repositories {
+        mavenCentral()
         gradlePluginPortal()
         maven("https://maven.kikugie.dev/releases") { name = "KikuGie Releases" }
         maven("https://maven.kikugie.dev/snapshots") { name = "KikuGie Snapshots" }
         maven("https://maven.fabricmc.net/")
         maven("https://maven.ornithemc.net/releases")
         maven("https://repo.polyfrost.org/releases")
-        maven("https://maven-central.storage-download.googleapis.com/maven2/")
     }
 
     plugins {
@@ -27,7 +27,7 @@ plugins {
 dependencyResolutionManagement {
     repositories {
         mavenLocal()
-        maven("https://maven-central.storage-download.googleapis.com/maven2/")
+        mavenCentral()
         maven("https://maven.fabricmc.net/")
         maven("https://maven.ornithemc.net/releases")
         maven("https://repo.polyfrost.org/releases")
@@ -39,6 +39,7 @@ dependencyResolutionManagement {
 
 stonecutter.create(rootProject) {
     versions(mapOf(
+        "26.4-fabric" to "26.4",
         "26.3-fabric" to "26.3",
         "26.2-fabric" to "26.2",
         "26.1-fabric" to "26.1",
@@ -46,7 +47,7 @@ stonecutter.create(rootProject) {
         "1.21.1-fabric" to "1.21.1",
         "1.8.9-ornithe" to "1.8.9",
     ))
-    vcsVersion = "26.3-fabric"
+    vcsVersion = "26.4-fabric"
 }
 
 include(":core")

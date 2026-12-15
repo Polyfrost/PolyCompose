@@ -4,7 +4,7 @@ plugins {
     kotlin("plugin.compose") apply false
 }
 
-stonecutter active "26.3-fabric"
+stonecutter active "26.4-fabric"
 
 stonecutter handlers {
     inherit("aw", "classtweaker")
@@ -81,6 +81,10 @@ stonecutter parameters {
             replace("com/mojang/blaze3d/systems/CommandEncoder", "com/mojang/renderpearl/api/commands/CommandEncoder")
             replace("com/mojang/blaze3d/systems/RenderPass", "com/mojang/renderpearl/api/commands/RenderPass")
             replace("com/mojang/blaze3d/textures/GpuTextureView", "com/mojang/renderpearl/api/textures/GpuTextureView")
+        }
+
+        string(eval(current.version, ">= 26.4")) {
+            replace("net.minecraft.client.renderer.RenderPipelines", "net.minecraft.client.renderer.pipeline.RenderPipelines")
         }
     }
 }

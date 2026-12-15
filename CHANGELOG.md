@@ -3,6 +3,33 @@
 ## [Unreleased]
 
 - Fixed glass panels on 1.8.9 hiding HUD elements drawn under them while a HUD cache such as Polydium's renders into its own framebuffer
+- `McPlayerFace` with a `McHeadStyle` takes a `shape` to clip face and flat heads to, and a `ring` colour and `ringWidth` drawn around the outside of the head. On `LAYERED` heads the outline follows the edge of the hair overhang, and skins without an outer layer are drawn like flat heads
+- `NodeMcPlayerFace` with a `McHeadStyle` takes a corner `radius`, `ring` and `ringWidth`, and draws them the same way as `McPlayerFace`
+- `Modifier.outerBorder` draws a border around the outside of a shape, so it covers none of the content
+- Player heads drawn with a `McHeadStyle` have sharp edges instead of a blurred outer pixel
+- Heads drawn for the local player (a `null` id) switch to the new account's skin after an account switch
+
+## [3.1.7]
+
+- Fixed resource packs with core shader overrides, such as Immersive Interfaces, drawing stretched copies of text and icons over the UI
+- Fixed the game freezing or running out of memory when the window has a zero width or height
+- Fixed a screen reopened from its own click opening blank
+- Fixed chroma HUD text freezing on 1.8.9
+- Fixed one HUD failing to recompose freezing every other HUD
+- Faster scrolling in lazy lists and grids, and cached layers are no longer redrawn every frame while they move
+- Faster animated radial gradients
+- HUDs now only composite the parts that were drawn on 1.8.9 and 1.21.1
+- API: Added `BlazeHudLayer` and `GlHost.newHudLayer()` for a second cached HUD layer that can be drawn at another point in the frame
+- API: `ComposeScreen.isPointerOverContent()` tells whether the screen's content would take a click at the mouse (a pointer target, a popup or dialog under it, or a dialog or focusable popup that takes clicks outside itself), so HUD overlays can leave those clicks to the screen
+- API: Added `McSprites.mobEffectSprite` and `McSprites.drawAtlasSprite` to draw vanilla atlas sprites with their live animation frame
+
+## [3.1.6]
+
+- Fixed the UI failing to render with VulkanMod on Minecraft 1.21.1
+
+## [3.1.5]
+
+- Added support for Minecraft 26.4. Controlify integration isn't available there yet, since Controlify has no 26.4 build
 
 ## [3.1.4]
 

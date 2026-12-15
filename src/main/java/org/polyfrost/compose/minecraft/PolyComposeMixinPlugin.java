@@ -87,13 +87,16 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         //mixins.add("render.Mixin_GlHostPresent");
         //? if >= 1.21.8 {
         mixins.add("render.BufferBuilderAccessor");
-        mixins.add("render.RenderPipelinesAccessor");
+        //? if < 26.4
+        //mixins.add("render.RenderPipelinesAccessor");
         mixins.add("render.PostChainAccessor");
         mixins.add("render.PostPassAccessor");
         mixins.add("render.Mixin_GuiRendererKeptMeshes");
         mixins.add("render.Mixin_GuiRenderStateStacking");
         mixins.add("render.GuiRenderStateBlurAccessor");
         //?}
+        //? if >= 26.3
+        mixins.add("render.Mixin_FallbackShaderSource");
         return mixins;
     }
 
@@ -114,12 +117,12 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         //mixins.add("render.Mixin_CoveredScreenOrder");
         //? if = 1.8.9
         //if (FabricLoader.getInstance().isModLoaded("blur")) mixins.add("compat.Mixin_LegacyGuiBlur");
-        //? if > 1.8.9
-        if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyBack");
-        //? if > 1.8.9
-        if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayBindings");
-        //? if > 1.8.9
-        if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayKeys");
+        //? if controlify
+        //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyBack");
+        //? if controlify
+        //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayBindings");
+        //? if controlify
+        //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayKeys");
         //? if >= 26.1 {
         mixins.add("render.Mixin_GuiItemAtlasSizes");
         //?} elif >= 1.21.8 {
