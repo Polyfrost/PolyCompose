@@ -136,6 +136,8 @@ object McPlayerFaces {
         @Volatile var lastUsed = 0L
     }
 
+    private object FetchDisabled : RuntimeException(null, null, false, false)
+
     private class TextureLayers(val result: McSkinLayersResult, val readAt: Long, val location: Identifier?, val owner: Any?)
 
     private val revisionState = mutableIntStateOf(0)
@@ -149,6 +151,19 @@ object McPlayerFaces {
     private var reloadHook: AutoCloseable? = null
     @Volatile private var hooksQueued = false
     private var ticks = 0
+
+    /**
+     * Whether skins the client has not loaded may be requested from Mojang's session server.
+     * When false, heads come from skins the client already has or the default skin.
+     */
+    @JvmStatic
+    @Volatile
+    var remoteFetchAllowed: Boolean = true
+        set(value) {
+            val reopened = value && !field
+            field = value
+            if (reopened) bump()
+        }
 
     @JvmStatic
     val revision: Int
@@ -385,6 +400,7 @@ object McPlayerFaces {
     }
 
     private fun ensureFetch(entry: Entry) {
+        if (!remoteFetchAllowed) return
         synchronized(entry) {
             if (entry.settled || entry.fetching) return
             entry.fetching = true
@@ -415,6 +431,10 @@ object McPlayerFaces {
 
     private fun fetch(entry: Entry) {
         val outcome = runCatching { download(entry.id) }
+        if (outcome.exceptionOrNull() === FetchDisabled) {
+            entry.fetching = false
+            return
+        }
         val layers = outcome.getOrNull()
         if (outcome.isSuccess) {
             RenderThread.schedule {
@@ -437,10 +457,12 @@ object McPlayerFaces {
     }
 
     private fun download(id: UUID): McSkinLayers? {
+        if (!remoteFetchAllowed) throw FetchDisabled
         val profile = httpGet("https://sessionserver.mojang.com/session/minecraft/profile/${id.toString().replace("-", "")}") ?: return null
         val encoded = TEXTURES_VALUE.find(String(profile, StandardCharsets.UTF_8))?.groupValues?.get(1) ?: return null
         val textures = String(Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8)
         val url = SKIN_URL.find(textures)?.groupValues?.get(1) ?: return null
+        if (!remoteFetchAllowed) throw FetchDisabled
         val bytes = httpGet(url) ?: return null
         val skin = PolyBitmap.decode(bytes) ?: return null
         return buildLayers(url, skin, opaqueFace = true)
