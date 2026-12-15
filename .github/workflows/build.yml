@@ -17,31 +17,72 @@ on:
 
 permissions:
   contents: read
+  security-events: write
 
 concurrency:
-  group: ${{ github.head_ref || github.ref_name }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  libraries:
-    name: "Build core"
-    runs-on: "ubuntu-latest"
-
+  versions:
+    name: Versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      nodes: ${{ steps.versions.outputs.nodes }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
-          distribution: "temurin"
+          distribution: temurin
           java-version: |
             21
             25
+          mvn-mirrors: |
+            central-mirror:https://maven-central.storage-download.googleapis.com/maven2/:central
 
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
 
       - run: chmod +x ./gradlew
-      - name: Build core
-        run: ./gradlew :core:build
+
+      - name: List nodes
+        id: versions
+        run: |
+          nodes="$(./gradlew printVersions -q --console=plain | tail -n 1)"
+          if ! echo "$nodes" | jq -e 'type == "array" and length > 0' > /dev/null; then
+            echo "::error::printVersions did not print a JSON array of nodes. It printed: $nodes"
+            exit 1
+          fi
+          echo "nodes=$nodes" >> "$GITHUB_OUTPUT"
+
+  core:
+    name: Core
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+          mvn-mirrors: |
+            central-mirror:https://maven-central.storage-download.googleapis.com/maven2/:central
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - run: chmod +x ./gradlew
+
+      - name: Register problem matcher
+        run: ./gradlew writeProblemMatcher --console=plain
+
+      - name: Check and build
+        run: ./gradlew --continue :core:polyCheckNode :core:build :compose-ui:build
 
       - name: Upload core jars
         uses: actions/upload-artifact@v7
@@ -50,66 +91,131 @@ jobs:
           path: core/build/libs/*.jar
           if-no-files-found: error
 
-  build:
-    name: "Build ${{ matrix.version }}"
-    needs: libraries
-    runs-on: "ubuntu-latest"
+  node:
+    name: Node ${{ matrix.node }}
+    needs: versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        version: ["1.8.9", "1.21.1", "1.21.4", "1.21.5", "1.21.8", "1.21.10", "1.21.11", "26.1", "26.2", "26.3"]
-
+        node: ${{ fromJSON(needs.versions.outputs.nodes) }}
+    env:
+      NODE: ${{ matrix.node }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
-          distribution: "temurin"
+          distribution: temurin
           java-version: |
             21
             25
+          mvn-mirrors: |
+            central-mirror:https://maven-central.storage-download.googleapis.com/maven2/:central
 
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
 
       - run: chmod +x ./gradlew
-      - name: Build Stonecutter version
-        run: |
-          ./gradlew ":${{ matrix.version }}-${{ matrix.version == '1.8.9' && 'ornithe' || 'fabric' }}:build"
 
-      - name: Resolve built mod jar
-        id: mod-jar
-        run: |
-          mapfile -t jars < <(find "versions/${{ matrix.version }}-${{ matrix.version == '1.8.9' && 'ornithe' || 'fabric' }}/build/libs" -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' | sort)
+      - name: Register problem matcher
+        run: ./gradlew writeProblemMatcher --console=plain
 
-          if [ "${#jars[@]}" -ne 1 ]; then
-            printf 'Expected exactly one non-sources jar, found %s:\n' "${#jars[@]}"
-            printf '%s\n' "${jars[@]}"
-            exit 1
-          fi
+      - name: Check and build
+        run: ./gradlew --continue ":$NODE:polyCheckNode" ":$NODE:build"
 
-          echo "path=${jars[0]}" >> "$GITHUB_OUTPUT"
-
-      - name: Upload built mod jar
+      - name: Upload jars
         uses: actions/upload-artifact@v7
         with:
-          path: ${{ steps.mod-jar.outputs.path }}
-          archive: false
+          name: jars-${{ matrix.node }}
+          path: |
+            versions/${{ matrix.node }}/build/libs/*.jar
+            !versions/${{ matrix.node }}/build/libs/*-sources.jar
+            !versions/${{ matrix.node }}/build/libs/*-dev.jar
+          if-no-files-found: error
+
+      - name: Upload SARIF
+        if: always() && hashFiles('build/polyfrost/polyfrost.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: build/polyfrost/polyfrost.sarif
+          category: polyfrost-${{ matrix.node }}
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: polyfrost-report-${{ matrix.node }}
+          path: |
+            build/polyfrost/summary.txt
+            build/polyfrost/polyfrost.sarif
+          if-no-files-found: ignore
 
   bundle:
-    name: "Bundle built jars"
-    needs: build
-    if: ${{ !cancelled() }}
-    runs-on: "ubuntu-latest"
-
+    name: Bundle jars
+    needs: node
+    if: ${{ !cancelled() && needs.node.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: "*.jar"
+          pattern: jars-*
           path: jars
           merge-multiple: true
 
-      - name: Upload bundled mod jars
+      - name: Upload every jar together
         uses: actions/upload-artifact@v7
         with:
           name: polycompose-mod-jars
           path: jars/*.jar
+          if-no-files-found: error
+
+  source:
+    name: Source checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+          mvn-mirrors: |
+            central-mirror:https://maven-central.storage-download.googleapis.com/maven2/:central
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - run: chmod +x ./gradlew
+
+      - name: Register problem matcher
+        run: ./gradlew writeProblemMatcher --console=plain
+
+      - name: Source checks
+        run: ./gradlew --continue polyCheckSource
+
+      - name: Upload SARIF
+        if: always() && hashFiles('build/polyfrost/polyfrost.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: build/polyfrost/polyfrost.sarif
+          category: polyfrost-source
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: polyfrost-report-source
+          path: |
+            build/polyfrost/summary.txt
+            build/polyfrost/polyfrost.sarif
+            build/polyfrost/wildcard-imports.txt
+            build/polyfrost/unused-imports.txt
+          if-no-files-found: ignore

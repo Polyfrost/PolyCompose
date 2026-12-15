@@ -1,25 +1,26 @@
 plugins {
     id("dev.kikugie.stonecutter")
-    kotlin("jvm") apply false
-    kotlin("plugin.compose") apply false
+    id("org.polyfrost.mod.root")
 }
 
 stonecutter active "26.3-fabric"
 
+polyfrost {
+    replacements {
+        classTweakerNamed()
+    }
+    format { ratchetFrom = "origin/main" }
+}
+
 stonecutter handlers {
-    inherit("aw", "classtweaker")
+    inherit("aw", "classtweaker", "ct")
 }
 
 stonecutter parameters {
     constants {
-        match(current.project.substringAfterLast("-"), "fabric", "ornithe")
         this["sdl"] = eval(current.version, ">= 26.3") || eval(current.version, "= 1.8.9")
     }
     replacements {
-        string(eval(current.version, "< 26.1")) {
-            replace("classTweaker v1 official", "classTweaker v1 named")
-        }
-
         string(eval(current.version, ">= 26.1"), "gui_graphics") {
             replace("GuiGraphics", "GuiGraphicsExtractor")
         }
@@ -87,6 +88,4 @@ stonecutter parameters {
 
 stonecutter tasks {
     order("runClient")
-    order("publishModrinth")
-    order("publishCurseforge")
 }

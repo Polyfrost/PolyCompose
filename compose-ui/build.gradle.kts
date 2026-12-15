@@ -1,6 +1,7 @@
 plugins {
     `java-library`
     `maven-publish`
+    id("org.polyfrost.quality")
 }
 
 apply(from = rootProject.file("gradle/skiko-remap.gradle.kts"))
@@ -8,10 +9,10 @@ apply(from = rootProject.file("gradle/skiko-remap.gradle.kts"))
 @Suppress("UNCHECKED_CAST")
 val skikoRemapped = extra["skikoRemappedAttribute"] as Attribute<Boolean>
 
-fun dep(name: String): String = property("deps.$name") as String
+fun dep(name: String): String = rootProject.property("deps.$name") as String
 
-group = property("mod.group") as String
-version = property("mod.version") as String
+group = rootProject.property("mod.group") as String
+version = rootProject.property("mod.version") as String
 base.archivesName = "polycompose-compose-ui"
 
 val stockUi = "org.jetbrains.compose.ui:ui-desktop:${dep("compose")}"
@@ -70,19 +71,11 @@ java {
     targetCompatibility = JavaVersion.VERSION_21
 }
 
+polyfrost {
+    publishing { mavenRepositories("releases", "snapshots") }
+}
+
 publishing {
-    repositories {
-        listOf("releases", "snapshots").forEach { type ->
-            maven("https://repo.polyfrost.org/$type") {
-                name = type
-                credentials {
-                    username = providers.gradleProperty("polyfrostRepoUsername").orNull
-                    password = providers.gradleProperty("polyfrostRepoToken").orNull
-                }
-                authentication { create<BasicAuthentication>("basic") }
-            }
-        }
-    }
     publications {
         create<MavenPublication>("mavenJava") {
             from(components["java"])
