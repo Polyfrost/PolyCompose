@@ -295,7 +295,7 @@ class GlRenderer private constructor(
                 val l = subLives[li++]
                 run.add(l.moved(l.at - m[0] - start))
             }
-            grouped(ArrayList(sub.subList(start, i)), run, alpha, effect)?.let { out.add(it.batch.blended(blendMode)) }
+            grouped(ArrayList(sub.subList(start, i)), run, alpha, effect)?.let { out.add(it.composite(alpha).blended(blendMode)) }
             if (i < sub.size) out.add(sub[i].faded(alpha))
             start = i + 1
         }
@@ -982,7 +982,7 @@ class GlRenderer private constructor(
 
     internal class Group private constructor(
         private val batches: List<GlProgram.Batch>, private val live: (() -> List<GlProgram.Segment>)?, private val changed: () -> Boolean,
-        alpha: Float, private var x: Int, private var y: Int, private var w: Int, private var h: Int, private val effect: GlEffects.Spec?,
+        private val alpha: Float, private var x: Int, private var y: Int, private var w: Int, private var h: Int, private val effect: GlEffects.Spec?,
         private val fit: Boolean, private val screenW: Int, private val screenH: Int,
     ) {
         private var target: IntArray? = null
@@ -1016,6 +1016,20 @@ class GlRenderer private constructor(
         }
 
         fun dirty(): Boolean = stale()
+
+        fun composite(a: Float): GlProgram.Batch =
+            if (a == alpha) batch else GlProgram.Batch(this, true, true, batch.verts, IntArray(4) { ColorMath.alphaByte(a) * 0x01010101 })
+
+        private fun records(src: List<GlProgram.Batch>, l: Int, t: Int, width: Int, height: Int): Boolean {
+            if (live != null || effect != null || x != l || y != t || w != width || h != height || batches.size != src.size) return false
+            for (i in src.indices) {
+                val o = batches[i]; val n = src[i]
+                val tex = o.texture
+                if (tex is GlTextures.Tex && tex.bitmap == null) return false
+                if (!o.sameKey(n) || !o.verts.contentEquals(n.verts) || !o.colors.contentEquals(n.colors)) return false
+            }
+            return true
+        }
 
         private fun render(composite: GlProgram.Batch, transient: ArrayList<Group>?, sink: ArrayList<Group>) {
             lastUsed = frame
@@ -1134,6 +1148,12 @@ class GlRenderer private constructor(
                     r = min(ceil(x1).toInt(), screenW); b = min(ceil(y1).toInt(), screenH)
                 }
                 if (r <= l || b <= t) return null
+                if (live == null && effect == null) {
+                    for (i in active.indices) {
+                        val g = active[i]
+                        if (g.records(batches, l, t, r - l, b - t)) return g
+                    }
+                }
                 return Group(batches, live, changed, alpha, l, t, r - l, b - t, effect, live != null && box == null && effect == null, screenW, screenH)
             }
 
