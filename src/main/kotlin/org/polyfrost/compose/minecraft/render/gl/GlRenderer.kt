@@ -295,7 +295,7 @@ class GlRenderer private constructor(
                 val l = subLives[li++]
                 run.add(l.moved(l.at - m[0] - start))
             }
-            grouped(ArrayList(sub.subList(start, i)), run, alpha, effect)?.let { out.add(it.batch.blended(blendMode)) }
+            grouped(ArrayList(sub.subList(start, i)), run, alpha, effect)?.let { out.add(it.composite(alpha).blended(blendMode)) }
             if (i < sub.size) out.add(sub[i].faded(alpha))
             start = i + 1
         }
@@ -1017,10 +1017,15 @@ class GlRenderer private constructor(
 
         fun dirty(): Boolean = stale()
 
-        private fun records(src: List<GlProgram.Batch>, a: Float, l: Int, t: Int, width: Int, height: Int): Boolean {
-            if (live != null || effect != null || alpha != a || x != l || y != t || w != width || h != height || batches.size != src.size) return false
+        fun composite(a: Float): GlProgram.Batch =
+            if (a == alpha) batch else GlProgram.Batch(this, true, true, batch.verts, IntArray(4) { ColorMath.alphaByte(a) * 0x01010101 })
+
+        private fun records(src: List<GlProgram.Batch>, l: Int, t: Int, width: Int, height: Int): Boolean {
+            if (live != null || effect != null || x != l || y != t || w != width || h != height || batches.size != src.size) return false
             for (i in src.indices) {
                 val o = batches[i]; val n = src[i]
+                val tex = o.texture
+                if (tex is GlTextures.Tex && tex.bitmap == null) return false
                 if (!o.sameKey(n) || !o.verts.contentEquals(n.verts) || !o.colors.contentEquals(n.colors)) return false
             }
             return true
@@ -1146,7 +1151,7 @@ class GlRenderer private constructor(
                 if (live == null && effect == null) {
                     for (i in active.indices) {
                         val g = active[i]
-                        if (g.records(batches, alpha, l, t, r - l, b - t)) return g
+                        if (g.records(batches, l, t, r - l, b - t)) return g
                     }
                 }
                 return Group(batches, live, changed, alpha, l, t, r - l, b - t, effect, live != null && box == null && effect == null, screenW, screenH)
