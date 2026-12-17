@@ -28,7 +28,7 @@ import net.minecraft.client.gui.GuiGraphics;
 @Mixin(GuiRenderer.class)
 public class Mixin_ItemAtlasScissor {
     //? if >= 26.4 {
-    @AllowInjector(reason = "Runs at order 900 so the scissor is mapped before other mods' enableScissor injectors scale it")
+    @AllowInjector.CancellableInject(reason = "Order 900 maps the scissor before other mods' scissor injectors scale it")
     @Inject(method = "tryEnableScissor", at = @At("HEAD"), cancellable = true, order = 900)
     private void polycompose$targetScissorBeforeScalers(ScreenRectangle rectangle, RenderPass pass, CallbackInfoReturnable<Boolean> cir) {
         GuiTargetRedirect.ScissorTransform transform = GuiTargetRedirect.scissorTransform;
@@ -40,7 +40,7 @@ public class Mixin_ItemAtlasScissor {
         cir.setReturnValue(true);
     }
     //?} elif >= 1.21.8 {
-    /*@AllowInjector(reason = "Runs at order 900 so the scissor is mapped before other mods' enableScissor injectors scale it")
+    /*@AllowInjector.CancellableInject(reason = "Order 900 maps the scissor before other mods' scissor injectors scale it")
     @Inject(method = "enableScissor", at = @At("HEAD"), cancellable = true, order = 900)
     private void polycompose$targetScissorBeforeScalers(ScreenRectangle rectangle, RenderPass pass, CallbackInfo ci) {
         GuiTargetRedirect.ScissorTransform transform = GuiTargetRedirect.scissorTransform;

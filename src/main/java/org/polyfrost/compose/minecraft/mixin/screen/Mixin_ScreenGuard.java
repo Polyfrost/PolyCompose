@@ -21,7 +21,7 @@ import net.minecraft.client.gui.Gui;
 *///?}
 public class Mixin_ScreenGuard {
 
-    @AllowInjector(reason = "Priority 500 makes this guard cancel before other mods' setScreen handlers, and a @WrapMethod would run inside other mods' wrappers instead")
+    @AllowInjector.CancellableInject(reason = "Priority 500 cancels before other mods' setScreen code; a wrap would run inside their wrappers")
     @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
     private void polycompose$guardScreen(Screen next, CallbackInfo ci) {
         //? if = 1.8.9

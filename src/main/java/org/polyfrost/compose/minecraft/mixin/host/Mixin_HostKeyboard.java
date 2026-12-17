@@ -63,7 +63,7 @@ public class Mixin_HostKeyboard {
         original.call(handle, codepoint, modifiers);
     }
     *///?} else {
-    /*@AllowInjector(reason = "Consumed events are skipped by reading the next one, so the original runs once per queued event")
+    /*@AllowInjector.OriginalCall(reason = "Reads past consumed events, so the original runs once per queued event")
     @WrapOperation(method = "next", at = @At(value = "INVOKE", target = "Lorg/lwjgl/input/Keyboard;readNext()Z"))
     private static boolean polycompose$skipConsumed(Operation<Boolean> original) {
         boolean read;

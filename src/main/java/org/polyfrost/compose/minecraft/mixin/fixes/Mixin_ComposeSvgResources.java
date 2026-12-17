@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(targets = "androidx.compose.ui.res.DesktopSvgResources_desktopKt", remap = false)
 public class Mixin_ComposeSvgResources {
-    @AllowInjector(reason = "Compose parses SVGs with Skiko, which PolyCompose does not ship, so the original cannot run")
+    @AllowInjector.OriginalCall(reason = "Compose parses SVGs with Skiko, which PolyCompose does not ship")
     @WrapMethod(method = "loadSvgPainter")
     private static Painter polycompose$loadSvgPainter(InputStream inputStream, Density density, Operation<Painter> original) throws IOException {
         return new OversampledSvgPainter(inputStream.readAllBytes(), 1f, null, density.getDensity());

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(targets = "androidx.compose.ui.res.ImageResources_desktopKt", remap = false)
 public class Mixin_ComposeImageResources {
-    @AllowInjector(reason = "Compose decodes images with Skiko, which PolyCompose does not ship, so the original cannot run")
+    @AllowInjector.OriginalCall(reason = "Compose decodes images with Skiko, which PolyCompose does not ship")
     @WrapMethod(method = "loadImageBitmap")
     private static ImageBitmap polycompose$loadImageBitmap(InputStream inputStream, Operation<ImageBitmap> original) throws IOException {
         byte[] bytes = inputStream.readAllBytes();

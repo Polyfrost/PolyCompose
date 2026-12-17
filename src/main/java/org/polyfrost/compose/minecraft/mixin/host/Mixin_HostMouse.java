@@ -51,13 +51,13 @@ public class Mixin_HostMouse {
     *///?}
 
     //? if > 1.8.9 {
-    @AllowInjector(reason = "Scroll routing runs before or after other mods' onScroll injectors depending on a setting, which only injector order can express")
+    @AllowInjector.CancellableInject(reason = "A setting runs this before or after other mods' onScroll injectors, which needs injector order")
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void polycompose$routeScroll(long window, double x, double y, CallbackInfo ci) {
         if (!GameKeyRouter.getScrollAfterOthers()) polycompose$scroll(window, x, y, ci);
     }
 
-    @AllowInjector(reason = "Scroll routing runs before or after other mods' onScroll injectors depending on a setting, which only injector order can express")
+    @AllowInjector.CancellableInject(reason = "A setting runs this before or after other mods' onScroll injectors, which needs injector order")
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true, order = 1100)
     private void polycompose$routeScrollAfterOthers(long window, double x, double y, CallbackInfo ci) {
         if (GameKeyRouter.getScrollAfterOthers()) polycompose$scroll(window, x, y, ci);
@@ -77,7 +77,7 @@ public class Mixin_HostMouse {
         return polycompose$buttonConsumed(button, action == InputConstants.PRESS);
     }
     //?} else {
-    /*@AllowInjector(reason = "Consumed events are skipped by reading the next one, so the original runs once per queued event")
+    /*@AllowInjector.OriginalCall(reason = "Reads past consumed events, so the original runs once per queued event")
     @WrapOperation(method = "next", at = @At(value = "INVOKE", target = "Lpl/tomgirl/pylon/window/MouseSdl;nextMouseEvent()Lpl/tomgirl/pylon/window/MouseSdl$Event;"))
     private static MouseSdl.Event polycompose$skipConsumed(MouseSdl sdl, Operation<MouseSdl.Event> original) {
         MouseSdl.Event event;
