@@ -7,11 +7,13 @@ import net.minecraft.client.renderer.state.gui.GuiRenderState;
 //import net.minecraft.client.gui.render.state.GuiRenderState;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.polyfrost.compose.minecraft.render.blaze.UiBlur;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(GuiRenderState.class)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_GuiRenderStateSharedBlur {
     @Shadow
     private int firstStratumAfterBlur;

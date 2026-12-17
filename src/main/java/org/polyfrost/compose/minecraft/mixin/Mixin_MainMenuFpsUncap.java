@@ -2,6 +2,7 @@ package org.polyfrost.compose.minecraft.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.compose.host.ComposeHost;
@@ -21,6 +22,7 @@ import com.mojang.blaze3d.platform.FramerateLimitTracker;
 //?} else {
 /*@Mixin(value = Minecraft.class, priority = 1500)
 *///?}
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_MainMenuFpsUncap {
     @Unique
     private static final int MAIN_MENU_FPS_HEADROOM = 60;

@@ -9,12 +9,5 @@
     },
     "injectors": {
         "defaultRequire": 1
-    },
-    "client": [
-        "fixes.Mixin_ComposeImageResources",
-        "fixes.Mixin_ComposePostDelayedDispatcher",
-        "fixes.Mixin_ComposeStringHelpers",
-        "fixes.Mixin_ComposeSvgResources",
-        "render.Mixin_PreUiFrameHook"
-    ]
+    }
 }
