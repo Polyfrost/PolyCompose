@@ -6,8 +6,8 @@ import com.mojang.renderpearl.backend.opengl.GlStateManager
 
 //? if >= 26.4 {
 import com.mojang.blaze3d.systems.RenderSystem
-import org.polyfrost.compose.minecraft.mixin.blaze3d.GlDeviceAccessor
-import org.polyfrost.compose.minecraft.mixin.blaze3d.GpuDeviceAccessor
+import com.mojang.renderpearl.backend.opengl.GlDevice
+import com.mojang.renderpearl.frontend.FrontendGpuDevice
 //?}
 
 //? if > 1.8.9 {
@@ -93,8 +93,8 @@ import org.lwjgl.opengl.GL30
 
 fun resyncTextureBindCache() {
     //? if >= 26.4 {
-    val backend = (RenderSystem.getDevice() as GpuDeviceAccessor).`polycompose$getBackend`() as? GlDeviceAccessor ?: return
-    val state: GlStateManager = backend.`polycompose$getStateManager`()
+    val backend = (RenderSystem.getDevice() as FrontendGpuDevice).backend as? GlDevice ?: return
+    val state: GlStateManager = backend.stateManager()
     for (unit in 0..7) {
         state._activeTexture(GL_TEXTURE0 + unit)
         state._bindTexture(0)

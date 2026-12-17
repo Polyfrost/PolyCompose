@@ -50,7 +50,6 @@ import com.mojang.blaze3d.platform.NativeImage
 import net.minecraft.client.resources.DefaultPlayerSkin
 //?} else {
 /*import java.awt.image.BufferedImage
-import org.polyfrost.compose.minecraft.mixin.render.DynamicTextureAccessor
 *///?}
 //? if < 26.4
 //import net.minecraft.client.renderer.texture.DynamicTexture
@@ -588,10 +587,9 @@ object McPlayerFaces {
         val image: NativeImage? = texture.pixels
         return image?.let(::fromNative)?.let(::headOf)
         //?} else {
-        /^val size = texture as DynamicTextureAccessor
-        val width = size.`polycompose$getWidth`()
+        /^val width = texture.width
         val pixels = texture.pixels
-        return bitmapOf(width, size.`polycompose$getHeight`()) { x, y -> pixels[y * width + x] }?.let(::headOf)
+        return bitmapOf(width, texture.height) { x, y -> pixels[y * width + x] }?.let(::headOf)
         ^///?}
         *///?}
     }

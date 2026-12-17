@@ -33,6 +33,7 @@ import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.textures.GpuTextureView
 import com.mojang.renderpearl.api.textures.FilterMode
+import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.commands.RenderPass
@@ -73,7 +74,6 @@ import net.minecraft.client.renderer.state.gui.GuiRenderState
 //import net.minecraft.client.gui.render.state.GuiRenderState
 //? if < 26.2 {
 /*import net.minecraft.client.renderer.fog.FogRenderer
-import org.polyfrost.compose.minecraft.mixin.render.GameRendererAccessor
 *///?}
 import net.minecraft.locale.Language
 import net.minecraft.util.ARGB
@@ -108,9 +108,6 @@ import org.polyfrost.compose.render.PolyEffect
 import org.polyfrost.compose.render.PolyEffectChain
 import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.minecraft.render.TextureRenderer
-import org.polyfrost.compose.minecraft.mixin.render.BufferBuilderAccessor
-//? if < 26.4
-//import org.polyfrost.compose.minecraft.mixin.render.RenderPipelinesAccessor
 import org.polyfrost.compose.minecraft.profile.EffectGpuTimer
 import org.polyfrost.compose.minecraft.profile.ProfilerHooks
 import org.polyfrost.compose.minecraft.profile.RenderCounters
@@ -1215,18 +1212,18 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
                 *///?}
                 return
             }
-            val b = consumer as? BufferBuilderAccessor
-            val before = b?.`polycompose$getVertices`() ?: 0
+            val b = consumer as? BufferBuilder
+            val before = b?.vertices ?: 0
             for (i in colors.indices) {
                 val o = i * 4
                 vertex(consumer, verts[o], verts[o + 1], verts[o + 2], verts[o + 3], colors[i])
             }
             val again = drawn
             drawn = true
-            if (keep && again && b != null && b.`polycompose$getVertices`() - before == colors.size && b.`polycompose$getElementsToFill`() == 0) {
-                val size = b.`polycompose$getVertexSize`()
+            if (keep && again && b != null && b.vertices - before == colors.size && b.elementsToFill == 0) {
+                val size = b.vertexSize
                 val len = colors.size * size
-                val ptr = b.`polycompose$getVertexPointer`() + size - len
+                val ptr = b.vertexPointer + size - len
                 KeptMeshes.capture(this, ptr, len)
             }
         }
@@ -1502,7 +1499,7 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
 }
 
 internal object PolyGuiPipelines {
-    //~ if >= 26.4 'RenderPipelinesAccessor.`polycompose$getGuiTexturedSnippet`()' -> 'GuiSnippets.textured'
+    //~ if >= 26.4 'RenderPipelines.GUI_TEXTURED_SNIPPET' -> 'GuiSnippets.textured'
     val snippet: RenderPipeline.Snippet = RenderPipeline.builder(GuiSnippets.textured)
         //? if >= 26.3 {
         .withVertexShader(Identifier.fromNamespaceAndPath("polycompose", "core/poly_gui"))
@@ -2058,7 +2055,7 @@ private fun renderGui(renderer: GuiRenderer, rt: RenderTarget, itemRenderSizePx:
         //? if >= 26.2 {
         renderer.render()
         //?} else {
-        /*renderer.render((Minecraft.getInstance().gameRenderer as GameRendererAccessor).`polycompose$getFogRenderer`().getBuffer(FogRenderer.FogMode.NONE))
+        /*renderer.render(Minecraft.getInstance().gameRenderer.fogRenderer.getBuffer(FogRenderer.FogMode.NONE))
         *///?}
     } finally {
         GuiTargetRedirect.itemRenderSizePx = previousSize
@@ -2217,7 +2214,7 @@ internal object KeptMeshes {
     //?} else
     //.withBlend(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA).build()
 
-    //~ if >= 26.4 'RenderPipelinesAccessor.`polycompose$getGuiTextSnippet`()' -> 'GuiSnippets.text'
+    //~ if >= 26.4 'RenderPipelines.GUI_TEXT_SNIPPET' -> 'GuiSnippets.text'
     private val textSnippet = GuiSnippets.text
 
     //? if >= 26.3 {
@@ -2229,7 +2226,7 @@ internal object KeptMeshes {
     private val textGrayscale = RenderPipeline.builder(textSnippet).withLocation("pipeline/polycompose_gui_text_grayscale_kept")
         .withVertexShader("core/text").withFragmentShader("core/text").withShaderDefine("IS_GRAYSCALE").build()
     *///?} else {
-        /*private val fogSnippet = RenderPipelinesAccessor.`polycompose$getFogSnippet`()
+        /*private val fogSnippet = RenderPipelines.FOG_SNIPPET
     private val text = RenderPipeline.builder(textSnippet, fogSnippet).withLocation("pipeline/polycompose_gui_text_kept")
         .withVertexShader("core/rendertype_text").withFragmentShader("core/rendertype_text").withSampler("Sampler0").withSampler("Sampler2").build()
     private val textGrayscale = RenderPipeline.builder(textSnippet, fogSnippet).withLocation("pipeline/polycompose_gui_text_intensity_kept")
