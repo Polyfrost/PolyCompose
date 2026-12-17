@@ -3,7 +3,6 @@ package org.polyfrost.compose.minecraft.mixin.render;
 //? if >= 26.1 {
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
 import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.client.gui.render.GuiItemAtlas;
 import net.minecraft.client.gui.render.GuiRenderer;
@@ -11,6 +10,7 @@ import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.item.TrackingItemStackRenderState;
 import net.minecraft.client.renderer.state.gui.GuiItemRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemAtlasSizes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -73,7 +73,7 @@ public abstract class Mixin_GuiItemAtlasSizes {
     // a wrap, not a receiver change, so ImmediatelyFast's vanilla-size animated atlas can't take sized items
     @WrapOperation(method = "lambda$prepareItemElements$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiItemAtlas;getOrUpdate(Lnet/minecraft/client/renderer/item/TrackingItemStackRenderState;)Lnet/minecraft/client/gui/render/GuiItemAtlas$SlotView;"))
     private GuiItemAtlas.SlotView polycompose$sizedSlot(GuiItemAtlas atlas, TrackingItemStackRenderState item, Operation<GuiItemAtlas.SlotView> original,
-            @Local(argsOnly = true) GuiItemRenderState itemState) {
+            MutableBoolean updated, GuiItemAtlas currentAtlas, GuiItemRenderState itemState) {
         GuiItemAtlasSizes sizes = this.polycompose$sizes;
         GuiItemAtlas sized = sizes == null ? null : sizes.atlasFor(itemState);
         if (sized != null) {
