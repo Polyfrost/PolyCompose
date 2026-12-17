@@ -186,8 +186,9 @@ internal object McItemAtlas {
 
     const val contentGeneration: Int = 0
 
+    // stub for versions without the item atlas, with the same API as the real one
     @Suppress("FunctionOnlyReturningConstant")
-    fun isAtlas(@Suppress("UNUSED_PARAMETER") target: RenderTarget): Boolean = false
+    fun isAtlas(@Suppress("UNUSED_PARAMETER") target: RenderTarget): Boolean = false // unused in the stub
 
     fun open(stack: ItemStack): McItemIconHandle {
         val entry = IconEntry(stack)
@@ -800,6 +801,7 @@ internal object McItemAtlas {
         }
     }
 
+    // one algorithm whose steps share many locals; splitting it would not make it clearer
     @Suppress("CyclomaticComplexMethod", "LongMethod")
     private fun resolveIconState(entry: IconEntry): Boolean {
         val stack = entry.stack
@@ -910,6 +912,7 @@ internal object McItemAtlas {
         }
     }
 
+    // one atlas render pass; its GL state changes belong together
     @Suppress("LongMethod")
     //? if > 1.8.9 {
     private fun renderItems(page: AtlasState, target: RenderTarget, entries: List<IconEntry>, guiWidth: Int, guiHeight: Int) {
@@ -1031,6 +1034,7 @@ internal object McItemAtlas {
         *///?}
     }
 
+    // one atlas clear pass; its GL state changes belong together
     @Suppress("LongMethod")
     private fun clearCells(target: RenderTarget, entries: List<IconEntry>, layout: AtlasLayout) {
         val guiSize = layout.iconsPerSide * CELL_SIZE

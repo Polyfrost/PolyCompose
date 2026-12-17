@@ -158,6 +158,7 @@ fun NodeMcItemIcon(
 }
 
 @Composable
+// public API; reordering the parameters would break positional callers
 @Suppress("ComposableParamOrder")
 fun NodeMcItemIcon(
     stack: ItemStack,
@@ -185,6 +186,7 @@ fun NodeMcItemIcon(
 }
 
 @Composable
+// public API; reordering the parameters would break positional callers
 @Suppress("ComposableParamOrder")
 fun NodeMcItemIcon(
     item: Item,

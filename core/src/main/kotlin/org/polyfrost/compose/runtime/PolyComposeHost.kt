@@ -24,6 +24,7 @@ public class PolyComposeClock {
         }
     }
 
+    // effects must run on the render thread that drives the frame clock
     @Suppress("InjectDispatcher")
     private val scope = CoroutineScope(Dispatchers.Unconfined + clock + SupervisorJob() + effectErrors)
 
@@ -41,7 +42,7 @@ public class PolyComposeClock {
                 throw e
             } catch (e: VirtualMachineError) {
                 throw e
-            } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
+            } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) { // one failing composition must not stop the others
                 HostErrors.error("Compose content failed and stopped updating; other compositions are unaffected", e)
             } finally {
                 r.cancel()

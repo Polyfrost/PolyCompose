@@ -1484,6 +1484,7 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
         }
     }
 
+    // hot text path; bundling the arguments would allocate per call
     @Suppress("LongParameterList")
     private fun drawRange(
         r: PolyRenderer,

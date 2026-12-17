@@ -359,10 +359,12 @@ public object PolyGlyphPage {
     private val recent = arrayOfNulls<Atlas>(RECENT_ATLASES)
     private var recentNext = 0
 
+    // kept only for binary compatibility
     @Suppress("UnusedParameter")
     @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
     public fun atlas(face: Face, bucket: Int, lum: Int = -1): HashMap<Int, Glyph?> = HashMap()
 
+    // kept only for binary compatibility
     @Suppress("UnusedParameter")
     @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
     public fun atlas(face: Face, bucket: Int, outlinePx: Float, round: Boolean, lum: Int = -1): HashMap<Int, Glyph?> = HashMap()

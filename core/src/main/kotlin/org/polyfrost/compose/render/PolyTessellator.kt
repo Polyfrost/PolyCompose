@@ -22,6 +22,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
 
+// one renderer backend whose helpers share its private draw state
 @Suppress("LargeClass")
 public abstract class PolyTessellator : PolyRenderer {
     // explicit API mode demands visibility on members of these protected classes, yet the
@@ -101,9 +102,11 @@ public abstract class PolyTessellator : PolyRenderer {
         val parent: Region?,
     )
 
+    // explicit API mode requires these modifiers
     @Suppress("REDUNDANT_VISIBILITY_MODIFIER")
     protected class Mask(public val fade: PolyFade, public val parent: Mask?)
 
+    // explicit API mode requires these modifiers
     @Suppress("REDUNDANT_VISIBILITY_MODIFIER")
     protected class RClip(
         public val edge: FloatArray,
@@ -453,6 +456,7 @@ public abstract class PolyTessellator : PolyRenderer {
         return culledPx(min(ax, bx), min(ay, by), max(ax, bx), max(ay, by), padPx)
     }
 
+    // checks that the last entry is non-null, not that the list is non-empty
     @Suppress("UseAnyOrNoneInsteadOfFind")
     private fun lineCulled(top: Float, bottom: Float, padPx: Float): Boolean {
         val s = state
@@ -464,6 +468,7 @@ public abstract class PolyTessellator : PolyRenderer {
         return max(a, b) + pad <= c[1] || min(a, b) - pad >= c[3]
     }
 
+    // checks that the last entry is non-null, not that the list is non-empty
     @Suppress("UseAnyOrNoneInsteadOfFind")
     private fun culledPx(l: Float, t: Float, r: Float, b: Float, padPx: Float): Boolean {
         val s = state
@@ -1064,6 +1069,7 @@ public abstract class PolyTessellator : PolyRenderer {
         return inside
     }
 
+    // one algorithm whose steps share many locals; splitting it would not make it clearer
     @Suppress("CyclomaticComplexMethod")
     private fun bridge(outer: FloatArray, hole: FloatArray): FloatArray {
         val no = outer.size / 2
@@ -1173,6 +1179,7 @@ public abstract class PolyTessellator : PolyRenderer {
     override fun strokePolyline(points: FloatArray, closed: Boolean, color: Int, strokeWidth: Float, cap: Int, join: Int): Unit =
         strokePolyline(points, closed, color, strokeWidth, cap, join, DEFAULT_MITER_LIMIT)
 
+    // one algorithm whose steps share many locals; splitting it would not make it clearer
     @Suppress("CyclomaticComplexMethod")
     override fun strokePolyline(points: FloatArray, closed: Boolean, color: Int, strokeWidth: Float, cap: Int, join: Int, miterLimit: Float) {
         beginDraw()
@@ -1452,6 +1459,7 @@ public abstract class PolyTessellator : PolyRenderer {
         return null
     }
 
+    // hot text path that shares many locals; bundling the arguments would allocate
     @Suppress("CyclomaticComplexMethod", "LongParameterList")
     private fun glyphRun(
         r: PolyGlyphPage.Rasterizer,
@@ -2076,6 +2084,7 @@ public abstract class PolyTessellator : PolyRenderer {
      * A blurred copy of the screen for [backdrop] to sample, covering [width] by [height] device pixels with its
      * rows stored bottom up as framebuffer textures are, or top down when [topDown] is set
      */
+    // explicit API mode requires these modifiers
     @Suppress("REDUNDANT_VISIBILITY_MODIFIER")
     protected class BackdropSource(
         public val texture: Any,
@@ -2105,6 +2114,7 @@ public abstract class PolyTessellator : PolyRenderer {
      * Draws the texture bound by [begin] over the device rectangle [x0], [y0] to [x1], [y1] which is [x], [y] sized
      * [w] by [h] before transforming, cut to the rounded clip when one is set
      */
+    // hot draw helper; bundling the arguments into an object would allocate per call
     @Suppress("LongParameterList")
     private fun texturedQuad(
         x: Float,
@@ -2273,6 +2283,7 @@ public abstract class PolyTessellator : PolyRenderer {
         return out.copyOf(k)
     }
 
+    // hot draw helper; bundling the arguments into an object would allocate per call
     @Suppress("LongParameterList")
     private fun texturedPieces(
         x0: Float,
@@ -2388,6 +2399,7 @@ public abstract class PolyTessellator : PolyRenderer {
         }
     }
 
+    // hot draw helper; bundling the arguments into an object would allocate per call
     @Suppress("LongParameterList")
     private fun shadowPiece(
         bmp: PolyBitmap,
@@ -3352,6 +3364,7 @@ public abstract class PolyTessellator : PolyRenderer {
         }
     }
 
+    // one algorithm whose steps share many locals; splitting it would not make it clearer
     @Suppress("CyclomaticComplexMethod", "LongMethod")
     private fun region(loops: List<FloatArray>, evenOdd: Boolean, difference: Boolean): Region {
         var pl = Float.MAX_VALUE
@@ -3575,6 +3588,7 @@ public abstract class PolyTessellator : PolyRenderer {
         return n
     }
 
+    // hot draw helper; bundling the arguments into an object would allocate per call
     @Suppress("LongParameterList")
     private fun spanPieces(
         y0: Float,
@@ -4453,6 +4467,7 @@ public abstract class PolyTessellator : PolyRenderer {
         return if (n == out.size) out else out.copyOf(n)
     }
 
+    // hot draw helper; bundling the arguments into an object would allocate per call
     @Suppress("LongParameterList")
     private fun quadVerts(
         x0: Float,
@@ -5144,6 +5159,7 @@ public abstract class PolyTessellator : PolyRenderer {
         return p
     }
 
+    // one algorithm whose steps share many locals; splitting it would not make it clearer
     @Suppress("CyclomaticComplexMethod")
     private fun cutRegion(p: Poly, g: Region, out: MutableList<Poly>) {
         var x0 = Float.MAX_VALUE

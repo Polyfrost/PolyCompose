@@ -6,8 +6,7 @@ plugins {
 
 apply(from = rootProject.file("gradle/skiko-remap.gradle.kts"))
 
-@Suppress("UNCHECKED_CAST")
-val skikoRemapped = extra["skikoRemappedAttribute"] as Attribute<Boolean>
+val skikoRemappedAttribute: Attribute<Boolean> by extra
 
 fun dep(name: String): String = rootProject.property("deps.$name") as String
 
@@ -31,7 +30,7 @@ configurations.configureEach {
 val stockUiJar: Configuration = configurations.create("stockUiJar") {
     isCanBeConsumed = false
     isTransitive = false
-    attributes.attribute(skikoRemapped, true)
+    attributes.attribute(skikoRemappedAttribute, true)
 }
 
 dependencies {

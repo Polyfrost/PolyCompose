@@ -144,10 +144,12 @@ abstract class ComposeScreen(
     }
 
     @Composable
+    // public API name that every screen overrides
     @Suppress("ComposableNaming")
     abstract fun compose()
 
     @Composable
+    // open API method; renaming it would break subclasses
     @Suppress("ComposableNaming")
     protected open fun decorate(content: @Composable () -> Unit) {
         options.Decorate(this, content)
@@ -159,6 +161,7 @@ abstract class ComposeScreen(
 
     private val uiOversample = mutableFloatStateOf(1f)
 
+    // reassigned by the 1.8.9 detached drawing path
     @Suppress("VarCouldBeVal")
     private var detachedAt = 0L
 
@@ -388,6 +391,7 @@ abstract class ComposeScreen(
     private fun setContentOn(scene: ComposeScene) {
         val probe = checkNotNull(sceneContextOrNull).pointerProbe
         scene.setContent {
+            // LocalClipboardManager is still provided for code that reads the deprecated local
             @Suppress("DEPRECATION")
             CompositionLocalProvider(
                 probe.provided(),

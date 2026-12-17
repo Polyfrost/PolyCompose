@@ -76,6 +76,7 @@ internal object ControlifyActions : ControllerBackend {
         ControllerContext.Anywhere -> null
     }
 
+    // defaultInput and radialCandidate are deprecated only in Controlify's 26.x builds
     @Suppress("DEPRECATION")
     private fun tryRegister(spec: ControllerActionSpec): InputBindingSupplier? {
         if (locked) return null

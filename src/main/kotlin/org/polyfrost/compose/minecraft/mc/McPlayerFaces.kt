@@ -543,7 +543,7 @@ object McPlayerFaces {
 
     private enum class Download { DONE, PENDING, FAILED }
 
-    private fun download(@Suppress("UnusedParameter") location: Identifier): Download {
+    private fun download(@Suppress("UnusedParameter") location: Identifier): Download { // used only on 1.8.9
         //? if = 1.8.9 {
         /*val texture = Minecraft.getInstance().textureManager.getTexture(location) as? HttpTexture ?: return Download.DONE
         fun uploaded(): Boolean {
@@ -572,8 +572,9 @@ object McPlayerFaces {
         //return null
     }
 
+    // returns a constant only on 1.21.4 and newer
     @Suppress("FunctionOnlyReturningConstant")
-    private fun awaitingUpload(@Suppress("UnusedParameter") location: Identifier): Boolean {
+    private fun awaitingUpload(@Suppress("UnusedParameter") location: Identifier): Boolean { // unused on 1.21.4 and newer
         //? if >= 1.21.4 {
         return false
         //?} elif > 1.8.9 {
@@ -585,8 +586,9 @@ object McPlayerFaces {
         *///?}
     }
 
+    // returns a constant only on 26.4 and newer
     @Suppress("FunctionOnlyReturningConstant")
-    private fun readTexture(@Suppress("UnusedParameter") location: Identifier): PolyBitmap? {
+    private fun readTexture(@Suppress("UnusedParameter") location: Identifier): PolyBitmap? { // unused on 26.4 and newer
         //? if >= 26.4 {
         // shortcut: 26.4 keeps no CPU copy of uploaded textures, so downloaded skins fall back to the HTTP fetch; add a GPU readback if that proves insufficient
         return null
@@ -605,6 +607,7 @@ object McPlayerFaces {
     }
 
     //? if >= 1.21.4 {
+    // only readTexture's pre-26.4 path calls it
     @Suppress("UnusedPrivateFunction")
     private fun fromNative(image: NativeImage): PolyBitmap? {
         val w = image.width
@@ -749,6 +752,7 @@ fun McPlayerFace(
 }
 
 @Composable
+// public API; reordering the parameters would break positional callers
 @Suppress("ComposableParamOrder")
 fun NodeMcPlayerFace(
     id: UUID?,
@@ -845,6 +849,7 @@ fun McPlayerFace(
 
 /** [McPlayerFace] for node trees, with a corner [radius] in place of a shape */
 @Composable
+// public API; reordering the parameters would break positional callers
 @Suppress("ComposableParamOrder")
 fun NodeMcPlayerFace(
     id: UUID?,
@@ -870,6 +875,7 @@ fun NodeMcPlayerFace(
 
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @Composable
+// public API; reordering the parameters would break positional callers
 @Suppress("ComposableParamOrder")
 fun NodeMcPlayerFace(
     id: UUID?,

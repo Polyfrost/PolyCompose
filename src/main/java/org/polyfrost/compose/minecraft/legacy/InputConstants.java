@@ -268,6 +268,7 @@ public class InputConstants {
         }
     }
 
+    // mirrors vanilla's InputConstants.Type, whose key map is only filled during class init
     @SuppressWarnings("ImmutableEnumChecker")
     public enum Type {
         KEYBOARD("key.keyboard"),

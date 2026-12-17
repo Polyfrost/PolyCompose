@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(GuiRenderState.class)
 public abstract class Mixin_GuiRenderStateStacking implements StackingGuiRenderState {
+    // vanilla reads this field; the mixin only writes it
     @SuppressWarnings("UnusedVariable")
     @Shadow
     private @Nullable ScreenRectangle lastElementBounds;

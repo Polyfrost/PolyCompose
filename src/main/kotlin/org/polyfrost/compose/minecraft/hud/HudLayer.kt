@@ -70,6 +70,7 @@ open class HudLayer(
         private set
 
     @Composable
+    // open API method; renaming it would break subclasses
     @Suppress("ComposableNaming")
     protected open fun decorate(content: @Composable () -> Unit) {
         options.Decorate(this, content)

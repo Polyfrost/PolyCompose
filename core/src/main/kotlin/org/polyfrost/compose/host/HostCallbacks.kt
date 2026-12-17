@@ -47,6 +47,7 @@ public object HostCallbacks {
         }
     }
 
+    // a failing host callback falls back instead of crashing the caller
     @Suppress("TooGenericExceptionCaught")
     public inline fun <T> call(callback: Any, what: String, fallback: T, block: () -> T): T {
         if (isDisabled(callback)) return fallback

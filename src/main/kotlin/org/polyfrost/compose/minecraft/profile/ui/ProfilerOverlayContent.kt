@@ -170,6 +170,7 @@ private fun Legend() {
 }
 
 @Composable
+// emits one column per host into the caller's layout
 @Suppress("MultipleEmitters")
 private fun Hosts(sampler: LiveSampler, width: Dp) {
     sampler.statsTick.intValue

@@ -52,6 +52,7 @@ internal class PipelinePrecompile(private val pipelines: List<RenderPipeline>) {
         return started.isEmpty()
     }
 
+    // background compiles are only a warm-up, so a failure is logged and dropped
     @Suppress("TooGenericExceptionCaught")
     private fun finish(job: Job) {
         val compiled = try {

@@ -292,6 +292,7 @@ object McSprites {
     }
     //?}
 
+    // hot draw helper; bundling the arguments into an object would allocate per call
     @Suppress("LongParameterList")
     private fun nineSlice(
         ctx: RenderContext,
@@ -327,6 +328,7 @@ object McSprites {
         segment(ctx, bitmap, color, filter, ox, oy, unit, inner, w - right, top, right, innerH, sw - right, top, right, innerV, sw, sh)
     }
 
+    // hot draw helper; bundling the arguments into an object would allocate per call
     @Suppress("LongParameterList")
     private fun segment(
         ctx: RenderContext,
@@ -356,6 +358,7 @@ object McSprites {
         }
     }
 
+    // hot draw helper; bundling the arguments into an object would allocate per call
     @Suppress("LongParameterList")
     private fun tiled(
         ctx: RenderContext,
@@ -394,6 +397,7 @@ object McSprites {
         }
     }
 
+    // hot draw helper; bundling the arguments into an object would allocate per call
     @Suppress("LongParameterList")
     private fun blit(
         ctx: RenderContext,

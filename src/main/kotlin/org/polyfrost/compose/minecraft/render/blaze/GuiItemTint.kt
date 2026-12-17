@@ -41,7 +41,7 @@ class GuiItemCut(@JvmField val pipeline: RenderPipeline, private val pose: Matri
 
     fun moved(gx: Float, gy: Float) = GuiItemCut(pipeline, Matrix3x2f().translation(gx, gy).mul(pose), verts, colors)
 
-    fun build(consumer: VertexConsumer, x0: Int, y0: Int, x1: Int, y1: Int, u0: Float, u1: Float, v0: Float, v1: Float, itemX: Int, itemY: Int, @Suppress("UnusedParameter") z: Float) {
+    fun build(consumer: VertexConsumer, x0: Int, y0: Int, x1: Int, y1: Int, u0: Float, u1: Float, v0: Float, v1: Float, itemX: Int, itemY: Int) {
         val su = (u1 - u0) / (x1 - x0)
         val sv = (v1 - v0) / (y1 - y0)
         val ox = itemX - x0
@@ -115,6 +115,7 @@ object GuiItemWarp {
     }
 
     @JvmStatic
+    // called for every warped item blit; bundling the arguments would allocate
     @Suppress("LongParameterList")
     fun build(
         consumer: VertexConsumer,
@@ -141,6 +142,7 @@ object GuiItemWarp {
         }
     }
 
+    // per-vertex helper; bundling the arguments would allocate
     @Suppress("LongParameterList")
     private fun vertex(
         consumer: VertexConsumer,

@@ -155,6 +155,7 @@ private class EntityPreviewSpec {
     private var anchorHeight = -1f
     private var lastAnchorNanos = 0L
 
+    // takes the preview composable's parameters one to one
     @Suppress("LongParameterList")
     fun update(yaw: Float, pitch: Float, scale: Float, showNameTag: Boolean, headYaw: Float?, headPitch: Float?, followBodyYaw: Boolean, verticalAnchor: Float) {
         this.yaw = yaw
@@ -295,7 +296,8 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
     return true
 }
 //?} else if > 1.8.9 {
-/*@Suppress("DEPRECATION")
+/*// vanilla renders inventory entities with the deprecated runAsFancy on these versions
+@Suppress("DEPRECATION")
 private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: LivingEntity, partialTick: Float): Boolean {
     val client = Minecraft.getInstance()
     val width = rt.width

@@ -20,6 +20,7 @@ import org.polyfrost.compose.render.PolyEffectShader
 import androidx.compose.ui.graphics.ColorMatrix as ComposeColorMatrix
 
 @Immutable
+// public API; a sealed interface would break binary compatibility
 @Suppress("AbstractClassCanBeInterface")
 public sealed class Effect {
     public class Blur(public val radius: Dp, public val edgeTreatment: TileMode = TileMode.Clamp) : Effect() {

@@ -53,6 +53,7 @@ internal object GlEffects {
         }
     }
 
+    // private; only the named factory functions below build it
     @Suppress("LongParameterList")
     class Spec private constructor(
         val x0: Float,

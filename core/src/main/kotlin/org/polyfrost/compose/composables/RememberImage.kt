@@ -20,6 +20,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 @Stable
+// public API; a sealed interface would break binary compatibility
 @Suppress("AbstractClassCanBeInterface")
 public sealed class ImageState {
     public object Loading : ImageState()
@@ -47,7 +48,7 @@ public fun rememberImage(source: ImageSource): ImageState {
                 ImageState.Loaded(ImageLoader.loadAsync(source).awaitImage())
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) {
+            } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) { // any decoder failure becomes ImageState.Failed
                 ImageState.Failed(failure)
             }
             state.value = result
