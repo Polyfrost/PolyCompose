@@ -90,6 +90,7 @@ public object ImageLoader {
         }.apply { allowCoreThreadTimeOut(true) }
     }
 
+    // any decode failure must fail this image, not the loader
     @Suppress("TooGenericExceptionCaught")
     private inline fun load(key: Any, source: String, decode: () -> PolyBitmap?): PolyBitmap? {
         synchronized(loaded) { loaded[key] }?.let { return it as? PolyBitmap }
@@ -178,6 +179,7 @@ public object ImageLoader {
         return TimeUnit.NANOSECONDS.toMillis((failure.retryAt - System.nanoTime()).coerceAtLeast(0L))
     }
 
+    // any load failure must fail this image's future, not the loader
     @Suppress("TooGenericExceptionCaught")
     private fun resolve(source: ImageSource, future: CompletableFuture<PolyBitmap>, started: Long) {
         val key = source.key
@@ -226,6 +228,7 @@ public object ImageLoader {
         is ImageSource.Url -> fetch(source.url)
     }
 
+    // any network failure must fail this download, not the loader
     @Suppress("TooGenericExceptionCaught")
     private fun fetch(url: String): ByteArray {
         val limit = maxDownloadBytes

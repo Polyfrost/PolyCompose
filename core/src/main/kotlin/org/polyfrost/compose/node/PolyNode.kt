@@ -140,6 +140,7 @@ public open class PolyNode {
         if (clip) ctx.restore()
     }
 
+    // the cache only hits when every drawn input matches the cached draw
     @Suppress("ComplexCondition")
     private fun decorate(ctx: RenderContext) {
         val s = style

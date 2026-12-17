@@ -49,6 +49,7 @@ import org.polyfrost.compose.render.zeroSourceKeepsDst
 import kotlin.math.abs
 import kotlin.math.cos
 
+// keeps Skiko's constructor signature; the parameters do nothing here
 @Suppress("UNUSED_PARAMETER", "UnusedPrivateProperty")
 public class SkiaGraphicsContext(measureDrawBounds: Boolean = false, snapshotCache: Boolean = true) : PlatformGraphicsContext() {
     override fun createPlatformGraphicsLayer(): PlatformGraphicsLayer = PolyGraphicsLayer()

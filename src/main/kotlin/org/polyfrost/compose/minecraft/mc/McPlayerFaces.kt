@@ -566,8 +566,9 @@ object McPlayerFaces {
 
     private fun replacedDefault(location: Identifier): SkinHead? = runCatching { readHead(location) }.getOrNull()
 
+    // returns a constant only on 1.21.4 and newer
     @Suppress("FunctionOnlyReturningConstant")
-    private fun awaitingDownload(@Suppress("UnusedParameter") location: Identifier): Boolean {
+    private fun awaitingDownload(@Suppress("UnusedParameter") location: Identifier): Boolean { // unused on 1.21.4 and newer
         //? if < 1.21.4 {
         /*val texture = textureOwner(location)
         return texture is HeadTexture && texture.`polycompose$getHead`() == null
@@ -725,6 +726,7 @@ fun McPlayerFace(
 }
 
 @Composable
+// public API; reordering the parameters would break positional callers
 @Suppress("ComposableParamOrder")
 fun NodeMcPlayerFace(
     id: UUID?,
@@ -849,6 +851,7 @@ fun McPlayerFace(
 
 /** [McPlayerFace] for node trees, with a corner [radius] in place of a shape */
 @Composable
+// public API; reordering the parameters would break positional callers
 @Suppress("ComposableParamOrder")
 fun NodeMcPlayerFace(
     id: UUID?,
@@ -901,6 +904,7 @@ private fun NodeFace(
 
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @Composable
+// public API; reordering the parameters would break positional callers
 @Suppress("ComposableParamOrder")
 fun NodeMcPlayerFace(
     id: UUID?,

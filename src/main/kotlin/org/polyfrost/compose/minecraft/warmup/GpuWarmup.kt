@@ -70,6 +70,7 @@ internal object GpuWarmup {
             HostEvents.afterFrames(frames, ::step)
         }
 
+        // warm-up is best effort; a failing step is logged and skipped
         @Suppress("TooGenericExceptionCaught")
         private fun step() {
             val begin = System.nanoTime()

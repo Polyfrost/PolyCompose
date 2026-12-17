@@ -9,6 +9,7 @@ import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.runtime.NodeApplier
 
 @Composable
+// public API; reordering the parameters would break positional callers
 @Suppress("ComposableParamOrder")
 public fun NodeMcText(
     text: String,
@@ -22,6 +23,7 @@ public fun NodeMcText(
 }
 
 @Composable
+// public API; reordering the parameters would break positional callers
 @Suppress("ComposableParamOrder")
 public fun NodeMcText(
     text: String,
@@ -47,6 +49,7 @@ public fun NodeMcText(
 }
 
 @Composable
+// public API; reordering the parameters would break positional callers
 @Suppress("ComposableParamOrder")
 public fun NodeMcText(
     text: () -> String,

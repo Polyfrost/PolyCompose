@@ -14,7 +14,6 @@ import org.polyfrost.compose.host.HostErrors
 object RenderThread {
     @JvmStatic
     fun isCurrent(): Boolean {
-        @Suppress("USELESS_ELVIS")
         val minecraft = Minecraft.getInstance() ?: return true
         //? if = 1.8.9 {
         /*return minecraft.isSameThread

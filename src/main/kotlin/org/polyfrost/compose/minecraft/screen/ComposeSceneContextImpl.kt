@@ -89,6 +89,7 @@ internal fun isKeyDown(key: Int): Boolean {
     *///?}
 }
 
+// a key code that isKeyDown rejects counts as not held
 @Suppress("TooGenericExceptionCaught", "SwallowedException")
 internal fun heldKeysNow(): List<Int> {
     //? if = 1.8.9 {
@@ -227,6 +228,7 @@ private class PlatformImpl : PlatformContext by PlatformContext.Empty() {
     override val inputModeManager: InputModeManager = InputModeManagerImpl()
     override val viewConfiguration: ViewConfiguration = ScaledViewConfiguration { 1f }
 
+    // only the GLFW cursor code on older versions uses it
     @Suppress("UnusedPrivateProperty")
     private val handle = McWindow.handle()
 

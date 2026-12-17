@@ -37,6 +37,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = RenderTarget.class, priority = 700)
 public class Mixin_FramePresentHooks {
 
+    // only the main render target's own blit counts as a frame present
     @SuppressWarnings("ReferenceEquality")
     @Inject(method = "blitToScreen", at = @At("HEAD"))
     private void polycompose$beforePresent(CallbackInfo ci) {

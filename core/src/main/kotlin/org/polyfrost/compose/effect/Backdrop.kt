@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Immutable
+// public API; a sealed interface would break binary compatibility
 @Suppress("AbstractClassCanBeInterface")
 public sealed class BackdropSource {
     public object Behind : BackdropSource()

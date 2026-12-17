@@ -151,6 +151,7 @@ internal class TickStateEntry<T>(
         }
     }
 
+    // pending only ever holds a T, set by read
     @Suppress("UNCHECKED_CAST")
     fun commit() {
         if (!hasPending) return

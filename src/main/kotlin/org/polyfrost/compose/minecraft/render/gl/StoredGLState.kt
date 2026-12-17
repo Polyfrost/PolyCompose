@@ -116,7 +116,6 @@ fun resyncTextureBindCache() {
 }
 
 class StoredGLState(val exact: Boolean = false) {
-    @Suppress("UNUSED_PARAMETER")
     @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
     constructor(glVersion: Int) : this()
 
@@ -151,9 +150,11 @@ class StoredGLState(val exact: Boolean = false) {
     }
 
     //? if >= 1.21.8 {
+    // only older versions have raw GL state to save
     @Suppress("EmptyFunctionBlock")
     private fun save() {}
 
+    // only older versions have raw GL state to restore
     @Suppress("EmptyFunctionBlock")
     private fun load() {}
     //?} elif > 1.8.9 {

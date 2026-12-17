@@ -1,5 +1,6 @@
 package org.polyfrost.compose.layout
 
+// public API; a sealed interface would break binary compatibility
 @Suppress("AbstractClassCanBeInterface")
 public sealed class PolySize {
 

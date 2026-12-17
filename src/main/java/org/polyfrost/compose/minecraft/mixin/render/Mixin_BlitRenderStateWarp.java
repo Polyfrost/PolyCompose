@@ -64,7 +64,7 @@ public class Mixin_BlitRenderStateWarp implements WarpedBlit {
         GuiItemCut cut = this.polycompose$cut;
         float[] warp = this.polycompose$warp;
         if (cut != null) {
-            cut.build(consumer, self.x0(), self.y0(), self.x1(), self.y1(), self.u0(), self.u1(), self.v0(), self.v1(), this.polycompose$itemX, this.polycompose$itemY, z);
+            cut.build(consumer, self.x0(), self.y0(), self.x1(), self.y1(), self.u0(), self.u1(), self.v0(), self.v1(), this.polycompose$itemX, this.polycompose$itemY);
         } else if (warp != null) {
             GuiItemWarp.build(consumer, self.pose(), warp, self.x0(), self.y0(), self.x1(), self.y1(), self.u0(), self.u1(), self.v0(), self.v1(), self.color(), z);
         } else {

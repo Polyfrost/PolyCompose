@@ -132,6 +132,7 @@ internal class HudSlot(val layer: HudLayer, val seq: Int) {
         }
 
     @Composable
+    // the slot applies its own layout modifier, so callers have none to pass
     @Suppress("ModifierMissing")
     fun Host() {
         CompositionLocalProvider(LocalDensity provides Density(density), LocalTickActivity provides tickActivity) {

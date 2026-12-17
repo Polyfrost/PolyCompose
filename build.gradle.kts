@@ -1,5 +1,3 @@
-@file:Suppress("UnstableApiUsage")
-
 import net.fabricmc.loom.api.fabricapi.FabricApiExtension
 import net.fabricmc.loom.build.nesting.NestableJarGenerationTask
 import net.fabricmc.loom.task.NestJarsAction
@@ -17,10 +15,8 @@ plugins {
 
 apply(from = rootProject.file("gradle/skiko-remap.gradle.kts"))
 
-@Suppress("UNCHECKED_CAST")
-val skikoRemapped = extra["skikoRemappedAttribute"] as Attribute<Boolean>
-@Suppress("UNCHECKED_CAST")
-val registerSkikoRemapCheck = extra["registerSkikoRemapCheck"] as (Configuration, Any) -> Unit
+val skikoRemappedAttribute: Attribute<Boolean> by extra
+val registerSkikoRemapCheck: (Configuration, Any) -> Unit by extra
 
 val mcVersion = sc.current.version
 val isOrnithe = sc.current.project.endsWith("-ornithe")
@@ -118,6 +114,8 @@ dependencies {
         api("net.fabricmc:fabric-language-kotlin:$fabricLanguageKotlinVersion") { isTransitive = false }
         val fabricApi = project.extensions.getByType<FabricApiExtension>()
         for (module in listOf("fabric-api-base", "fabric-resource-loader-${dep("fabric_resource_loader")}")) {
+            // FabricApiExtension.module is marked @ApiStatus.Experimental
+            @Suppress("UnstableApiUsage")
             val dependency = fabricApi.module(module, dep("fabric_api"))
             modImplementation(dependency)
             include(dependency)
@@ -150,7 +148,7 @@ val composeBundle: Configuration = configurations.create("composeBundle") {
     exclude(group = "org.jetbrains.kotlinx")
     exclude(group = "org.jetbrains", module = "annotations")
     exclude(group = "org.jetbrains.compose.runtime")
-    attributes.attribute(skikoRemapped, true)
+    attributes.attribute(skikoRemappedAttribute, true)
 }
 
 dependencies {

@@ -46,6 +46,7 @@ internal class UniformSlots : EffectUniforms {
         return uniformBuffer(data, count, WRITABLE).also { buffers.add(it); contents.add(data.copyOf(count)) }
     }
 
+    // a buffer that rejects the write is replaced with a new one
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private fun write(buf: GpuBuffer, data: FloatArray, count: Int): Boolean = try {
         MemoryStack.stackPush().use { stack -> RenderSystem.getDevice().createCommandEncoder().writeToBuffer(buf.slice(), floats(stack, data, count)) }

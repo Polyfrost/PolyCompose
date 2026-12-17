@@ -53,7 +53,6 @@ internal object ProfilerKeybind {
     /*private const val CATEGORY = "key.categories.polycompose"
     private const val UNBOUND = 0
 
-    @Suppress("USELESS_ELVIS", "SENSELESS_COMPARISON")
     fun register() {
         if (mapping != null || !useMapping) return
         val minecraft = Minecraft.getInstance()

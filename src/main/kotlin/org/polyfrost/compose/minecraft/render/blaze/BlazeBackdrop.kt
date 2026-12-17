@@ -154,6 +154,7 @@ internal object BlazeBackdrop {
         return builder.build()
     }
 
+    // a pipeline that fails to compile on this driver is skipped, not fatal
     @Suppress("TooGenericExceptionCaught")
     fun ready(pipeline: RenderPipeline): Boolean {
         if (pipeline in failed) return false
@@ -579,6 +580,7 @@ internal object BlazeBackdrop {
         //rp.draw(0, 3)
     }
 
+    // texture creation can fail on any backend; the backdrop is then skipped
     @Suppress("TooGenericExceptionCaught")
     private fun acquire(w: Int, h: Int): Pooled? {
         if (w <= 0 || h <= 0) return null
@@ -630,6 +632,7 @@ internal object BlazeBackdrop {
         readGrid(src, spec, h, key, ctx)
     }
 
+    // backdrop sampling is best effort; a failed GPU read skips the sample
     @Suppress("TooGenericExceptionCaught")
     private fun readGrid(src: Src, spec: BackdropSpec, h: Float, key: Any, ctx: Ctx) {
         val wsx = (spec.x1 - spec.x0) / SAMPLE_GRID
@@ -679,6 +682,7 @@ internal object BlazeBackdrop {
         }
     }
 
+    // backdrop sampling is best effort; a failed GPU read skips the sample
     @Suppress("TooGenericExceptionCaught")
     private fun sampleGrid(): Pooled? {
         grid?.let { return it }
@@ -716,6 +720,7 @@ internal object BlazeBackdrop {
         }
     }
 
+    // backdrop sampling is best effort; a failed GPU read skips the sample
     @Suppress("TooGenericExceptionCaught")
     private fun publish(read: PendingRead) {
         val buffer = read.buffer

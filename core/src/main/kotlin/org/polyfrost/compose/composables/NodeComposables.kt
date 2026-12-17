@@ -31,6 +31,7 @@ public fun NodeBox(
 }
 
 @Composable
+// public API; reordering the parameters would break positional callers
 @Suppress("ComposableParamOrder")
 public fun NodeImage(
     modifier: NodeModifier = NodeModifier,
@@ -51,6 +52,7 @@ public fun NodeImage(
 }
 
 @Composable
+// public API; reordering the parameters would break positional callers
 @Suppress("ComposableParamOrder")
 public fun NodeRow(
     gap: Float = 0f,
@@ -68,6 +70,7 @@ public fun NodeRow(
 }
 
 @Composable
+// public API; reordering the parameters would break positional callers
 @Suppress("ComposableParamOrder")
 public fun NodeColumn(
     gap: Float = 0f,
@@ -85,6 +88,7 @@ public fun NodeColumn(
 }
 
 @Composable
+// public API; reordering the parameters would break positional callers
 @Suppress("ComposableParamOrder")
 public fun NodeText(
     text: String,

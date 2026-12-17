@@ -102,12 +102,12 @@ class ComposeBackendTest {
         override fun mark(): Any = calls.size
         override fun since(mark: Any): Any = ArrayList(calls.subList(mark as Int, calls.size))
         override fun valid(captured: Any) = true
-        override fun append(captured: Any) { @Suppress("UNCHECKED_CAST") (captured as List<String>).forEach { calls += "cached $it" } }
+        override fun append(captured: Any) { (captured as List<*>).forEach { calls += "cached $it" } }
         override fun stateKey(): Any = tx to ty
         override fun sameState(key: Any) = key == stateKey()
         override fun saveState(): Any = Triple(tx, ty, ArrayList(stack))
         override fun restoreState(saved: Any) {
-            @Suppress("UNCHECKED_CAST") val (x, y, s) = saved as Triple<Float, Float, List<Pair<Float, Float>>>
+            @Suppress("UNCHECKED_CAST") val (x, y, s) = saved as Triple<Float, Float, List<Pair<Float, Float>>> // saveState returns exactly this type
             tx = x; ty = y; stack.clear(); stack.addAll(s)
         }
     }

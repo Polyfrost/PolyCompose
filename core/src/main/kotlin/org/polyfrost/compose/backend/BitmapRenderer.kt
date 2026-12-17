@@ -842,6 +842,7 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
         return !(wd < 0f || wd == 0f && !tlD)
     }
 
+    // inner rasterizer loop; bundling the arguments would allocate per call
     @Suppress("LongParameterList")
     private fun triangleTexel(
         px: ByteArray,
@@ -980,6 +981,7 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
 
     private fun mul8(a: Int, b: Int): Int = (a * b + 127) / 255
 
+    // fast path with one bail-out for each case it cannot handle
     @Suppress("CyclomaticComplexMethod")
     private fun rect(px: ByteArray, v: FloatArray, c: IntArray, q: Int, premultiplied: Boolean): Boolean {
         val color = c[q]

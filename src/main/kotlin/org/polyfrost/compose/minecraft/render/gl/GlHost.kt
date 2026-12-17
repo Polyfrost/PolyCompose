@@ -100,6 +100,7 @@ object GlHost {
     val isVulkanModInstalled: Boolean
         get() = GpuBackend.isVulkanMod
 
+    // computed on other versions, so it stays a val
     @Suppress("MayBeConstant")
     @JvmField
     //? if = 1.21.1 {
@@ -107,6 +108,7 @@ object GlHost {
     *///?} else
     val vanillaPipeline = false
 
+    // computed on other versions, so it stays a val
     @Suppress("MayBeConstant")
     @JvmField
     //? if >= 1.21.8 {
@@ -115,8 +117,9 @@ object GlHost {
     //val legacyGl = vanillaPipeline || !isVulkanModInstalled
 
     @JvmOverloads
+    // returns a constant only on 1.21.8 and newer
     @Suppress("FunctionOnlyReturningConstant")
-    fun unavailableReason(@Suppress("UnusedParameter") messages: HostMessages = HostMessages.Default): String? {
+    fun unavailableReason(@Suppress("UnusedParameter") messages: HostMessages = HostMessages.Default): String? { // unused on 1.21.8 and newer
         //? if >= 1.21.8 {
         return null
         //?} else {

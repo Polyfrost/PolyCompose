@@ -405,6 +405,7 @@ public class LiquidGlassState internal constructor(public val interactive: Boole
 
 public fun Modifier.liquidGlassUnion(id: Any): Modifier = modifierLocalProvider(LiquidUnionKey) { id }
 
+// public modifier that reads composition locals; chain is a local builder, not state
 @Suppress("ModifierComposed", "VarsWithoutStateBacking")
 public fun Modifier.liquidGlass(
     state: LiquidGlassState,

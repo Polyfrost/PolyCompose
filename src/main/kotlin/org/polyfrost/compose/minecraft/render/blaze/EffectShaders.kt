@@ -49,6 +49,7 @@ internal object EffectShaders {
     @JvmStatic
     fun source(path: String): String? = if (path == PROBE) PROBE_SOURCE else sources[path]
 
+    // any failure of the probe means the shader hook is not usable
     @Suppress("TooGenericExceptionCaught")
     fun hookActive(): Boolean {
         if (hook >= 0) return hook == 1

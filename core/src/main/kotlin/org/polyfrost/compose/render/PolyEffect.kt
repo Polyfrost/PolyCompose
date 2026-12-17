@@ -3,6 +3,7 @@ package org.polyfrost.compose.render
 import kotlin.math.hypot
 import kotlin.math.sqrt
 
+// public API; a sealed interface would break binary compatibility
 @Suppress("AbstractClassCanBeInterface")
 public sealed class PolyEffect {
     public class Blur(public val radiusX: Float, public val radiusY: Float, public val clampEdges: Boolean) : PolyEffect() {
@@ -57,6 +58,7 @@ public sealed class PolyEffect {
         override fun hashCode(): Int = shader.hashCode() * 31 + params.contentHashCode()
     }
 
+    // one public parameter per liquid glass setting
     @Suppress("LongParameterList")
     public class Liquid(
         public val thickness: Float,
@@ -79,6 +81,7 @@ public sealed class PolyEffect {
         public val sampleId: Int,
         public val corners: FloatArray?,
     ) : PolyEffect() {
+        // one public parameter per liquid glass setting
         @Suppress("LongParameterList")
         public constructor(
             thickness: Float,
@@ -104,6 +107,7 @@ public sealed class PolyEffect {
             appear, style, shadow, dim, sizeFactor, clear, sampleId, null,
         )
 
+        // one public parameter per liquid glass setting
         @Suppress("LongParameterList")
         public constructor(
             thickness: Float,
