@@ -59,7 +59,6 @@ import org.lwjgl.opengl.GL11
 import net.minecraft.client.resources.DefaultPlayerSkin
 //? if = 1.8.9 {
 /*import net.minecraft.client.renderer.texture.DynamicTexture
-import org.polyfrost.compose.minecraft.mixin.render.HttpTextureAccessor
 *///?}
 
 enum class McHeadStyle {
@@ -547,7 +546,6 @@ object McPlayerFaces {
     private fun download(@Suppress("UnusedParameter") location: Identifier): Download {
         //? if = 1.8.9 {
         /*val texture = Minecraft.getInstance().textureManager.getTexture(location) as? HttpTexture ?: return Download.DONE
-        val access = texture as HttpTextureAccessor
         fun uploaded(): Boolean {
             val previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D)
             try {
@@ -555,10 +553,10 @@ object McPlayerFaces {
             } finally {
                 bindTexture(previous)
             }
-            return access.`polycompose$isUploaded`()
+            return texture.uploaded
         }
         if (uploaded()) return Download.DONE
-        val downloader = access.`polycompose$getDownloader`()
+        val downloader = texture.downloader
         if (downloader == null || downloader.isAlive) return Download.PENDING
         return if (uploaded()) Download.DONE else Download.FAILED
         *///?} else
