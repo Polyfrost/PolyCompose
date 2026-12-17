@@ -66,6 +66,7 @@ accessible field com/mojang/blaze3d/vertex/BufferBuilder vertexSize I
 accessible field com/mojang/blaze3d/vertex/BufferBuilder elementsToFill I
 accessible field net/minecraft/client/renderer/PostChain passes Ljava/util/List;
 accessible field net/minecraft/client/renderer/PostPass customUniforms Ljava/util/Map;
+inject-interface net/minecraft/client/gui/render/GuiRenderer org/polyfrost/compose/minecraft/render/blaze/KeptMeshScissor
 #?}
 
 #? if = 26.3 {
