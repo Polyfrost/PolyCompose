@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft;
 
-import java.util.List;
+import com.moulberry.mixinconstraints.MixinConstraints;
 
 public class PolyComposeOptionalMixinPlugin extends PolyComposeMixinPlugin {
     @Override
@@ -9,7 +9,13 @@ public class PolyComposeOptionalMixinPlugin extends PolyComposeMixinPlugin {
     }
 
     @Override
-    public List<String> getMixins() {
-        return optionalMixins();
+    public void onLoad(String mixinPackage) {
+        //? if >= 1.21.8
+        EXPECTED_PSEUDO.add(mixinPackage + ".render.Mixin_EffectShaderSource");
+    }
+
+    @Override
+    public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        return MixinConstraints.shouldApplyMixin(mixinClassName);
     }
 }
