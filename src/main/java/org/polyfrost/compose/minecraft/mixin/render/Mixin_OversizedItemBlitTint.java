@@ -14,6 +14,7 @@ import net.minecraft.client.gui.render.state.GuiRenderState;
 import net.minecraft.client.gui.render.state.pip.OversizedItemRenderState;
 import net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState;
 *///?}
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemTintState;
 import org.polyfrost.compose.minecraft.render.blaze.WarpedBlit;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,6 +24,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = PictureInPictureRenderer.class, priority = 1100)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_OversizedItemBlitTint {
     @Unique
     private GuiItemTintState polycompose$blitTint;

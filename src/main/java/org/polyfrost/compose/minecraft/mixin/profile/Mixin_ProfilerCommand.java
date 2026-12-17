@@ -3,6 +3,7 @@ package org.polyfrost.compose.minecraft.mixin.profile;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.polyfrost.compose.minecraft.profile.ProfilerCommand;
 import org.spongepowered.asm.mixin.Mixin;
 
@@ -13,6 +14,7 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 
 //? if > 1.8.9 {
 @Mixin(ClientPacketListener.class)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_ProfilerCommand {
     @WrapMethod(method = "sendCommand")
     private void polycompose$clientCommand(String command, Operation<Void> original) {
@@ -21,6 +23,7 @@ public class Mixin_ProfilerCommand {
 }
 //?} else {
 /*@Mixin(LocalPlayer.class)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_ProfilerCommand {
     @WrapMethod(method = "sendChat")
     private void polycompose$clientCommand(String message, Operation<Void> original) {

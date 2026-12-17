@@ -57,65 +57,11 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public List<String> getMixins() {
-        List<String> mixins = new ArrayList<>();
-        mixins.add("Mixin_HostReload");
-        mixins.add("Mixin_HostTick");
-        mixins.add("host.Mixin_HostKeyboard");
-        mixins.add("host.Mixin_HostMouse");
-        //? if < 26.1
-        //mixins.add("render.Mixin_SkiaFrame");
-        //? if > 1.8.9 && < 1.21.9
-        //mixins.add("profile.KeyMappingAccessor");
-        //? if = 1.8.9
-        //mixins.add("render.DynamicTextureAccessor");
-        //? if < 1.21.4
-        //mixins.add("render.Mixin_HttpTextureHead");
-        //? if >= 1.21.10
-        mixins.add("render.Mixin_FramePresentHooks");
-        //? if >= 26.1 {
-        mixins.add("blaze3d.GpuDeviceAccessor");
-        mixins.add("blaze3d.GlDeviceAccessor");
-        mixins.add("render.Mixin_ProjectionOrtho");
-        //?}
-        //? if >= 1.21.8 {
-        mixins.add("render.GameRendererAccessor");
-        mixins.add("render.GuiRendererAccessor");
-        mixins.add("render.Mixin_GuiRendererLegacyTarget");
-        //?}
-        //? if > 1.8.9 && < 1.21.8
-        //mixins.add("render.Mixin_MainTargetRedirect");
-        //? if > 1.8.9 && < 1.21.8
-        //mixins.add("render.Mixin_GlHostPresent");
-        //? if >= 1.21.8 {
-        mixins.add("render.BufferBuilderAccessor");
-        //? if < 26.4
-        //mixins.add("render.RenderPipelinesAccessor");
-        mixins.add("render.PostChainAccessor");
-        mixins.add("render.PostPassAccessor");
-        mixins.add("render.Mixin_GuiRendererKeptMeshes");
-        mixins.add("render.Mixin_GuiRenderStateStacking");
-        mixins.add("render.GuiRenderStateBlurAccessor");
-        //?}
-        //? if >= 26.3
-        mixins.add("render.Mixin_FallbackShaderSource");
-        //? if >= 26.4
-        mixins.add("render.Mixin_SkinPixels");
-        return mixins;
+        return null;
     }
 
     protected static List<String> optionalMixins() {
         List<String> mixins = new ArrayList<>();
-        mixins.add("Mixin_HostFrame");
-        mixins.add("Mixin_MainMenuFpsUncap");
-        mixins.add("profile.Mixin_ProfilerCommand");
-        //? if > 1.8.9
-        mixins.add("profile.Mixin_ProfilerKeybind");
-        //? if >= 26.1
-        mixins.add("render.Mixin_SkiaFrame");
-        //? if > 1.8.9
-        mixins.add("render.Mixin_ItemAtlasScissor");
-        //? if > 1.8.9 && < 1.21.8
-        //mixins.add("render.Mixin_CoveredScreenOrder");
         //? if = 1.8.9
         //if (FabricLoader.getInstance().isModLoaded("blur")) mixins.add("compat.Mixin_LegacyGuiBlur");
         //? if controlify
@@ -124,32 +70,12 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayBindings");
         //? if controlify
         //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayKeys");
-        //? if >= 26.1 {
-        mixins.add("render.Mixin_GuiItemAtlasSizes");
-        //?} elif >= 1.21.8 {
-        /*mixins.add("render.Mixin_GuiItemAtlasPasses");
-        mixins.add("render.Mixin_GuiItemAtlasPassIdentities");
-        *///?}
         //? if >= 1.21.8 {
-        mixins.add("render.Mixin_GuiItemRenderStateTint");
-        mixins.add("render.Mixin_GuiItemBlitTint");
-        mixins.add("render.Mixin_OversizedItemBlitTint");
-        mixins.add("render.Mixin_BlitRenderStateWarp");
-        mixins.add("render.Mixin_OverlayPass");
-        mixins.add("render.Mixin_UiBlur");
-        mixins.add("render.Mixin_GuiRenderStateSharedBlur");
-        pseudo(mixins, "render.Mixin_EffectShaderSource");
+        EXPECTED_PSEUDO.add("org.polyfrost.compose.minecraft.mixin.render.Mixin_EffectShaderSource");
         if (FabricLoader.getInstance().isModLoaded("gnetum")) mixins.add("compat.Mixin_GnetumOffscreenState");
         //?}
         return mixins;
     }
-
-    //? if >= 1.21.8 {
-    private static void pseudo(List<String> mixins, String name) {
-        mixins.add(name);
-        EXPECTED_PSEUDO.add("org.polyfrost.compose.minecraft.mixin." + name);
-    }
-    //?}
 
     public static void reportMissingPseudoTargets() {
         if (!PSEUDO_CHECKED.compareAndSet(false, true)) return;

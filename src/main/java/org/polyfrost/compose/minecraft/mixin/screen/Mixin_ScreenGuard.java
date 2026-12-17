@@ -1,5 +1,6 @@
 package org.polyfrost.compose.minecraft.mixin.screen;
 
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.client.gui.screens.Screen;
 //? if = 1.8.9
 //import org.polyfrost.compose.minecraft.legacy.LegacyPanoramaTracker;
@@ -19,6 +20,7 @@ import net.minecraft.client.gui.Gui;
 
 @Mixin(value = Minecraft.class, priority = 500)
 *///?}
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_ScreenGuard {
 
     @AllowInjector.CancellableInject(reason = "Priority 500 cancels before other mods' setScreen code; a wrap would run inside their wrappers")

@@ -5,6 +5,7 @@ package org.polyfrost.compose.minecraft.mixin.render;
 import net.minecraft.client.renderer.state.gui.GuiItemRenderState;
 //?} else
 //import net.minecraft.client.gui.render.state.GuiItemRenderState;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemCut;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemSlotSizes;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemTint;
@@ -13,6 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(GuiItemRenderState.class)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_GuiItemRenderStateTint implements GuiItemTintState {
     @Unique
     private final int polycompose$tint = GuiItemTint.color;

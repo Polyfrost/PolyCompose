@@ -4,6 +4,7 @@ package org.polyfrost.compose.minecraft.mixin.render;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.client.gui.render.GuiItemAtlas;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
@@ -25,6 +26,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 *///?}
 
 @Mixin(GuiRenderer.class)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public abstract class Mixin_GuiItemAtlasSizes {
     @Shadow
     @Final

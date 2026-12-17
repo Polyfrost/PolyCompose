@@ -9,10 +9,5 @@
     },
     "injectors": {
         "defaultRequire": 0
-    },
-    "client": [
-        "host.Mixin_HudDrawCounter",
-        "render.Mixin_PreviewNameTag",
-        "screen.Mixin_ScreenGuard"
-    ]
+    }
 }

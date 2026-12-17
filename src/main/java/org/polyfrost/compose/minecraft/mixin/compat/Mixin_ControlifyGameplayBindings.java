@@ -3,6 +3,7 @@ package org.polyfrost.compose.minecraft.mixin.compat;
 //? if controlify {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.isxander.controlify.api.bind.InputBinding;
+import dev.kikugie.fletching_table.mixin.MixinIgnore;
 import org.polyfrost.compose.minecraft.compat.controlify.GameplayCapture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -10,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Pseudo
 @Mixin(targets = "dev.isxander.controlify.bindings.InputBindingImpl", remap = false)
+@MixinIgnore
 public class Mixin_ControlifyGameplayBindings {
     @ModifyExpressionValue(
             method = "pushState",

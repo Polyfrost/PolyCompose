@@ -11,12 +11,14 @@ import net.minecraft.client.renderer.state.gui.GuiItemRenderState;
 /*import net.minecraft.client.gui.render.state.BlitRenderState;
 import net.minecraft.client.gui.render.state.GuiItemRenderState;
 *///?}
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemTintState;
 import org.polyfrost.compose.minecraft.render.blaze.WarpedBlit;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(GuiRenderer.class)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_GuiItemBlitTint {
     @ModifyExpressionValue(method = "submitBlitFromItemAtlas", at = @At(value = "CONSTANT", args = "intValue=-1"))
     private int polycompose$fadeItem(int original, @Local(argsOnly = true) GuiItemRenderState item) {

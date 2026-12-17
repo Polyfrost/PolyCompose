@@ -1,5 +1,6 @@
 package org.polyfrost.compose.minecraft.mixin.render;
 
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.polyfrost.compose.minecraft.render.gl.GlHost;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,6 +18,8 @@ import com.mojang.blaze3d.platform.Window;
 
 //~ if = 1.8.9 'Window' -> 'Minecraft'
 @Mixin(Window.class)
+//? if >= 26.1
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_SkiaFrame {
     //? if > 1.8.9 {
     @Shadow

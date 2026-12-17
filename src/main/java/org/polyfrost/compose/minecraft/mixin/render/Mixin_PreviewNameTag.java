@@ -9,10 +9,12 @@ import net.minecraft.world.entity.LivingEntity;
 /*import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.entity.living.LivingEntity;
 *///?}
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.polyfrost.compose.minecraft.preview.PreviewNameTag;
 import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(value = LivingEntityRenderer.class, priority = 2000)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_PreviewNameTag {
 
     //? if >= 1.21.4 {

@@ -1,5 +1,6 @@
 package org.polyfrost.compose.minecraft.mixin.host;
 
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.Mixin;
 
 //? if < 1.21.8 {
@@ -21,6 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BufferBuilder.class)
 //?} else
 //@Mixin({BufferBuilder.class, TextRenderer.class})
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_HudDrawCounter {
     //? if > 1.8.9 && < 1.21.8 {
     /*@Inject(method = "<init>", at = @At("RETURN"))

@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.state.gui.BlitRenderState;
 //import net.minecraft.client.gui.render.state.BlitRenderState;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemCut;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemWarp;
 import org.polyfrost.compose.minecraft.render.blaze.WarpedBlit;
@@ -21,6 +22,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(BlitRenderState.class)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_BlitRenderStateWarp implements WarpedBlit {
     @Unique
     private float[] polycompose$warp;
