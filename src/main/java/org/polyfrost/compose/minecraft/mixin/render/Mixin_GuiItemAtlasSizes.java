@@ -73,7 +73,7 @@ public abstract class Mixin_GuiItemAtlasSizes {
     // a wrap, not a receiver change, so ImmediatelyFast's vanilla-size animated atlas can't take sized items
     @WrapOperation(method = "lambda$prepareItemElements$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiItemAtlas;getOrUpdate(Lnet/minecraft/client/renderer/item/TrackingItemStackRenderState;)Lnet/minecraft/client/gui/render/GuiItemAtlas$SlotView;"))
     private GuiItemAtlas.SlotView polycompose$sizedSlot(GuiItemAtlas atlas, TrackingItemStackRenderState item, Operation<GuiItemAtlas.SlotView> original,
-                                                       @Local(argsOnly = true) GuiItemRenderState itemState) {
+            @Local(argsOnly = true) GuiItemRenderState itemState) {
         GuiItemAtlasSizes sizes = this.polycompose$sizes;
         GuiItemAtlas sized = sizes == null ? null : sizes.atlasFor(itemState);
         if (sized != null) {

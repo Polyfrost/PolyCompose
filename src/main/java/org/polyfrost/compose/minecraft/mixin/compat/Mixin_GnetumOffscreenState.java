@@ -27,7 +27,8 @@ import org.spongepowered.asm.mixin.Unique;
 @MixinEnvironment("mixins.polycompose.optional.json")
 @IfModLoaded("gnetum")
 public abstract class Mixin_GnetumOffscreenState implements GnetumOffscreenState {
-    @Unique private boolean polycompose$offscreen;
+    @Unique
+    private boolean polycompose$offscreen;
 
     @Override
     public void polycompose$markOffscreen() {

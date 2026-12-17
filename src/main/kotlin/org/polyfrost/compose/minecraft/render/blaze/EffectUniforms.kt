@@ -43,7 +43,10 @@ internal class UniformSlots : EffectUniforms {
             contents[i] = data.copyOf(count)
             return buffers[i]
         }
-        return uniformBuffer(data, count, WRITABLE).also { buffers.add(it); contents.add(data.copyOf(count)) }
+        return uniformBuffer(data, count, WRITABLE).also {
+            buffers.add(it)
+            contents.add(data.copyOf(count))
+        }
     }
 
     // a buffer that rejects the write is replaced with a new one

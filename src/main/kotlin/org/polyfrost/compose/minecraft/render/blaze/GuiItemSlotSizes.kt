@@ -66,7 +66,10 @@ class GuiItemSlotSizes<H : Any>(private val create: (Int) -> H, private val rele
     private fun pick(item: GuiItemRenderState): Size<H>? {
         if (item.oversizedItemBounds() != null) return null
         val reserved = toSlot(item.`polycompose$reservePx`())
-        if (reserved != 0) want(reserved).also { it.reserved = true; it.used = true }
+        if (reserved != 0) want(reserved).also {
+            it.reserved = true
+            it.used = true
+        }
         val wanted = slotSize(item)
         if (wanted == 0) return null
         val target = if (reserved >= wanted) reserved else wanted
@@ -85,7 +88,10 @@ class GuiItemSlotSizes<H : Any>(private val create: (Int) -> H, private val rele
             val size = sizes[index]
             if (size.slotSize == slotSize) return size.also { it.wanted = true }
         }
-        return Size<H>(slotSize).also { it.wanted = true; sizes.add(it) }
+        return Size<H>(slotSize).also {
+            it.wanted = true
+            sizes.add(it)
+        }
     }
 
     fun endFrame() {
