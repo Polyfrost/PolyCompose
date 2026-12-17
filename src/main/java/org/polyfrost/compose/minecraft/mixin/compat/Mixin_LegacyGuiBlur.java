@@ -1,22 +1,20 @@
 package org.polyfrost.compose.minecraft.mixin.compat;
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.gui.screens.Screen;
+/*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.compose.minecraft.screen.ComposeScreen;
-import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
 @Mixin(targets = "eu.midnightdust.blur.BlurRenderer", remap = false)
 public class Mixin_LegacyGuiBlur {
-    @AllowInjector(reason = "Blur calls this every frame, where a @WrapMethod would allocate an Operation on each call")
-    @Inject(method = "shouldBlur", at = @At("HEAD"), cancellable = true)
-    private static void polycompose$skipComposeScreens(Screen screen, CallbackInfoReturnable<Boolean> cir) {
-        if (screen instanceof ComposeScreen) cir.setReturnValue(false);
+    @WrapMethod(method = "shouldBlur")
+    private static boolean polycompose$inline$skipComposeScreens(Screen screen, Operation<Boolean> original) {
+        if (screen instanceof ComposeScreen) return false;
+        return original.call(screen);
     }
 }
 *///?}
