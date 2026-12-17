@@ -67,7 +67,7 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
         LiquidGlass.added(draw, element);
     }
 
-    @AllowInjector(reason = "executeDraw takes GuiRenderer's private Draw record, which a @WrapMethod handler cannot name; @Coerce only works on @Inject")
+    @AllowInjector.CancellableInject(reason = "executeDraw takes the private Draw record, which only @Inject can @Coerce")
     @Inject(method = "executeDraw", at = @At("HEAD"), cancellable = true)
     private void polycompose$drawKept(@Coerce Object draw, RenderPass pass, CallbackInfo ci) {
         if (KeptMeshes.execute(draw, pass, this)) ci.cancel();
@@ -88,7 +88,7 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
         LiquidGlass.recorded(draws);
     }
 
-    @AllowInjector(reason = "executeDraw takes GuiRenderer's private Draw record, which a @WrapMethod handler cannot name; @Coerce only works on @Inject")
+    @AllowInjector.CancellableInject(reason = "executeDraw takes the private Draw record, which only @Inject can @Coerce")
     @Inject(method = "executeDraw", at = @At("HEAD"), cancellable = true)
     private void polycompose$drawKept(@Coerce Object draw, RenderPass pass, @Coerce Object indexBuffer, @Coerce Object indexType, CallbackInfo ci) {
         if (!KeptMeshes.execute(draw, pass, this)) return;

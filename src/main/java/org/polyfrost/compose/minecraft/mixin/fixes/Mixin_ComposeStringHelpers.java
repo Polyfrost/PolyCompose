@@ -12,7 +12,7 @@ import java.text.BreakIterator;
 @Mixin(targets = "androidx.compose.foundation.text.StringHelpers_skikoKt", remap = false)
 public class Mixin_ComposeStringHelpers {
     @Unique
-    private static final String SKIKO_TEXT = "Compose segments text with Skiko's ICU, which PolyCompose does not ship, so the original cannot run";
+    private static final String SKIKO_TEXT = "Compose segments text with Skiko's ICU, which PolyCompose does not ship";
 
     @Shadow
     private static boolean isWhitespace(int codePoint) {
@@ -26,25 +26,25 @@ public class Mixin_ComposeStringHelpers {
         return it;
     }
 
-    @AllowInjector(reason = SKIKO_TEXT)
+    @AllowInjector.OriginalCall(reason = SKIKO_TEXT)
     @WrapMethod(method = "findPrecedingBreak")
     private static int polycompose$findPrecedingBreak(String text, int index, Operation<Integer> original) {
         return polycompose$chars(text).preceding(index);
     }
 
-    @AllowInjector(reason = SKIKO_TEXT)
+    @AllowInjector.OriginalCall(reason = SKIKO_TEXT)
     @WrapMethod(method = "findFollowingBreak")
     private static int polycompose$findFollowingBreak(String text, int index, Operation<Integer> original) {
         return polycompose$chars(text).following(index);
     }
 
-    @AllowInjector(reason = SKIKO_TEXT)
+    @AllowInjector.OriginalCall(reason = SKIKO_TEXT)
     @WrapMethod(method = "canBeEmojiOrPictographic")
     private static boolean polycompose$canBeEmojiOrPictographic(String text, Operation<Boolean> original) {
         return text.codePoints().anyMatch(cp -> Character.isEmoji(cp) || Character.isExtendedPictographic(cp) || cp == 0xFE0F);
     }
 
-    @AllowInjector(reason = SKIKO_TEXT)
+    @AllowInjector.OriginalCall(reason = SKIKO_TEXT)
     @WrapMethod(method = "findNextNonWhitespaceSymbolsSubsequenceStartOffset")
     private static int polycompose$findNextNonWhitespaceSymbolsSubsequenceStartOffset(int offset, String text, Operation<Integer> original) {
         BreakIterator it = polycompose$chars(text);
@@ -60,7 +60,7 @@ public class Mixin_ComposeStringHelpers {
         return current;
     }
 
-    @AllowInjector(reason = SKIKO_TEXT)
+    @AllowInjector.OriginalCall(reason = SKIKO_TEXT)
     @WrapMethod(method = "midpointPositionWithUnicodeSymbols")
     private static int polycompose$midpointPositionWithUnicodeSymbols(String text, Operation<Integer> original) {
         int half = (int) text.codePoints().count() / 2;
