@@ -44,6 +44,7 @@ polyfrost {
     jarLicense = false
     buildInfo = false
     classTweaker = "polycompose.classtweaker"
+    mixinConstraints()
     lint {
         ignoreLangKeys("polycompose.ui.disable")
     }

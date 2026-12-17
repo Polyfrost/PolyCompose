@@ -3,7 +3,8 @@ package org.polyfrost.compose.minecraft.mixin.compat;
 //? if controlify {
 /*import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import dev.isxander.controlify.bindings.KeyMappingHandle;
-import dev.kikugie.fletching_table.mixin.MixinIgnore;
+import com.moulberry.mixinconstraints.annotations.IfModLoaded;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.polyfrost.compose.minecraft.compat.controlify.GameplayCapture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -11,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Pseudo
 @Mixin(targets = "dev.isxander.controlify.bindings.output.KeyMappingEmulationOutput", remap = false)
-@MixinIgnore
+@MixinEnvironment("mixins.polycompose.optional.json")
+@IfModLoaded("controlify")
 public class Mixin_ControlifyGameplayKeys {
     @WrapWithCondition(
             method = "push",

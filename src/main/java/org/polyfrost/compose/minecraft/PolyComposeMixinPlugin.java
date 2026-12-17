@@ -1,12 +1,10 @@
 package org.polyfrost.compose.minecraft;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
-import net.fabricmc.loader.api.FabricLoader;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.objectweb.asm.Handle;
@@ -22,7 +20,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
     private static final Logger LOGGER = LogManager.getLogger("PolyCompose");
     private static final Set<String> APPLIED = ConcurrentHashMap.newKeySet();
-    private static final Set<String> EXPECTED_PSEUDO = ConcurrentHashMap.newKeySet();
+    static final Set<String> EXPECTED_PSEUDO = ConcurrentHashMap.newKeySet();
     private static final AtomicBoolean PSEUDO_CHECKED = new AtomicBoolean();
     private static final Set<String> INJECTORS = Set.of(
             "Lorg/spongepowered/asm/mixin/injection/Inject;",
@@ -58,23 +56,6 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
     @Override
     public List<String> getMixins() {
         return null;
-    }
-
-    protected static List<String> optionalMixins() {
-        List<String> mixins = new ArrayList<>();
-        //? if = 1.8.9
-        //if (FabricLoader.getInstance().isModLoaded("blur")) mixins.add("compat.Mixin_LegacyGuiBlur");
-        //? if controlify
-        //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyBack");
-        //? if controlify
-        //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayBindings");
-        //? if controlify
-        //if (FabricLoader.getInstance().isModLoaded("controlify")) mixins.add("compat.Mixin_ControlifyGameplayKeys");
-        //? if >= 1.21.8 {
-        EXPECTED_PSEUDO.add("org.polyfrost.compose.minecraft.mixin.render.Mixin_EffectShaderSource");
-        if (FabricLoader.getInstance().isModLoaded("gnetum")) mixins.add("compat.Mixin_GnetumOffscreenState");
-        //?}
-        return mixins;
     }
 
     public static void reportMissingPseudoTargets() {
