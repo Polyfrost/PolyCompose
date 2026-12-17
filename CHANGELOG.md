@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Moved the build to the shared Polyfrost Gradle plugin and fixed the problems its code checks found
+- Fixed a false "Optional hook did not apply" warning about the HUD draw counter in the 1.8.9 log
 
 ## [3.2.1] - 2026-12-15
 
