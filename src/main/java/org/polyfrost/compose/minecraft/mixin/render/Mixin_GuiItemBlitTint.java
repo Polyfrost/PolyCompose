@@ -12,8 +12,6 @@ import net.minecraft.client.renderer.state.gui.GuiItemRenderState;
 import net.minecraft.client.gui.render.state.GuiItemRenderState;
 *///?}
 import dev.kikugie.fletching_table.mixin.MixinEnvironment;
-import org.polyfrost.compose.minecraft.render.blaze.GuiItemTintState;
-import org.polyfrost.compose.minecraft.render.blaze.WarpedBlit;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -22,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public class Mixin_GuiItemBlitTint {
     @ModifyExpressionValue(method = "submitBlitFromItemAtlas", at = @At(value = "CONSTANT", args = "intValue=-1"))
     private int polycompose$fadeItem(int original, @Local(argsOnly = true) GuiItemRenderState item) {
-        return original == -1 && (Object) item instanceof GuiItemTintState tint ? tint.polycompose$tint() : original;
+        return original == -1 ? item.polycompose$tint() : original;
     }
 
     //? if >= 26.1 {
@@ -30,11 +28,8 @@ public class Mixin_GuiItemBlitTint {
     //?} else
     //@ModifyExpressionValue(method = "submitBlitFromItemAtlas", at = @At(value = "NEW", target = "net/minecraft/client/gui/render/state/BlitRenderState"))
     private BlitRenderState polycompose$warpItem(BlitRenderState blit, @Local(argsOnly = true) GuiItemRenderState item) {
-        if ((Object) item instanceof GuiItemTintState tint) {
-            WarpedBlit warped = (WarpedBlit) (Object) blit;
-            warped.polycompose$setWarp(tint.polycompose$warp());
-            warped.polycompose$setCut(tint.polycompose$cut(), item.x(), item.y());
-        }
+        blit.polycompose$setWarp(item.polycompose$warp());
+        blit.polycompose$setCut(item.polycompose$cut(), item.x(), item.y());
         return blit;
     }
 }

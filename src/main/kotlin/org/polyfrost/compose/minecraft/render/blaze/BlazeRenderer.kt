@@ -3083,7 +3083,7 @@ private fun shiftedDraw(g: GuiGraphicsExtractor, dx: Int, dy: Int, draw: (GuiGra
 }
 
 private inline fun stacking(gfx: GuiGraphicsExtractor, draw: () -> Unit) {
-    val stacking = gfx.guiRenderState as StackingGuiRenderState
+    val stacking = gfx.guiRenderState
     stacking.`polycompose$setStacking`(true)
     try {
         draw()
