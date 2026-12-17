@@ -1,8 +1,8 @@
 package org.polyfrost.compose.host
 
-import java.lang.ref.WeakReference
 import org.apache.logging.log4j.LogManager
 import org.jetbrains.annotations.ApiStatus
+import java.lang.ref.WeakReference
 
 @ApiStatus.Internal
 public object HostCallbacks {

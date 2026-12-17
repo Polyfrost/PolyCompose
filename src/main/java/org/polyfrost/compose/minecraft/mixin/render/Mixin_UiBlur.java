@@ -19,7 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_UiBlur {
     //? if >= 26.2 {
-    @Unique private static final String GUI_RENDER = "Lnet/minecraft/client/gui/render/GuiRenderer;render()V";
+    @Unique
+    private static final String GUI_RENDER = "Lnet/minecraft/client/gui/render/GuiRenderer;render()V";
     //?} else
     //@Unique private static final String GUI_RENDER = "Lnet/minecraft/client/gui/render/GuiRenderer;render(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V";
 
