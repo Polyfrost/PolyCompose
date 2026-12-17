@@ -1,19 +1,18 @@
 package org.polyfrost.compose.minecraft.mixin.host;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.polyfrost.compose.host.KeyState;
 import org.polyfrost.compose.minecraft.platform.GameKeyRouter;
 import org.polyfrost.compose.minecraft.screen.RawKeys;
 import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
 
 //? if > 1.8.9 {
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyboardHandler;
 import org.polyfrost.compose.minecraft.platform.McWindow;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?}
 
 //? if >= 1.21.10 {
@@ -22,12 +21,13 @@ import net.minecraft.client.input.KeyEvent;
 //?}
 
 //? if = 1.8.9 {
-/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+/*import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.lwjgl.input.Keyboard;
 import org.polyfrost.compose.minecraft.legacy.KeyCodes;
 import org.polyfrost.compose.minecraft.legacy.LegacyInputDrain;
 import org.polyfrost.compose.minecraft.platform.LegacyInputDispatch;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 *///?}
 
@@ -37,30 +37,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 //@Mixin(value = Keyboard.class, priority = 900, remap = false)
 public class Mixin_HostKeyboard {
     //? if >= 1.21.10 {
-    @AllowInjector(reason = "Runs on every input event, where a @WrapMethod would allocate an Operation on each call")
-    @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
-    private void polycompose$routeKey(long handle, int action, KeyEvent event, CallbackInfo ci) {
-        if (handle == McWindow.handle() && polycompose$consumed(event.key(), action)) ci.cancel();
+    @WrapMethod(method = "keyPress")
+    private void polycompose$inline$routeKey(long handle, int action, KeyEvent event, Operation<Void> original) {
+        if (handle == McWindow.handle() && polycompose$consumed(event.key(), action)) return;
+        original.call(handle, action, event);
     }
     //?} elif > 1.8.9 {
-    /*@AllowInjector(reason = "Runs on every input event, where a @WrapMethod would allocate an Operation on each call")
-    @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
-    private void polycompose$routeKey(long handle, int key, int scancode, int action, int mods, CallbackInfo ci) {
-        if (handle == McWindow.handle() && polycompose$consumed(key, action)) ci.cancel();
+    /*@WrapMethod(method = "keyPress")
+    private void polycompose$inline$routeKey(long handle, int key, int scancode, int action, int mods, Operation<Void> original) {
+        if (handle == McWindow.handle() && polycompose$consumed(key, action)) return;
+        original.call(handle, key, scancode, action, mods);
     }
     *///?}
 
     //? if >= 1.21.10 {
-    @AllowInjector(reason = "Runs on every input event, where a @WrapMethod would allocate an Operation on each call")
-    @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
-    private void polycompose$routeChar(long handle, CharacterEvent event, CallbackInfo ci) {
-        if (handle == McWindow.handle() && GameKeyRouter.consumeChar(event.codepoint())) ci.cancel();
+    @WrapMethod(method = "charTyped")
+    private void polycompose$inline$routeChar(long handle, CharacterEvent event, Operation<Void> original) {
+        if (handle == McWindow.handle() && GameKeyRouter.consumeChar(event.codepoint())) return;
+        original.call(handle, event);
     }
     //?} elif > 1.8.9 {
-    /*@AllowInjector(reason = "Runs on every input event, where a @WrapMethod would allocate an Operation on each call")
-    @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
-    private void polycompose$routeChar(long handle, int codepoint, int modifiers, CallbackInfo ci) {
-        if (handle == McWindow.handle() && GameKeyRouter.consumeChar(codepoint)) ci.cancel();
+    /*@WrapMethod(method = "charTyped")
+    private void polycompose$inline$routeChar(long handle, int codepoint, int modifiers, Operation<Void> original) {
+        if (handle == McWindow.handle() && GameKeyRouter.consumeChar(codepoint)) return;
+        original.call(handle, codepoint, modifiers);
     }
     *///?} else {
     /*@AllowInjector(reason = "Consumed events are skipped by reading the next one, so the original runs once per queued event")

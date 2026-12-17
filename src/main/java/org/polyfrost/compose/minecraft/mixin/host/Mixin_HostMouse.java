@@ -1,5 +1,6 @@
 package org.polyfrost.compose.minecraft.mixin.host;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.polyfrost.compose.minecraft.platform.GameKeyRouter;
 import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Mixin;
@@ -8,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 
 //? if > 1.8.9 {
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.MouseHandler;
 import org.polyfrost.compose.minecraft.platform.McWindow;
@@ -20,8 +22,7 @@ import net.minecraft.client.input.MouseButtonInfo;
 //?}
 
 //? if = 1.8.9 {
-/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+/*import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.lwjgl.input.Mouse;
 import org.polyfrost.compose.minecraft.legacy.KeyCodes;
 import org.polyfrost.compose.minecraft.legacy.LegacyInputDrain;
@@ -36,16 +37,16 @@ import pl.tomgirl.pylon.window.MouseSdl;
 //@Mixin(value = Mouse.class, priority = 900, remap = false)
 public class Mixin_HostMouse {
     //? if >= 1.21.10 {
-    @AllowInjector(reason = "Runs on every input event, where a @WrapMethod would allocate an Operation on each call")
-    @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
-    private void polycompose$routeButton(long window, MouseButtonInfo buttonInfo, int action, CallbackInfo ci) {
-        if (window == McWindow.handle() && polycompose$buttonConsumed(buttonInfo.button(), action)) ci.cancel();
+    @WrapMethod(method = "onButton")
+    private void polycompose$inline$routeButton(long window, MouseButtonInfo buttonInfo, int action, Operation<Void> original) {
+        if (window == McWindow.handle() && polycompose$buttonConsumed(buttonInfo.button(), action)) return;
+        original.call(window, buttonInfo, action);
     }
     //?} elif > 1.8.9 {
-    /*@AllowInjector(reason = "Runs on every input event, where a @WrapMethod would allocate an Operation on each call")
-    @Inject(method = "onPress", at = @At("HEAD"), cancellable = true)
-    private void polycompose$routeButton(long handle, int button, int action, int mods, CallbackInfo ci) {
-        if (handle == McWindow.handle() && polycompose$buttonConsumed(button, action)) ci.cancel();
+    /*@WrapMethod(method = "onPress")
+    private void polycompose$inline$routeButton(long handle, int button, int action, int mods, Operation<Void> original) {
+        if (handle == McWindow.handle() && polycompose$buttonConsumed(button, action)) return;
+        original.call(handle, button, action, mods);
     }
     *///?}
 
