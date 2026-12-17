@@ -42,7 +42,7 @@ class GuiItemSlotSizes<H : Any>(private val create: (Int) -> H, private val rele
 
     private val assign = Consumer<GuiItemRenderState> { item ->
         val size = pick(item) ?: return@Consumer
-        tintState(item).`polycompose$setSize`(size)
+        item.`polycompose$setSize`(size)
         size.items.add(item.itemStackRenderState().modelIdentity)
         sized = true
     }
@@ -65,7 +65,7 @@ class GuiItemSlotSizes<H : Any>(private val create: (Int) -> H, private val rele
 
     private fun pick(item: GuiItemRenderState): Size<H>? {
         if (item.oversizedItemBounds() != null) return null
-        val reserved = toSlot(tintState(item).`polycompose$reservePx`())
+        val reserved = toSlot(item.`polycompose$reservePx`())
         if (reserved != 0) want(reserved).also { it.reserved = true; it.used = true }
         val wanted = slotSize(item)
         if (wanted == 0) return null
@@ -146,9 +146,7 @@ class GuiItemSlotSizes<H : Any>(private val create: (Int) -> H, private val rele
     }
 
     companion object {
-        fun sizeOf(item: Any): Size<*>? = tintState(item).`polycompose$size`()
-
-        private fun tintState(item: Any): GuiItemTintState = item as GuiItemTintState
+        fun sizeOf(item: GuiItemRenderState): Size<*>? = item.`polycompose$size`()
 
         private var ticks = 0L
         private var tickHook: AutoCloseable? = null

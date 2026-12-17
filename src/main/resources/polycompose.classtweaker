@@ -48,9 +48,15 @@ classTweaker v1 official
 #? if >= 26.1 {
 accessible field net/minecraft/client/gui/GuiGraphicsExtractor guiRenderState Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
 accessible field net/minecraft/client/renderer/state/gui/GuiRenderState firstStratumAfterBlur I
+inject-interface net/minecraft/client/renderer/state/gui/GuiRenderState org/polyfrost/compose/minecraft/render/blaze/StackingGuiRenderState
+inject-interface net/minecraft/client/renderer/state/gui/BlitRenderState org/polyfrost/compose/minecraft/render/blaze/WarpedBlit
+inject-interface net/minecraft/client/renderer/state/gui/GuiItemRenderState org/polyfrost/compose/minecraft/render/blaze/GuiItemTintState
 #?} elif >= 1.21.8 {
 #accessible field net/minecraft/client/gui/GuiGraphics guiRenderState Lnet/minecraft/client/gui/render/state/GuiRenderState;
 #accessible field net/minecraft/client/gui/render/state/GuiRenderState firstStratumAfterBlur I
+#inject-interface net/minecraft/client/gui/render/state/GuiRenderState org/polyfrost/compose/minecraft/render/blaze/StackingGuiRenderState
+#inject-interface net/minecraft/client/gui/render/state/BlitRenderState org/polyfrost/compose/minecraft/render/blaze/WarpedBlit
+#inject-interface net/minecraft/client/gui/render/state/GuiItemRenderState org/polyfrost/compose/minecraft/render/blaze/GuiItemTintState
 #?}
 
 #? if >= 1.21.8 {

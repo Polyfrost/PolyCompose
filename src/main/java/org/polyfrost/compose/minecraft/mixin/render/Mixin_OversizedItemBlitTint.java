@@ -16,7 +16,6 @@ import net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState;
 *///?}
 import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemTintState;
-import org.polyfrost.compose.minecraft.render.blaze.WarpedBlit;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -34,9 +33,9 @@ public class Mixin_OversizedItemBlitTint {
 
     @Inject(method = "blitTexture", at = @At("HEAD"))
     private void polycompose$captureItem(PictureInPictureRenderState state, GuiRenderState guiRenderState, CallbackInfo ci) {
-        if (state instanceof OversizedItemRenderState oversized && (Object) oversized.guiItemRenderState() instanceof GuiItemTintState tint) {
+        if (state instanceof OversizedItemRenderState oversized) {
             this.polycompose$blitItem = oversized;
-            this.polycompose$blitTint = tint;
+            this.polycompose$blitTint = oversized.guiItemRenderState();
         } else {
             this.polycompose$blitItem = null;
             this.polycompose$blitTint = null;
@@ -57,9 +56,8 @@ public class Mixin_OversizedItemBlitTint {
         GuiItemTintState tint = this.polycompose$blitTint;
         OversizedItemRenderState oversized = this.polycompose$blitItem;
         if (tint != null && oversized != null) {
-            WarpedBlit warped = (WarpedBlit) (Object) blit;
-            warped.polycompose$setWarp(tint.polycompose$warp());
-            warped.polycompose$setCut(tint.polycompose$cut(), oversized.guiItemRenderState().x(), oversized.guiItemRenderState().y());
+            blit.polycompose$setWarp(tint.polycompose$warp());
+            blit.polycompose$setCut(tint.polycompose$cut(), oversized.guiItemRenderState().x(), oversized.guiItemRenderState().y());
         }
         this.polycompose$blitItem = null;
         this.polycompose$blitTint = null;
