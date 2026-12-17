@@ -2168,9 +2168,9 @@ private const val TEXT_LIGHTMAP = false
 interface KeptMeshScissor {
     //? if >= 26.4 {
     // false when the area is empty, so the draw is skipped
-    fun `polycompose$enableScissor`(area: ScreenRectangle, pass: RenderPass): Boolean
+    fun `polycompose$enableScissor`(area: ScreenRectangle, pass: RenderPass): Boolean = injected()
     //?} else
-    //fun `polycompose$enableScissor`(area: ScreenRectangle, pass: RenderPass)
+    //fun `polycompose$enableScissor`(area: ScreenRectangle, pass: RenderPass): Unit = injected()
 }
 
 internal object KeptMeshes {

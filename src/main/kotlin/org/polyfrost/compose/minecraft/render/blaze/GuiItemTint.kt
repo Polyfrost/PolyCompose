@@ -55,8 +55,8 @@ class GuiItemCut(@JvmField val pipeline: RenderPipeline, private val pose: Matri
     }
 }
 
-// the class tweaker injects these into vanilla classes, and javac only finds default methods there
-private fun injected(): Nothing = throw AssertionError("Implemented by a mixin")
+// body for duck interface methods the class tweaker injects into vanilla classes; javac only finds default methods there
+internal fun injected(): Nothing = throw AssertionError("Implemented by a mixin")
 
 interface GuiItemTintState {
     fun `polycompose$tint`(): Int = injected()
