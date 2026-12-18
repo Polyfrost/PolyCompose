@@ -2230,8 +2230,20 @@ internal object KeptMeshes {
         element.lastPass = pass
         element.lastDrawn = frame
         element.lastDrawnNanos = frameNanos
-        RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).getBuffer(element.vertexCount / 4 * 6)
         return element
+    }
+
+    private var reservedFor: ArrayList<BlazeRenderer.Mesh>? = null
+    private var reservedVertices = 0
+
+    private fun keep(list: ArrayList<BlazeRenderer.Mesh>, mesh: BlazeRenderer.Mesh) {
+        list.add(mesh)
+        if (list !== reservedFor) {
+            reservedFor = list
+            reservedVertices = 0
+        }
+        reservedVertices += mesh.vertexCount
+        RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).getBuffer(reservedVertices / 4 * 6)
     }
 
     //? if >= 26.2 {
@@ -2241,12 +2253,12 @@ internal object KeptMeshes {
             val meshes = element.meshes
             for (i in meshes.indices) {
                 val mesh = kept(meshes[i]) ?: continue
-                (byDraw[draw] ?: list().also { byDraw[draw] = it }).add(mesh)
+                keep(byDraw[draw] ?: list().also { byDraw[draw] = it }, mesh)
             }
             return
         }
         val mesh = kept(element) ?: return
-        (byDraw[draw] ?: list().also { byDraw[draw] = it }).add(mesh)
+        keep(byDraw[draw] ?: list().also { byDraw[draw] = it }, mesh)
     }
     //?} else {
     /*    private val byIndex = HashMap<Int, ArrayList<BlazeRenderer.Mesh>>()
@@ -2257,12 +2269,12 @@ internal object KeptMeshes {
             val meshes = element.meshes
             for (i in meshes.indices) {
                 val mesh = kept(meshes[i]) ?: continue
-                (byIndex[index] ?: list().also { byIndex[index] = it }).add(mesh)
+                keep(byIndex[index] ?: list().also { byIndex[index] = it }, mesh)
             }
             return
         }
         val mesh = kept(element) ?: return
-        (byIndex[index] ?: list().also { byIndex[index] = it }).add(mesh)
+        keep(byIndex[index] ?: list().also { byIndex[index] = it }, mesh)
     }
 
     @JvmStatic
@@ -2298,17 +2310,28 @@ internal object KeptMeshes {
         for (i in meshes.indices) maxVertices = max(maxVertices, meshes[i].vertexCount)
         pass.setIndexBuffer(indices.getBuffer(maxVertices / 4 * 6), indices.type())
         var bound: Arena? = null
-        for (i in meshes.indices) {
+        var i = 0
+        while (i < meshes.size) {
             val m = meshes[i]
             val arena = m.gpu as Arena
+            val start = m.gpuVertex
+            var vertices = m.vertexCount
+            var next = i + 1
+            while (next < meshes.size) {
+                val n = meshes[next]
+                if (n.gpu !== arena || n.gpuVertex != start + vertices || !indices.hasStorage((vertices + n.vertexCount) / 4 * 6)) break
+                vertices += n.vertexCount
+                next++
+            }
             //? if >= 26.2 {
             if (arena !== bound) pass.setVertexBuffer(0, arena.whole)
-            pass.drawIndexed(m.vertexCount / 4 * 6, 1, 0, m.gpuVertex, 0)
+            pass.drawIndexed(vertices / 4 * 6, 1, 0, start, 0)
             //?} else {
             /*if (arena !== bound) pass.setVertexBuffer(0, arena.buffer)
-            pass.drawIndexed(m.gpuVertex, 0, m.vertexCount / 4 * 6, 1)
+            pass.drawIndexed(start, 0, vertices / 4 * 6, 1)
             *///?}
             bound = arena
+            i = next
         }
         return true
     }
@@ -2316,6 +2339,7 @@ internal object KeptMeshes {
     @JvmStatic
     fun endFrame(realFrame: Boolean) {
         submitted = false
+        reservedFor = null
         if (dirtyArenas.isNotEmpty()) upload()
         if (byDraw.isNotEmpty()) byDraw.clear()
         if (usedLists.isNotEmpty()) recycleLists()
