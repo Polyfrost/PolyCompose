@@ -789,15 +789,43 @@ fun McPlayerFace(
     ringWidth: Dp = 1.dp,
 ) {
     KeepFaceFresh(id)
-    val layered = style == McHeadStyle.LAYERED && McPlayerFaces.revision.let { McPlayerFaces.layers(id)?.hasHat == true }
+    FaceBox(McPlayerFaces.revision.let { McPlayerFaces.layers(id) }, style, modifier, size, flip, shape, ring, ringWidth)
+}
+
+/** [McPlayerFace] drawn from [layers] instead of an id */
+@Composable
+fun McPlayerFace(
+    layers: McSkinLayers,
+    style: McHeadStyle,
+    modifier: Modifier = Modifier,
+    size: Dp = 16.dp,
+    flip: Boolean = false,
+    shape: Shape = RectangleShape,
+    ring: Color? = null,
+    ringWidth: Dp = 1.dp,
+) {
+    FaceBox(layers, style, modifier, size, flip, shape, ring, ringWidth)
+}
+
+@Composable
+private fun FaceBox(
+    layers: McSkinLayers?,
+    style: McHeadStyle,
+    modifier: Modifier,
+    size: Dp,
+    flip: Boolean,
+    shape: Shape,
+    ring: Color?,
+    ringWidth: Dp,
+) {
+    val layered = style == McHeadStyle.LAYERED && layers?.hasHat == true
     var box = modifier.size(size)
     if (!layered && ring != null) box = box.outerBorder(ringWidth, ring, shape)
     if (!layered && shape != RectangleShape) box = box.clip(shape)
     val outline = if (layered) ring?.toArgb() else null
     Box(
         box.drawBehind {
-            McPlayerFaces.revision
-            val layers = McPlayerFaces.layers(id) ?: return@drawBehind
+            if (layers == null) return@drawBehind
             val side = minOf(this.size.width, this.size.height)
             val x = (this.size.width - side) / 2f
             val y = (this.size.height - side) / 2f
@@ -861,10 +889,37 @@ fun NodeMcPlayerFace(
     ringWidth: Float = 1f,
 ) {
     KeepFaceFresh(id)
-    val revision = McPlayerFaces.revision
-    val onDraw: RenderContext.(Float, Float, Float, Float) -> Unit = remember(revision, id, style, flip, radius, ring, ringWidth) {
+    NodeFace(McPlayerFaces.revision.let { McPlayerFaces.layers(id) }, style, size, modifier, flip, radius, ring, ringWidth)
+}
+
+/** [NodeMcPlayerFace] drawn from [layers] instead of an id */
+@Composable
+fun NodeMcPlayerFace(
+    layers: McSkinLayers,
+    style: McHeadStyle,
+    size: Float = 16f,
+    modifier: PolyModifier = PolyModifier,
+    flip: Boolean = false,
+    radius: Float = 0f,
+    ring: PolyColor? = null,
+    ringWidth: Float = 1f,
+) {
+    NodeFace(layers, style, size, modifier, flip, radius, ring, ringWidth)
+}
+
+@Composable
+private fun NodeFace(
+    layers: McSkinLayers?,
+    style: McHeadStyle,
+    size: Float,
+    modifier: PolyModifier,
+    flip: Boolean,
+    radius: Float,
+    ring: PolyColor?,
+    ringWidth: Float,
+) {
+    val onDraw: RenderContext.(Float, Float, Float, Float) -> Unit = remember(layers, style, flip, radius, ring, ringWidth) {
         { x, y, w, h ->
-            val layers = McPlayerFaces.layers(id)
             val side = minOf(w, h)
             if (layers != null) McPlayerFaces.drawStyled(this, layers, x + (w - side) / 2f, y + (h - side) / 2f, side, style, flip, radius, ring, ringWidth)
         }

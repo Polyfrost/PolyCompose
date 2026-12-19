@@ -4,6 +4,7 @@
 
 - Fixed `McPlayerFaces.layers` not loading downloaded player skins on 26.4
 - Fixed mirrored text drawing its letters unflipped
+- API: `McPlayerFace` and `NodeMcPlayerFace` can draw from `McSkinLayers` instead of a player id
 
 ## [3.2.1]
 
