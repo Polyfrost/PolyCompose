@@ -2,7 +2,6 @@ import net.fabricmc.loom.api.fabricapi.FabricApiExtension
 import net.fabricmc.loom.build.nesting.NestableJarGenerationTask
 import net.fabricmc.loom.task.NestJarsAction
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
-import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.nio.file.FileSystems
 import java.nio.file.Files
@@ -12,11 +11,6 @@ plugins {
     kotlin("jvm")
     kotlin("plugin.compose")
 }
-
-apply(from = rootProject.file("gradle/skiko-remap.gradle.kts"))
-
-val skikoRemappedAttribute: Attribute<Boolean> by extra
-val registerSkikoRemapCheck: (Configuration, Any) -> Unit by extra
 
 val mcVersion = sc.current.version
 val isOrnithe = sc.current.project.endsWith("-ornithe")
@@ -148,7 +142,8 @@ val composeBundle: Configuration = configurations.create("composeBundle") {
     exclude(group = "org.jetbrains.kotlinx")
     exclude(group = "org.jetbrains", module = "annotations")
     exclude(group = "org.jetbrains.compose.runtime")
-    attributes.attribute(skikoRemappedAttribute, true)
+    // gradle/skiko-remap.gradle.kts registers the transform that produces this attribute
+    attributes.attribute(Attribute.of("org.polyfrost.compose.skiko-remapped", Boolean::class.javaObjectType), true)
 }
 
 dependencies {
@@ -164,27 +159,27 @@ dependencies {
     composeBundle("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:${dep("viewmodel")}")
 }
 
-registerSkikoRemapCheck(composeBundle, dependencies.project(":core"))
+apply(from = rootProject.file("gradle/skiko-remap.gradle.kts"))
 
 val bundleArtifacts = composeBundle.incoming.artifacts.resolvedArtifacts
 
-fun bundleVersionRank(version: String): List<Long> {
-    val numbers = version.substringBefore('-').split('.').map { it.toLongOrNull() ?: 0L }
-    return numbers + (if ('-' in version) 0L else 1L)
-}
-
-fun isOlder(a: String, b: String): Boolean {
-    val x = bundleVersionRank(a)
-    val y = bundleVersionRank(b)
-    for (i in 0 until maxOf(x.size, y.size)) {
-        val l = x.getOrElse(i) { 0L }
-        val r = y.getOrElse(i) { 0L }
-        if (l != r) return l < r
-    }
-    return false
-}
-
 val supersededBundleJars = bundleArtifacts.map { artifacts ->
+    fun rank(version: String): List<Long> {
+        val numbers = version.substringBefore('-').split('.').map { it.toLongOrNull() ?: 0L }
+        return numbers + (if ('-' in version) 0L else 1L)
+    }
+
+    fun isOlder(a: String, b: String): Boolean {
+        val x = rank(a)
+        val y = rank(b)
+        for (i in 0 until maxOf(x.size, y.size)) {
+            val l = x.getOrElse(i) { 0L }
+            val r = y.getOrElse(i) { 0L }
+            if (l != r) return l < r
+        }
+        return false
+    }
+
     val modules = artifacts.mapNotNull { artifact -> (artifact.id.componentIdentifier as? ModuleComponentIdentifier)?.let { it to artifact.file } }
     val platformVersions = modules.filter { (id, _) -> id.group.startsWith("androidx.") }.associate { (id, _) -> id.module to id.version }
     modules.filter { (id, _) ->
@@ -225,11 +220,12 @@ val processComposeBundle = tasks.register<NestableJarGenerationTask>("processCom
     }
 
     val supersededJars = supersededBundleJars
+    val artifacts = bundleArtifacts
     doLast {
         for (name in supersededJars.get()) nestedJars.get().asFile.resolve(name).delete()
     }
     doFirst {
-        val collisions = bundleArtifacts.get()
+        val collisions = artifacts.get()
             .groupBy { it.file.name }
             .filterValues { it.size > 1 }
         check(collisions.isEmpty()) {
@@ -248,10 +244,10 @@ loomx.modJar.configure {
 
 tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
-        returnValueCheckerMode.set(ReturnValueCheckerMode.Disabled)
         freeCompilerArgs.addAll(
             "-Xdont-warn-on-error-suppression",
             "-Xwarning-level=CAN_BE_VAL:disabled", // KT-90674
+            "-Xreturn-value-checker=disable",
         )
     }
 }
