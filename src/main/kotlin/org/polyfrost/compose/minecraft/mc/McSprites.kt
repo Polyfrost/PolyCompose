@@ -96,8 +96,8 @@ object McSprites {
     val guiSprites: Boolean
         //? if > 1.8.9 {
         get() = true
-    //?} else
-    //get() = false
+        //?} else
+        //get() = false
 
     @JvmStatic
     fun texture(id: String): PolyBitmap? = load("t|$id") {

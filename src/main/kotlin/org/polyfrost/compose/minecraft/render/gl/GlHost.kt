@@ -335,7 +335,7 @@ object GlHost {
         *///?} else {
         val paint = glScreen
         if (paint == null) {
-            //?}
+        //?}
             screenFrame = null
             beneathFrame = null
             backdropFresh = false
@@ -584,12 +584,12 @@ object GlHost {
     private fun maxTextureSize(): Int =
         //? if >= 26.2 {
         RenderSystem.getDevice().deviceInfo.limits().maxTextureSize()
-    //? } else if >= 1.21.5 {
+        //? } else if >= 1.21.5 {
         /*RenderSystem.getDevice().maxTextureSize
         *///? } else if > 1.8.9 {
         /*RenderSystem.maxSupportedTextureSize()
         *///? } else
-    //Minecraft.getMaxTextureSize()
+        //Minecraft.getMaxTextureSize()
 
     private var maxTextureSizeCache = 0
 
@@ -955,5 +955,5 @@ object GlHost {
 internal fun guiHidden(): Boolean =
     //? if >= 26.2 {
     Minecraft.getInstance().gui.hud.isHidden
-//?} else
-//Minecraft.getInstance().options.hideGui
+    //?} else
+    //Minecraft.getInstance().options.hideGui
