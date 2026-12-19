@@ -10,18 +10,16 @@ import androidx.compose.ui.unit.dp
 import com.mojang.blaze3d.pipeline.RenderTarget
 import java.util.UUID
 import net.minecraft.client.Minecraft
+import net.minecraft.world.entity.LivingEntity
 
 //? if > 1.8.9 {
 import com.mojang.blaze3d.platform.Lighting
 import com.mojang.blaze3d.vertex.PoseStack
-import net.minecraft.world.entity.LivingEntity
 import org.joml.Quaternionf
 //?} else {
 /*import com.mojang.blaze3d.platform.GlStateManager
 import net.minecraft.client.render.platform.GLX
 import net.minecraft.client.render.platform.Lighting
-import net.minecraft.entity.living.LivingEntity
-import net.minecraft.util.math.MathHelper
 import org.lwjgl.opengl.GL11
 *///?}
 
@@ -40,7 +38,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
 import net.minecraft.world.phys.Vec3
 //?}
 
-//? if > 1.8.9 && < 1.21.10
+//? if < 1.21.10
 //import net.minecraft.util.Mth
 
 //? if >= 26.2
@@ -369,12 +367,12 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
     val client = Minecraft.getInstance()
     val width = rt.width
     val height = rt.height
-    val liveBodyRot = entity.lastBodyYaw + partialTick * MathHelper.wrapDegrees(entity.bodyYaw - entity.lastBodyYaw)
-    val liveHeadRot = entity.lastHeadYaw + partialTick * MathHelper.wrapDegrees(entity.headYaw - entity.lastHeadYaw)
-    val liveHeadYaw = MathHelper.wrapDegrees(liveHeadRot - liveBodyRot)
+    val liveBodyRot = entity.lastBodyYaw + partialTick * Mth.wrapDegrees(entity.bodyYaw - entity.lastBodyYaw)
+    val liveHeadRot = entity.lastHeadYaw + partialTick * Mth.wrapDegrees(entity.headYaw - entity.lastHeadYaw)
+    val liveHeadYaw = Mth.wrapDegrees(liveHeadRot - liveBodyRot)
     val bodyRot = spec.yaw - (if (spec.followBodyYaw) liveHeadYaw else 0f)
     val headRot = bodyRot + (spec.headYaw ?: liveHeadYaw)
-    val headPitch = spec.headPitch ?: (entity.lastPitch + partialTick * (entity.pitch - entity.lastPitch))
+    val headPitch = spec.headPitch ?: (entity.lastPitch + partialTick * (entity.xRot - entity.lastPitch))
 
     val anchor = spec.smoothAnchorHeight(entity.height)
     val size = spec.modelSize(width, height)
@@ -383,9 +381,9 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
     val savedBodyRotO = entity.lastBodyYaw
     val savedHeadRot = entity.headYaw
     val savedHeadRotO = entity.lastHeadYaw
-    val savedYRot = entity.yaw
+    val savedYRot = entity.yRot
     val savedYRotO = entity.lastYaw
-    val savedXRot = entity.pitch
+    val savedXRot = entity.xRot
     val savedXRotO = entity.lastPitch
 
     val dispatcher = client.entityRenderDispatcher
@@ -400,9 +398,9 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
         entity.lastBodyYaw = bodyRot
         entity.headYaw = headRot
         entity.lastHeadYaw = headRot
-        entity.yaw = headRot
+        entity.yRot = headRot
         entity.lastYaw = headRot
-        entity.pitch = headPitch
+        entity.xRot = headPitch
         entity.lastPitch = headPitch
         GlStateManager.translatef(width / 2f, height * spec.verticalAnchor, 50f)
         GlStateManager.scalef(-size, size, size)
@@ -428,9 +426,9 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
         entity.lastBodyYaw = savedBodyRotO
         entity.headYaw = savedHeadRot
         entity.lastHeadYaw = savedHeadRotO
-        entity.yaw = savedYRot
+        entity.yRot = savedYRot
         entity.lastYaw = savedYRotO
-        entity.pitch = savedXRot
+        entity.xRot = savedXRot
         entity.lastPitch = savedXRotO
         PreviewNameTag.rendering = false
         PreviewNameTag.show = false

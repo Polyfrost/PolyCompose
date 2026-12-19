@@ -545,7 +545,7 @@ object McPlayerFaces {
         //?} else
         //return skin.texture()
         //?} else {
-        /*return mc.player?.takeIf { it.getUuid() == id }?.skinTextureLocation ?: mc.networkHandler?.getOnlinePlayer(id)?.skinTexture
+        /*return mc.player?.takeIf { it.getUuid() == id }?.skinTextureLocation ?: mc.connection?.getPlayerInfo(id)?.skinTexture
         *///?}
     }
 
