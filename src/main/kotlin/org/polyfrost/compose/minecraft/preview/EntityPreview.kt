@@ -8,18 +8,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mojang.blaze3d.pipeline.RenderTarget
+import com.mojang.blaze3d.platform.Lighting
 import java.util.UUID
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.LivingEntity
 
 //? if > 1.8.9 {
-import com.mojang.blaze3d.platform.Lighting
 import com.mojang.blaze3d.vertex.PoseStack
 import org.joml.Quaternionf
 //?} else {
 /*import com.mojang.blaze3d.platform.GlStateManager
 import net.minecraft.client.render.platform.GLX
-import net.minecraft.client.render.platform.Lighting
 import org.lwjgl.opengl.GL11
 *///?}
 

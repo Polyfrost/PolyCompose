@@ -34,9 +34,11 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.item.ItemDisplayContext
 *///?}
 
+//? if < 1.21.8
+//import com.mojang.blaze3d.platform.Lighting
+
 //? if < 1.21.8 && > 1.8.9 {
-/*import com.mojang.blaze3d.platform.Lighting
-import java.util.IdentityHashMap
+/*import java.util.IdentityHashMap
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.client.renderer.texture.TextureAtlasSprite
@@ -65,10 +67,6 @@ import net.minecraft.world.item.Items
 
 //? if < 1.21.4 && > 1.8.9 {
 /*import net.minecraft.core.Direction
-*///?}
-
-//? if = 1.8.9 {
-/*import net.minecraft.client.render.platform.Lighting
 *///?}
 
 //? if >= 1.21.8
