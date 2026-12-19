@@ -36,8 +36,8 @@ object McItemIcons {
     val cooldownOverlay: Boolean
         //? if > 1.8.9 {
         get() = true
-    //?} else
-    //get() = false
+        //?} else
+        //get() = false
 
     @JvmStatic
     fun open(stack: ItemStack): McItemIconHandle = McItemAtlas.open(stack)

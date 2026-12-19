@@ -25,7 +25,7 @@ object ScreenBlur {
     @JvmStatic
     @JvmOverloads
     fun draw(graphics: GuiGraphicsExtractor, alpha: Float = 1f) {
-        //?} else {
+    //?} else {
     /*@JvmStatic
     @JvmOverloads
     fun draw(alpha: Float = 1f) {

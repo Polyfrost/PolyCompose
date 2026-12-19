@@ -478,7 +478,7 @@ abstract class ComposeScreen(
     //? if > 1.8.9 {
     //? if >= 26.4 {
     override fun extractBackground(ctx: GuiGraphicsExtractor) {
-        //?} else {
+    //?} else {
     /*//~ if >= 26.1 'renderBackground' -> 'extractBackground'
     override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
     *///?}
@@ -684,11 +684,11 @@ abstract class ComposeScreen(
 
     //? if >= 26.4 {
     override fun extractRenderState(ctx: GuiGraphicsExtractor) {
-        //?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*//~ if >= 26.1 'render' -> 'extractRenderState'
     override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
     *///?} else
-        //override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
+    //override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
         if (!isPresented()) return
         //? if = 1.8.9 {
         /*handleInputs()
@@ -1039,10 +1039,10 @@ abstract class ComposeScreen(
     //? if >= 1.21.10 {
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
         val button = event.button()
-        //?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*override fun mouseClicked(x: Double, y: Double, button: Int): Boolean {
     *///?} else
-        //override fun mouseClicked(x: Int, y: Int, button: Int) {
+    //override fun mouseClicked(x: Int, y: Int, button: Int) {
         reportInputKind(InputKind.Pointer)
         hideControllerFocus()
         //~ if = 1.8.9 'button' -> 'KeyCodes.mouseFromLegacy(button)' {
@@ -1067,10 +1067,10 @@ abstract class ComposeScreen(
     //? if >= 1.21.10 {
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
         val button = event.button()
-        //?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*override fun mouseReleased(x: Double, y: Double, button: Int): Boolean {
     *///?} else
-        //override fun mouseReleased(x: Int, y: Int, button: Int) {
+    //override fun mouseReleased(x: Int, y: Int, button: Int) {
         //~ if = 1.8.9 'button' -> 'KeyCodes.mouseFromLegacy(button)' {
         if (!heldButtons.remove(button) && mouseHeldAtOpen > 0) mouseHeldAtOpen--
         val interceptConsumed = interceptMouse(button, false)
@@ -1200,7 +1200,7 @@ abstract class ComposeScreen(
         val modifiers = 0
         //? } else
         //val modifiers = event.modifiers
-        //?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*override fun charTyped(char: Char, modifiers: Int): Boolean {
        val codepoint = char.code
     *///?} else {
@@ -1285,7 +1285,7 @@ abstract class ComposeScreen(
         //~ if !sdl 'event.shortcutKey()' -> 'bindingKey'
         val shortcutKey = event.shortcutKey()
         val modifiers = event.modifiers
-        //?} else {
+    //?} else {
     /*//? if > 1.8.9 {
     override fun keyPressed(key: Int, scanCode: Int, modifiers: Int): Boolean {
     //?} else
@@ -1309,7 +1309,7 @@ abstract class ComposeScreen(
         //~ if !sdl 'event.shortcutKey()' -> 'bindingKey'
         val shortcutKey = event.shortcutKey()
         val modifiers = event.modifiers
-        //?} else {
+    //?} else {
     /*//? if > 1.8.9 {
     override fun keyReleased(key: Int, scanCode: Int, modifiers: Int): Boolean {
     //?} else
