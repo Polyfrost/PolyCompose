@@ -51,7 +51,6 @@ stonecutter parameters {
             replace("com.mojang.blaze3d.platform.InputConstants", "org.polyfrost.compose.minecraft.legacy.InputConstants")
             replace("com.mojang.blaze3d.platform.NativeImage", "org.polyfrost.compose.minecraft.legacy.NativeImage")
             replace("net.minecraft.client.gui.screens.TitleScreen", "net.minecraft.client.gui.screen.menu.TitleScreen")
-            replace("com.mojang.blaze3d.pipeline.RenderTarget", "net.minecraft.client.render.pipeline.RenderTarget")
             replace("com.mojang.blaze3d.platform.GlStateManager", "net.minecraft.client.render.platform.GlStateManager")
             replace("net.minecraft.client.renderer.texture.AbstractTexture", "net.minecraft.client.render.texture.Texture")
             replace(
