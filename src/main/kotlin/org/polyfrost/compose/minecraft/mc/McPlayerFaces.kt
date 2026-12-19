@@ -58,7 +58,7 @@ import org.lwjgl.opengl.GL11
 //? if > 1.8.9
 import net.minecraft.client.resources.DefaultPlayerSkin
 //? if = 1.8.9 {
-/*import net.minecraft.client.renderer.texture.DynamicTexture
+/*import net.minecraft.client.renderer.texture.HttpTexture
 *///?}
 
 enum class McHeadStyle {
@@ -524,7 +524,7 @@ object McPlayerFaces {
         //?} else
         //return skin.texture()
         //?} else {
-        /*return mc.player?.takeIf { it.getUuid() == id }?.skinTextureLocation ?: mc.networkHandler?.getOnlinePlayer(id)?.skinTexture
+        /*return mc.player?.takeIf { it.getUuid() == id }?.skinTextureLocation ?: mc.connection?.getPlayerInfo(id)?.skinTexture
         *///?}
     }
 

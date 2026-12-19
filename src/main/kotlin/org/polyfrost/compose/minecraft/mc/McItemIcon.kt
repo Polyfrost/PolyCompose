@@ -11,13 +11,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-//? if > 1.8.9 {
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
-//?} else {
-/*import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-*///?}
 import org.polyfrost.compose.backend.drawPoly
 import org.polyfrost.compose.composables.NodeCanvas
 import org.polyfrost.compose.composables.PolyModifier

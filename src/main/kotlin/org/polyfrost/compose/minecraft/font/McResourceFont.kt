@@ -284,7 +284,7 @@ internal object McResourceFont {
     private fun captureRenderer(): RendererState? {
         val renderer = Minecraft.getInstance().font ?: return null
         val argentum = if (ArgentumGlyphs.available) ArgentumGlyphs.Source(renderer) else null
-        val advances = FloatArray(SHEET_CHARS.length) { renderer.getWidth(SHEET_CHARS[it]).toFloat() }
+        val advances = FloatArray(SHEET_CHARS.length) { renderer.width(SHEET_CHARS[it]).toFloat() }
         return RendererState(renderer.fontLocation.toString(), advances, renderer.unicode, argentum)
     }
 

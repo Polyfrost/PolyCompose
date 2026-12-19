@@ -6,7 +6,7 @@ import dev.rdh.argentum.api.render.text.TextGlyphs
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ThreadLocalRandom
 import java.util.concurrent.atomic.AtomicBoolean
-import net.minecraft.client.render.TextRenderer
+import net.minecraft.client.gui.Font
 import org.polyfrost.compose.mc.McGlyph
 import org.polyfrost.compose.minecraft.platform.LoadedMods
 import org.polyfrost.compose.minecraft.platform.RenderThread
@@ -24,7 +24,7 @@ object ArgentumGlyphs {
     private val MISSING = McGlyph(null, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
 
     // Argentum loads its fonts lazily and isn't thread-safe, so glyphs are only resolved on the render thread
-    class Source(private val renderer: TextRenderer) {
+    class Source(private val renderer: Font) {
         private val glyphs = ConcurrentHashMap<Int, McGlyph>()
         private val pending = ConcurrentHashMap.newKeySet<Int>()
         private val scheduled = AtomicBoolean()
@@ -58,7 +58,7 @@ object ArgentumGlyphs {
         fun obfuscate(cp: Int): Int = if (RenderThread.isCurrent()) TextGlyphs.obfuscate(renderer, cp, ThreadLocalRandom.current()) else cp
     }
 
-    private fun convert(renderer: TextRenderer, cp: Int, info: GlyphInfo): McGlyph {
+    private fun convert(renderer: Font, cp: Int, info: GlyphInfo): McGlyph {
         val boldAdvance = if (info.advance > 0f) 1f else 0f
         val shadow = if (info.boldShift < 1f) 1f - info.boldShift else 1f
         val width = info.width.coerceAtLeast(0f)

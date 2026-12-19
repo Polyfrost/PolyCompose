@@ -5,11 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import com.mojang.blaze3d.pipeline.RenderTarget
 import net.minecraft.client.Minecraft
-//? if > 1.8.9 {
 import net.minecraft.world.item.ItemStack
-//?} else {
-/*import net.minecraft.item.ItemStack
-*///?}
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.render.RenderContext
 import org.slf4j.LoggerFactory

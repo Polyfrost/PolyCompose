@@ -2,13 +2,8 @@ package org.polyfrost.compose.minecraft.mixin.render;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-//? if > 1.8.9 {
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.LivingEntity;
-//?} else {
-/*import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.entity.living.LivingEntity;
-*///?}
 import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.polyfrost.compose.minecraft.preview.PreviewNameTag;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,14 +18,8 @@ public class Mixin_PreviewNameTag {
         if (PreviewNameTag.rendering) return PreviewNameTag.show;
         return original.call(entity, distance);
     }
-    //?} elif > 1.8.9 {
+    //?} else {
     /*@WrapMethod(method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;)Z")
-    private boolean polycompose$previewNameTag(LivingEntity entity, Operation<Boolean> original) {
-        if (PreviewNameTag.rendering) return PreviewNameTag.show;
-        return original.call(entity);
-    }
-    *///?} else {
-    /*@WrapMethod(method = "shouldRenderNameTag(Lnet/minecraft/entity/living/LivingEntity;)Z")
     private boolean polycompose$previewNameTag(LivingEntity entity, Operation<Boolean> original) {
         if (PreviewNameTag.rendering) return PreviewNameTag.show;
         return original.call(entity);
