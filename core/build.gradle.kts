@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalAbiValidation::class)
-
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
@@ -80,6 +78,8 @@ kotlin {
         )
     }
     explicitApi()
+    // KGP's ABI validation has no stable API yet
+    @OptIn(ExperimentalAbiValidation::class)
     abiValidation {
         filters.exclude {
             annotatedWith.add("org.jetbrains.annotations.ApiStatus.Internal")
