@@ -45,7 +45,7 @@ public class Mixin_SkiaFrame {
     //?} elif > 1.8.9 {
     /^@Inject(method = "updateDisplay()V", at = @At("HEAD"))
     ^///?} else
-    //@Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/pipeline/RenderTarget;draw(II)V"))
+    //@Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;draw(II)V"))
     void polycompose$onDraw(CallbackInfo ci) {
         //? if > 1.8.9 {
         GlHost.INSTANCE.drawAtPresent();
