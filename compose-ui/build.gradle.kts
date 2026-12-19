@@ -6,12 +6,14 @@ plugins {
 
 apply(from = rootProject.file("gradle/skiko-remap.gradle.kts"))
 
-val skikoRemappedAttribute: Attribute<Boolean> by extra
+// read from the file rather than the root project, which keeps this project isolated
+val modProperties = rootProject.file("stonecutter.properties.toml").readLines().takeWhile { !it.startsWith("[") }
+    .mapNotNull { Regex("""^([\w.]+)\s*=\s*"(.*)"$""").find(it)?.destructured?.let { (key, value) -> key to value } }.toMap()
 
-fun dep(name: String): String = rootProject.property("deps.$name") as String
+fun dep(name: String): String = modProperties.getValue("deps.$name")
 
-group = rootProject.property("mod.group") as String
-version = rootProject.property("mod.version") as String
+group = modProperties.getValue("mod.group")
+version = modProperties.getValue("mod.version")
 base.archivesName = "polycompose-compose-ui"
 
 val stockUi = "org.jetbrains.compose.ui:ui-desktop:${dep("compose")}"
@@ -30,7 +32,8 @@ configurations.configureEach {
 val stockUiJar: Configuration = configurations.create("stockUiJar") {
     isCanBeConsumed = false
     isTransitive = false
-    attributes.attribute(skikoRemappedAttribute, true)
+    // gradle/skiko-remap.gradle.kts registers the transform that produces this attribute
+    attributes.attribute(Attribute.of("org.polyfrost.compose.skiko-remapped", Boolean::class.javaObjectType), true)
 }
 
 dependencies {
@@ -51,9 +54,14 @@ for (block in Regex("<dependency>(.*?)</dependency>", RegexOption.DOT_MATCHES_AL
     dependencies.add(configuration, "$group:$artifact:$version")
 }
 
+interface Injected {
+    @get:Inject val archives: ArchiveOperations
+}
+
 tasks.jar {
+    val archives = objects.newInstance<Injected>().archives
     dependsOn(stockUiJar)
-    from(stockUiJar.elements.map { jars -> jars.map { zipTree(it) } }) {
+    from(stockUiJar.elements.map { jars -> jars.map { archives.zipTree(it) } }) {
         exclude("META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA", "META-INF/MANIFEST.MF")
     }
     manifest {

@@ -1,7 +1,6 @@
 @file:OptIn(ExperimentalAbiValidation::class)
 
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
@@ -15,10 +14,14 @@ plugins {
 
 apply(from = rootProject.file("gradle/skiko-remap.gradle.kts"))
 
-fun dep(name: String): String = rootProject.property("deps.$name") as String
+// read from the file rather than the root project, which keeps this project isolated
+val modProperties = rootProject.file("stonecutter.properties.toml").readLines().takeWhile { !it.startsWith("[") }
+    .mapNotNull { Regex("""^([\w.]+)\s*=\s*"(.*)"$""").find(it)?.destructured?.let { (key, value) -> key to value } }.toMap()
 
-group = rootProject.property("mod.group") as String
-version = rootProject.property("mod.version") as String
+fun dep(name: String): String = modProperties.getValue("deps.$name")
+
+group = modProperties.getValue("mod.group")
+version = modProperties.getValue("mod.version")
 base.archivesName = "polycompose-core"
 
 val compose = dep("compose")
@@ -70,10 +73,10 @@ kotlin {
     jvmToolchain(21)
     compilerOptions {
         moduleName = "polycompose"
-        returnValueCheckerMode.set(ReturnValueCheckerMode.Disabled)
         freeCompilerArgs.addAll(
             "-Xwarning-level=CAN_BE_VAL:disabled", // KT-90674
             "-Xwarning-level=REDUNDANT_VISIBILITY_MODIFIER:disabled",
+            "-Xreturn-value-checker=disable",
         )
     }
     explicitApi()
@@ -103,10 +106,6 @@ tasks.withType<Javadoc>().configureEach {
 
 tasks.named("check") {
     dependsOn("checkKotlinAbi")
-}
-
-tasks.named("checkKotlinAbi") {
-    mustRunAfter("updateKotlinAbi")
 }
 
 tasks.test {
