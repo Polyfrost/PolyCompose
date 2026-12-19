@@ -21,6 +21,7 @@ internal object McItemDecorations {
     private const val COUNT_CACHE = 128
     private val COUNT_TEXT = Array(COUNT_CACHE) { it.toString() }
     private val BAR_BACKGROUND = PolyColor(0xFF000000.toInt())
+
     //? if > 1.8.9
     private val COOLDOWN = PolyColor(0x7FFFFFFF)
 
