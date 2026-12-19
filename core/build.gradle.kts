@@ -73,7 +73,6 @@ kotlin {
         moduleName = "polycompose"
         freeCompilerArgs.addAll(
             "-Xwarning-level=CAN_BE_VAL:disabled", // KT-90674
-            "-Xwarning-level=REDUNDANT_VISIBILITY_MODIFIER:disabled",
             "-Xreturn-value-checker=disable",
         )
     }
