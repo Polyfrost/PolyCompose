@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Fixed `McPlayerFaces.layers` not loading downloaded player skins on 26.4
+- Fixed mirrored text drawing its letters unflipped
 
 ## [3.2.1]
 
