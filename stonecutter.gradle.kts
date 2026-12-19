@@ -50,9 +50,6 @@ stonecutter parameters {
         string(eval(current.version, "= 1.8.9")) {
             replace("com.mojang.blaze3d.platform.InputConstants", "org.polyfrost.compose.minecraft.legacy.InputConstants")
             replace("com.mojang.blaze3d.platform.NativeImage", "org.polyfrost.compose.minecraft.legacy.NativeImage")
-            replace("net.minecraft.client.gui.screens.TitleScreen", "net.minecraft.client.gui.screen.menu.TitleScreen")
-            replace("com.mojang.blaze3d.platform.GlStateManager", "net.minecraft.client.render.platform.GlStateManager")
-            replace("net.minecraft.client.renderer.texture.AbstractTexture", "net.minecraft.client.render.texture.Texture")
             replace(
                 "net.minecraft.server.packs.resources.ResourceManager",
                 "net.ornithemc.osl.resource.loader.api.resource.manager.ResourceManager",
