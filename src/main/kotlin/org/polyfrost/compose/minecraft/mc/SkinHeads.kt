@@ -6,7 +6,7 @@ import net.minecraft.resources.Identifier
 
 /**
  * CPU copies of the heads of downloaded skins, which 26.4 doesn't keep once a texture is uploaded.
- * A copy is taken when the download finishes and dropped when the game releases the texture.
+ * A copy is taken when the download finishes and kept for the session like vanilla.
  */
 object SkinHeads {
     private const val SKIN_PATH_PREFIX = "skins/"
@@ -19,16 +19,6 @@ object SkinHeads {
         val head = McPlayerFaces.fromNative(image)?.let(McPlayerFaces::headOf) ?: return
         synchronized(heads) { heads[location] = head }
         McPlayerFaces.skinDownloaded(location.toString())
-    }
-
-    @JvmStatic
-    fun release(location: Identifier) {
-        synchronized(heads) { heads.remove(location) }
-    }
-
-    @JvmStatic
-    fun releaseAll() {
-        synchronized(heads) { heads.clear() }
     }
 
     internal fun get(location: Identifier): SkinHead? = synchronized(heads) { heads[location] }
