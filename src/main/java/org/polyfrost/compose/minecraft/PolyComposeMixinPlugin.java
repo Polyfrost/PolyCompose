@@ -96,6 +96,10 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         mixins.add("render.Mixin_GuiRenderStateStacking");
         mixins.add("render.GuiRenderStateBlurAccessor");
         //?}
+        //? if >= 26.3
+        mixins.add("render.Mixin_FallbackShaderSource");
+        //? if >= 26.4
+        mixins.add("render.Mixin_SkinPixels");
         return mixins;
     }
 
@@ -110,8 +114,6 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         mixins.add("render.Mixin_SkiaFrame");
         //? if > 1.8.9
         mixins.add("render.Mixin_ItemAtlasScissor");
-        //? if < 1.21.8
-        //mixins.add("render.Mixin_DebugOverlayAboveUi");
         //? if > 1.8.9 && < 1.21.8
         //mixins.add("render.Mixin_CoveredScreenOrder");
         //? if = 1.8.9

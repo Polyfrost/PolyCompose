@@ -97,7 +97,7 @@ internal class ProfilerScreen : ComposeScreen() {
         ProfilerScreenContent(state) { McScreens.close() }
     }
 
-    override fun densityScale(): Float = McWindow.guiScale() / sceneDensity()
+    override fun densityScale(): Float = McWindow.effectiveGuiScale() / sceneDensity()
 
     override fun handleKeyPressed(key: Int, modifiers: Int): Boolean {
         if (state.tab != ProfilerTab.Frames) return false

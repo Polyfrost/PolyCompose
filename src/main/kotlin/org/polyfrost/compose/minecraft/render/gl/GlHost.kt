@@ -28,8 +28,6 @@ import org.polyfrost.compose.profile.measure
 import org.polyfrost.compose.profile.within
 import org.polyfrost.compose.render.RenderContext
 import org.slf4j.LoggerFactory
-//? if < 1.21.8
-//import org.polyfrost.compose.minecraft.screen.ComposeScreen
 
 //? if >= 26.2 {
 import com.mojang.renderpearl.api.GpuFormat
@@ -68,11 +66,13 @@ import org.polyfrost.compose.minecraft.mc.McItemAtlas
 *///?}
 
 //? if < 1.21.5 && > 1.8.9 {
-/*import net.minecraft.resources.ResourceLocation
+/*import com.mojang.blaze3d.vertex.BufferUploader
+import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import com.mojang.blaze3d.vertex.Tesselator
+import com.mojang.blaze3d.vertex.VertexFormat
+import net.minecraft.client.renderer.GameRenderer
+import net.minecraft.resources.ResourceLocation
 *///?}
-
-//? if < 1.21.8
-//import net.minecraft.client.gui.components.DebugScreenOverlay
 
 //? if > 1.8.9 && < 1.21.8
 //import net.minecraft.client.gui.screens.Screen
@@ -82,7 +82,6 @@ import org.polyfrost.compose.minecraft.mc.McItemAtlas
 
 //? if = 1.8.9 {
 /*import org.lwjgl.opengl.GL30
-import net.minecraft.client.render.Window
 import net.minecraft.client.render.platform.GLX
 import org.polyfrost.compose.minecraft.compat.ArgentumFramebuffer
 *///?}
@@ -125,13 +124,7 @@ object GlHost {
 
     private val gl = StoredGLState()
 
-    private var hudTarget: RenderTarget? = null
-    private var hudFrame: GlRenderer? = null
-
     //? if >= 1.21.5 {
-    private val HUD_TEXTURE_LOC = Identifier.fromNamespaceAndPath("polycompose", "hud_skia")
-    private var hudTextureWrapper: HudGpuTexture? = null
-
     //? if >= 26.4 {
     private class HudGpuTexture(var view: GpuTextureView) : TextureHandle {
         override fun textureView() = view
@@ -158,129 +151,24 @@ object GlHost {
     }
     *///?}
     //?} elif > 1.8.9 {
-    /*private val HUD_TEXTURE_LOC = ResourceLocation.fromNamespaceAndPath("polycompose", "hud_skia")
-    private var hudTextureWrapper: HudGlTexture? = null
-    private class HudGlTexture : AbstractTexture() {
+    /*private class HudGlTexture : AbstractTexture() {
         fun setGlTexId(id: Int) { this.id = id }
         override fun load(manager: ResourceManager) {}
         override fun close() { this.id = -1 }
     }
     *///? }
 
+    private val hudLayers = ArrayList<HudLayer>(2)
+    private val hud = HudLayer("hud_skia").also { hudLayers.add(it) }
+
+    fun newHudLayer(): HudLayer = HudLayer("hud_skia_${hudLayers.size}").also { hudLayers.add(it) }
+
     //? if > 1.8.9 {
-    fun blitHud(guiGraphics: GuiGraphicsExtractor) {
-        //? if = 1.21.1 {
-        /*if (vanillaPipeline) {
-            val frame = hudFrame ?: return
-            guiGraphics.flush()
-            runCatching { frame.drawVanilla(McWindow.viewportWidth(), McWindow.viewportHeight(), topDown = false) }
-                .onFailure { HostErrors.warn("GlHost.blitHud() error", it) }
-            return
-        }
-        *///?}
-        val rt = hudTarget ?: return
-        refreshHud(rt)
-        val w = rt.width
-        val h = rt.height
-        val guiScale = client.window.guiScale.toFloat()
+    fun blitHud(guiGraphics: GuiGraphicsExtractor) = hud.blit(guiGraphics)
+    //?} else
+    //fun blitHud() = hud.blit()
 
-        //? if >= 1.21.5 {
-        //? if >= 26.4 {
-        val colorView = rt.getColorTextureView() ?: return
-        var wrapper = hudTextureWrapper
-        if (wrapper == null) {
-            wrapper = HudGpuTexture(colorView)
-            hudTextureWrapper = wrapper
-            client.textureManager.registerProvider(HUD_TEXTURE_LOC, ExternalTextureProvider(wrapper) { _, _ -> })
-        }
-        wrapper.view = colorView
-        //?} else {
-        /*val colorTex = rt.getColorTexture() ?: return
-        var wrapper = hudTextureWrapper
-        if (wrapper == null) {
-            wrapper = HudGpuTexture()
-            hudTextureWrapper = wrapper
-            client.textureManager.register(HUD_TEXTURE_LOC, wrapper)
-        }
-        wrapper.setGpuTexture(colorTex)
-        wrapper.setGpuTextureView(rt.getColorTextureView())
-        *///?}
-        guiGraphics.pose().pushMatrix()
-        try {
-            guiGraphics.pose().scale(1f / guiScale, 1f / guiScale)
-            //~ if >= 26.4 'RenderPipelines.GUI_' -> 'GuiPipeline.'
-            guiGraphics.blit(GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA, HUD_TEXTURE_LOC, 0, 0, 0f, 0f, w, h, w, h)
-        } finally {
-            guiGraphics.pose().popMatrix()
-        }
-        //? } else {
-        /*var wrapper = hudTextureWrapper
-        if (wrapper == null) {
-            wrapper = HudGlTexture()
-            hudTextureWrapper = wrapper
-            client.textureManager.register(HUD_TEXTURE_LOC, wrapper)
-        }
-        wrapper.setGlTexId(rt.colorTextureId)
-        guiGraphics.pose().pushPose()
-        try {
-        guiGraphics.pose().scale(1f / guiScale, 1f / guiScale, 1f)
-        RenderSystem.enableBlend()
-        RenderSystem.blendFuncSeparate(
-            GlStateManager.SourceFactor.ONE,
-            GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-            GlStateManager.SourceFactor.ONE,
-            GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-        )
-        guiGraphics.blit(HUD_TEXTURE_LOC, 0, 0, 0f, 0f, w, h, w, h)
-        RenderSystem.disableBlend()
-        RenderSystem.defaultBlendFunc()
-        } finally {
-            guiGraphics.pose().popPose()
-        }
-        *///? }
-    }
-
-    private fun refreshHud(rt: RenderTarget) {
-        val fresh = hudFresh
-        hudFresh = false
-        val generation = McItemAtlas.contentGeneration
-        if (generation != hudAtlasGeneration && !GlRenderer.Layer.samplesAtlas(stableLayer, volatileLayer)) hudAtlasGeneration = generation
-        if (!liveStale && generation == hudAtlasGeneration && (fresh || !GlRenderer.Layer.dirty(stableLayer, volatileLayer))) return
-        val fbo = RenderTargetFbo.getFboId(rt)
-        if (fbo <= 0) return
-        hudAtlasGeneration = generation
-        gl.capture()
-        try {
-            paintHud(fbo, rt.width, rt.height)
-        } catch (e: Throwable) {
-            HostErrors.warn("GlHost.blitHud() error", e)
-        } finally {
-            gl.restore()
-        }
-    }
-    //?} else {
-    /*fun blitHud() {
-        if (!hudLayersReady) return
-        gl.capture()
-        try {
-            val fbo = gl.drawFramebuffer
-            val w = McWindow.viewportWidth()
-            val h = McWindow.viewportHeight()
-            if (w > 0 && h > 0) {
-                if (GLX.useFbo()) {
-                    hudCache.draw(fbo, w, h, stableLayer, volatileLayer, liveStale, hudReads)
-                } else {
-                    hudCache.invalidate()
-                    GlRenderer.Layer.draw(fbo, w, h, topDown = false, clear = false, stableLayer, volatileLayer)
-                }
-            }
-        } catch (e: Throwable) {
-            HostErrors.warn("GlHost.blitHud() error", e)
-        } finally {
-            gl.restore()
-        }
-    }
-    *///?}
+    fun drawHudGl(draw: (RenderContext, RenderContext?) -> Unit): Boolean = hud.draw(draw)
 
     private var glScreen: ((RenderContext) -> Unit)? = null
     private var glScreenDirty = false
@@ -326,17 +214,6 @@ object GlHost {
 
     //? if < 1.21.8 {
     /*private var drawingGui = false
-
-    //~ if = 1.8.9 'DebugScreenOverlay' -> 'DebugOverlay'
-    private var deferredDebugScreen: DebugScreenOverlay? = null
-
-    /** Holds back the F3 overlay while a OneConfig screen will be drawn over it, to draw it on top instead */
-    //~ if = 1.8.9 'DebugScreenOverlay' -> 'DebugOverlay'
-    fun deferDebugScreen(overlay: DebugScreenOverlay): Boolean {
-        if (drawingGui || !drawsGuiOverScreen || McScreens.current() !is ComposeScreen) return false
-        deferredDebugScreen = overlay
-        return true
-    }
 
     var drawingCover = false
         private set
@@ -479,13 +356,6 @@ object GlHost {
         }
         shownOverlays.clear()
         shownPasses.clear()
-        //? if < 1.21.8 {
-        /*deferredDebugScreen?.let { overlay ->
-            deferredDebugScreen = null
-            //~ if = 1.8.9 'overlay.render(it)' -> 'overlay.render(Window(client))'
-            drawGui { overlay.render(it) }
-        }
-        *///?}
     }
 
     //? if < 1.21.8 {
@@ -723,23 +593,10 @@ object GlHost {
         if (!oversizeReported) {
             oversizeReported = true
             LOG.warn("GlHost: viewport {}x{} is past the max texture size ({}); skipping the HUD target", w, h, max)
-            destroyHudTarget()
+            for (layer in hudLayers) layer.destroyTarget()
         }
         return false
     }
-
-    private var hudStable: GlRenderer? = null
-    private var hudVolatile: GlRenderer? = null
-    private val stableLayer = GlRenderer.Layer(coalesce = true)
-    private val volatileLayer = GlRenderer.Layer()
-    //? if = 1.8.9
-    //private var hudLayersReady = false
-    //? if = 1.8.9
-    //private val hudCache = GlRenderer.Layer.Cache()
-    //? if > 1.8.9
-    private var hudFresh = false
-    //? if > 1.8.9
-    private var hudAtlasGeneration = 0
 
     private fun reuse(renderer: GlRenderer?, w: Int = McWindow.viewportWidth(), h: Int = McWindow.viewportHeight()): GlRenderer {
         if (renderer == null || !renderer.matches(w, h, McWindow.guiWidth())) return GlRenderer(w, h)
@@ -749,134 +606,300 @@ object GlHost {
 
     // live canvases only run while the HUD target is painted, so repaint it when state they read changes
     private val liveReads = SnapshotStateObserver { it() }.also { it.start() }
-    @Volatile private var liveStale = false
-    private val onLiveStateChanged: (Any) -> Unit = { liveStale = true }
 
-    //? if = 1.8.9 {
-    /*private val hudReads = GlRenderer.Layer.LiveReads { block ->
-        liveStale = false
-        var painted = false
-        liveReads.observeReads(this, onLiveStateChanged) { painted = block.run() }
-        painted
-    }
-    *///?}
+    class HudLayer internal constructor(private val name: String) {
+        private var target: RenderTarget? = null
+        private var frame: GlRenderer? = null
 
-    private fun paintHud(fbo: Int, w: Int, h: Int) {
-        liveStale = false
-        liveReads.observeReads(this, onLiveStateChanged) {
-            GlRenderer.Layer.draw(fbo, w, h, topDown = true, clear = true, stableLayer, volatileLayer)
-        }
-    }
-
-    fun drawHudGl(draw: (RenderContext, RenderContext?) -> Unit): Boolean {
-        //? if = 1.21.1 {
-        /*if (vanillaPipeline) {
-            hudFrame = runCatching { GlRenderer().also { draw(RenderContext(it), null) } }
-                .onFailure { HostErrors.warn("GlHost.drawHudGl() error", it) }
-                .getOrNull()
-            return hudFrame != null
-        }
+        //? if >= 1.21.5 {
+        private val textureLoc = Identifier.fromNamespaceAndPath("polycompose", name)
+        private var textureWrapper: HudGpuTexture? = null
+        //?} elif > 1.8.9 {
+        /*private val textureLoc = ResourceLocation.fromNamespaceAndPath("polycompose", name)
+        private var textureWrapper: HudGlTexture? = null
         *///?}
-        //? if = 1.8.9 {
-        /*gl.capture()
-        try {
-            val stable = reuse(hudStable).also { hudStable = it }
-            val volatile = reuse(hudVolatile).also { hudVolatile = it }
-            draw(RenderContext(stable), RenderContext(volatile))
-            stableLayer.take(stable)
-            volatileLayer.take(volatile)
-            hudCache.touch()
-            hudLayersReady = true
-            return true
-        } catch (e: Throwable) {
-            HostErrors.warn("GlHost.drawHudGl() error", e)
-            return false
-        } finally {
-            gl.restore()
-        }
-        *///?} else {
-        val rt = resolveHudTarget() ?: return true
-        val fbo = RenderTargetFbo.getFboId(rt)
-        if (fbo <= 0) return true
-        gl.capture()
-        try {
-            val stable = reuse(hudStable).also { hudStable = it }
-            val volatile = reuse(hudVolatile).also { hudVolatile = it }
-            draw(RenderContext(stable), RenderContext(volatile))
-            stableLayer.take(stable)
-            volatileLayer.take(volatile)
-            paintHud(fbo, rt.width, rt.height)
-            hudFresh = true
-            hudAtlasGeneration = McItemAtlas.contentGeneration
-            return true
-        } catch (e: Throwable) {
-            HostErrors.warn("GlHost.drawHudGl() error", e)
-            return false
-        } finally {
-            gl.restore()
-        }
-        //?}
-    }
 
-
-    private fun resolveHudTarget(): RenderTarget? {
-        val w = McWindow.viewportWidth()
-        val h = McWindow.viewportHeight()
-        if (w <= 0 || h <= 0) return null
-        if (!viewportFitsTexture(w, h)) return null
-
-        var rt = hudTarget
-        val needNewTarget = rt == null || rt.width != w || rt.height != h
-        if (needNewTarget) {
-            if (System.currentTimeMillis() - allocFailedAt < ALLOC_RETRY_COOLDOWN_MS) return null
-            destroyHudTarget()
-            //? if < 1.21.5
-            //val bound = RenderTargetFbo.saveBoundTarget()
-            rt = try {
-                //? if >= 26.3 {
-                TextureTarget(
-                    null, w, h,
-                    GpuFormat.RGBA8_UNORM,
-                    GpuFormat.D32_FLOAT,
-                )
-                //? } else if >= 26.2 {
-                /*TextureTarget(null, w, h, true, GpuFormat.RGBA8_UNORM)
-                *///? } else if >= 1.21.5 {
-                /*TextureTarget(null, w, h, true)
-                *///? } elif > 1.8.9 {
-                /*TextureTarget(w, h, true, Minecraft.ON_OSX)
-                *///? } else
-                //RenderTarget(w, h, false)
-            } catch (e: Throwable) {
-                onAllocFailure(HUD_TARGET, w, h, e)
-                return null
+        //? if > 1.8.9 {
+        fun blit(guiGraphics: GuiGraphicsExtractor) {
+            //? if = 1.21.1 {
+            /*if (vanillaPipeline) {
+                val vanillaFrame = frame ?: return
+                guiGraphics.flush()
+                runCatching { vanillaFrame.drawVanilla(McWindow.viewportWidth(), McWindow.viewportHeight(), topDown = false) }
+                    .onFailure { HostErrors.warn("GlHost.blitHud() error", it) }
+                return
             }
-            hudTarget = rt
-            //? if < 1.21.5
-            //RenderTargetFbo.restoreBoundTarget(bound)
+            *///?}
+            val rt = target ?: return
+            refresh(rt)
+            val w = rt.width
+            val h = rt.height
+            val guiScale = McWindow.effectiveGuiScale()
 
             //? if >= 1.21.5 {
-            val fboId = RenderTargetFbo.getFboId(rt)
-            if (fboId <= 0) {
-                LOG.warn("GlHost: hud TextureTarget FBO not ready (id={}), retry next frame", fboId)
-                hudTarget = null
-                rt.destroyBuffers()
-                return null
+            //? if >= 26.4 {
+            val colorView = rt.getColorTextureView() ?: return
+            var wrapper = textureWrapper
+            if (wrapper == null) {
+                wrapper = HudGpuTexture(colorView)
+                textureWrapper = wrapper
+                client.textureManager.registerProvider(textureLoc, ExternalTextureProvider(wrapper) { _, _ -> })
             }
-            //? }
+            wrapper.view = colorView
+            //?} else {
+            /*val colorTex = rt.getColorTexture() ?: return
+            var wrapper = textureWrapper
+            if (wrapper == null) {
+                wrapper = HudGpuTexture()
+                textureWrapper = wrapper
+                client.textureManager.register(textureLoc, wrapper)
+            }
+            wrapper.setGpuTexture(colorTex)
+            wrapper.setGpuTextureView(rt.getColorTextureView())
+            *///?}
+            guiGraphics.pose().pushMatrix()
+            try {
+                guiGraphics.pose().scale(1f / guiScale, 1f / guiScale)
+                //~ if >= 26.4 'RenderPipelines.GUI_' -> 'GuiPipeline.'
+                guiGraphics.blit(GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA, textureLoc, 0, 0, 0f, 0f, w, h, w, h)
+            } finally {
+                guiGraphics.pose().popMatrix()
+            }
+            //? } else {
+            /*var wrapper = textureWrapper
+            if (wrapper == null) {
+                wrapper = HudGlTexture()
+                textureWrapper = wrapper
+                client.textureManager.register(textureLoc, wrapper)
+            }
+            val runs = coverage.count
+            if (runs == 0) return
+            val r = coverage.rects
+            wrapper.setGlTexId(rt.colorTextureId)
+            guiGraphics.pose().pushPose()
+            try {
+            guiGraphics.pose().scale(1f / guiScale, 1f / guiScale, 1f)
+            RenderSystem.enableBlend()
+            RenderSystem.blendFuncSeparate(
+                GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+            )
+            RenderSystem.setShaderTexture(0, textureLoc)
+            RenderSystem.setShader(GameRenderer::getPositionTexShader)
+            val matrix = guiGraphics.pose().last().pose()
+            val fw = w.toFloat()
+            val fh = h.toFloat()
+            val buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX)
+            for (i in 0 until runs) {
+                val x0 = r[i * 4].toFloat()
+                val y0 = r[i * 4 + 1].toFloat()
+                val x1 = r[i * 4 + 2].toFloat()
+                val y1 = r[i * 4 + 3].toFloat()
+                buf.addVertex(matrix, x0, y0, 0f).setUv(x0 / fw, y0 / fh)
+                buf.addVertex(matrix, x0, y1, 0f).setUv(x0 / fw, y1 / fh)
+                buf.addVertex(matrix, x1, y1, 0f).setUv(x1 / fw, y1 / fh)
+                buf.addVertex(matrix, x1, y0, 0f).setUv(x1 / fw, y0 / fh)
+            }
+            BufferUploader.drawWithShader(buf.buildOrThrow())
+            RenderSystem.disableBlend()
+            RenderSystem.defaultBlendFunc()
+            } finally {
+                guiGraphics.pose().popPose()
+            }
+            *///? }
         }
-        return rt
-    }
 
-    private fun destroyHudTarget() {
-        hudTarget?.let { target ->
-            //? if < 1.21.5
-            //val bound = RenderTargetFbo.saveBoundTarget()
-            target.destroyBuffers()
-            //? if < 1.21.5
-            //RenderTargetFbo.restoreBoundTarget(bound)
+        private fun refresh(rt: RenderTarget) {
+            val wasFresh = fresh
+            fresh = false
+            val generation = McItemAtlas.contentGeneration
+            if (generation != atlasGeneration && !GlRenderer.Layer.samplesAtlas(stableLayer, volatileLayer)) atlasGeneration = generation
+            if (!liveStale && generation == atlasGeneration && (wasFresh || !GlRenderer.Layer.dirty(stableLayer, volatileLayer))) return
+            val fbo = RenderTargetFbo.getFboId(rt)
+            if (fbo <= 0) return
+            atlasGeneration = generation
+            gl.capture()
+            try {
+                paint(fbo, rt.width, rt.height)
+            } catch (e: Throwable) {
+                HostErrors.warn("GlHost.blitHud() error", e)
+            } finally {
+                gl.restore()
+            }
         }
-        hudTarget = null
+        //?} else {
+        /*fun blit() {
+            if (!layersReady) return
+            gl.capture()
+            try {
+                val fbo = gl.drawFramebuffer
+                val w = McWindow.viewportWidth()
+                val h = McWindow.viewportHeight()
+                if (w > 0 && h > 0) {
+                    if (GLX.useFbo()) {
+                        cache.draw(fbo, w, h, stableLayer, volatileLayer, liveStale, reads)
+                    } else {
+                        cache.invalidate()
+                        GlRenderer.Layer.draw(fbo, w, h, topDown = false, clear = false, stableLayer, volatileLayer)
+                    }
+                }
+            } catch (e: Throwable) {
+                HostErrors.warn("GlHost.blitHud() error", e)
+            } finally {
+                gl.restore()
+            }
+        }
+        *///?}
+
+        private var stableRenderer: GlRenderer? = null
+        private var volatileRenderer: GlRenderer? = null
+        private val stableLayer = GlRenderer.Layer(coalesce = true)
+        private val volatileLayer = GlRenderer.Layer()
+        private val coverage = GlRenderer.Layer.Coverage()
+        //? if = 1.8.9
+        //private var layersReady = false
+        //? if = 1.8.9
+        //private val cache = GlRenderer.Layer.Cache()
+        //? if > 1.8.9
+        private var fresh = false
+        //? if > 1.8.9
+        private var atlasGeneration = 0
+
+        @Volatile private var liveStale = false
+        private val onLiveStateChanged: (Any) -> Unit = { liveStale = true }
+
+        //? if = 1.8.9 {
+        /*private val reads = GlRenderer.Layer.LiveReads { block ->
+            liveStale = false
+            var painted = false
+            liveReads.observeReads(this, onLiveStateChanged) { painted = block.run() }
+            painted
+        }
+        *///?}
+
+        private fun paint(fbo: Int, w: Int, h: Int) {
+            liveStale = false
+            liveReads.observeReads(this, onLiveStateChanged) {
+                GlRenderer.Layer.draw(fbo, w, h, topDown = true, clear = true, stableLayer, volatileLayer, coverage = coverage)
+            }
+        }
+
+        fun draw(draw: (RenderContext, RenderContext?) -> Unit): Boolean {
+            //? if = 1.21.1 {
+            /*if (vanillaPipeline) {
+                frame = runCatching { GlRenderer().also { draw(RenderContext(it), null) } }
+                    .onFailure { HostErrors.warn("GlHost.drawHudGl() error", it) }
+                    .getOrNull()
+                return frame != null
+            }
+            *///?}
+            //? if = 1.8.9 {
+            /*gl.capture()
+            try {
+                val stable = reuse(stableRenderer).also { stableRenderer = it }
+                val volatile = reuse(volatileRenderer).also { volatileRenderer = it }
+                draw(RenderContext(stable), RenderContext(volatile))
+                stableLayer.take(stable)
+                volatileLayer.take(volatile)
+                cache.touch()
+                layersReady = true
+                return true
+            } catch (e: Throwable) {
+                HostErrors.warn("GlHost.drawHudGl() error", e)
+                return false
+            } finally {
+                gl.restore()
+            }
+            *///?} else {
+            val rt = resolveTarget() ?: return true
+            val fbo = RenderTargetFbo.getFboId(rt)
+            if (fbo <= 0) return true
+            gl.capture()
+            try {
+                val stable = reuse(stableRenderer).also { stableRenderer = it }
+                val volatile = reuse(volatileRenderer).also { volatileRenderer = it }
+                draw(RenderContext(stable), RenderContext(volatile))
+                stableLayer.take(stable)
+                volatileLayer.take(volatile)
+                paint(fbo, rt.width, rt.height)
+                fresh = true
+                atlasGeneration = McItemAtlas.contentGeneration
+                return true
+            } catch (e: Throwable) {
+                HostErrors.warn("GlHost.drawHudGl() error", e)
+                return false
+            } finally {
+                gl.restore()
+            }
+            //?}
+        }
+
+        private fun resolveTarget(): RenderTarget? {
+            val w = McWindow.viewportWidth()
+            val h = McWindow.viewportHeight()
+            if (w <= 0 || h <= 0) return null
+            if (!viewportFitsTexture(w, h)) return null
+
+            var rt = target
+            val needNewTarget = rt == null || rt.width != w || rt.height != h
+            if (needNewTarget) {
+                if (System.currentTimeMillis() - allocFailedAt < ALLOC_RETRY_COOLDOWN_MS) return null
+                destroyTarget()
+                //? if < 1.21.5
+                //val bound = RenderTargetFbo.saveBoundTarget()
+                rt = try {
+                    //? if >= 26.3 {
+                    TextureTarget(
+                        null, w, h,
+                        GpuFormat.RGBA8_UNORM,
+                        GpuFormat.D32_FLOAT,
+                    )
+                    //? } else if >= 26.2 {
+                    /*TextureTarget(null, w, h, true, GpuFormat.RGBA8_UNORM)
+                    *///? } else if >= 1.21.5 {
+                    /*TextureTarget(null, w, h, true)
+                    *///? } elif > 1.8.9 {
+                    /*TextureTarget(w, h, true, Minecraft.ON_OSX)
+                    *///? } else
+                    //RenderTarget(w, h, false)
+                } catch (e: Throwable) {
+                    onAllocFailure(HUD_TARGET, w, h, e)
+                    return null
+                }
+                target = rt
+                //? if < 1.21.5
+                //RenderTargetFbo.restoreBoundTarget(bound)
+
+                //? if >= 1.21.5 {
+                val fboId = RenderTargetFbo.getFboId(rt)
+                if (fboId <= 0) {
+                    LOG.warn("GlHost: hud TextureTarget FBO not ready (id={}), retry next frame", fboId)
+                    target = null
+                    rt.destroyBuffers()
+                    return null
+                }
+                //? }
+            }
+            return rt
+        }
+
+        internal fun destroyTarget() {
+            target?.let { rt ->
+                //? if < 1.21.5
+                //val bound = RenderTargetFbo.saveBoundTarget()
+                rt.destroyBuffers()
+                //? if < 1.21.5
+                //RenderTargetFbo.restoreBoundTarget(bound)
+            }
+            target = null
+        }
+
+        internal fun recreate() {
+            destroyTarget()
+            frame = null
+        }
     }
 
     private var allocFailedAt = 0L
@@ -892,7 +915,6 @@ object GlHost {
 
     private fun onAllocFailure(what: String, w: Int, h: Int, error: Throwable) {
         allocFailedAt = System.currentTimeMillis()
-        destroyHudTarget()
         LOG.error("GlHost: failed to allocate the {}x{} {} target; skipping offscreen frames", w, h, what, error)
         if (!allocReported) {
             allocReported = true
@@ -904,8 +926,7 @@ object GlHost {
 
     fun recreateSurface(width: Int, height: Int) {
         if (width > 0 && height > 0) {
-            destroyHudTarget()
-            hudFrame = null
+            for (layer in hudLayers) layer.recreate()
         }
     }
 }

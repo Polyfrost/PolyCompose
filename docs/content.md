@@ -10,7 +10,7 @@ McSprite("textures/block/stone.png", size = 32.dp)
 ```
 
 - `McItemIcon` draws the item the way the inventory does, durability bar and count included. Pass `decorations = false` to leave the bar and count out, or `countOverride` to show your own text. If you animate the icon's scale (a pickup bounce or a hover zoom), pass the largest scale it reaches as `maxScale`. The icon is then rendered at that resolution from the start, so it stays sharp through the animation without being rendered again
-- `McPlayerFace` shows a player's skin face, with the hat layer unless you pass `hat = false`. Pass a `McHeadStyle` for the other head styles: `LAYERED` draws the hat at 9/8 the size of the face like the player model, reaching `size / 16` past the face on every side. `McPlayerFaces.drawHead` draws the same styles from a canvas
+- `McPlayerFace` shows a player's skin face, with the hat layer unless you pass `hat = false`. Pass a `McHeadStyle` for the other head styles: `LAYERED` draws the hat at 9/8 the size of the face like the player model, reaching `size / 16` past the face on every side. With a style, `shape` clips face and flat heads and `ring` goes around the outside of the head. `LAYERED` heads aren't clipped, and their ring follows the hair overhang unless the skin has no outer layer. `NodeMcPlayerFace` does the same in node trees, with a corner `radius` in place of `shape`. `McPlayerFaces.drawHead` draws the same styles from a canvas, without the clip or ring. If the game hasn't loaded a player's skin, it's downloaded from Mojang. Set `McPlayerFaces.remoteFetchAllowed = false` to stop that: those heads then show the default skin, and switch to the real one once you set it back to `true`
 - `McGuiSprite` draws a GUI sprite and follows the sprite's own nine-slice or tiling rules, so panels and bars stretch the way vanilla stretches them
 - `McSprite` takes a texture path, GUI sprite or block atlas sprite (`kind`), and can draw part of it with `region`
 
@@ -60,6 +60,6 @@ Pass your mod's class loader as the owner when you add images to the cache yours
 
 ## Chroma and emoji
 
-`Modifier.chromaBackground()` and `Modifier.chromaBorder(2.dp)` give you the cycling rainbow look. `chromaBrush()` works anywhere Compose takes a `Brush`, text included.
+`Modifier.chromaBackground()` and `Modifier.chromaBorder(2.dp)` give you the cycling rainbow look. `Modifier.outerBorder(1.dp, color, shape)` draws a border around the outside of a shape instead of over its edge, so it covers none of the content. `chromaBrush()` works anywhere Compose takes a `Brush`, text included.
 
 `CustomEmoji.register(source)` adds your own emoji to all PolyCompose text. `EmojiSource.atlas(bitmap, cell) { codepoint -> index }` cuts them out of a sprite sheet. Close the returned `AutoCloseable` to remove them again.

@@ -8,6 +8,49 @@
 - Quick controller taps between two game ticks are no longer missed with Controlify 4
 - Controller scrolling in Compose screens and the HUD is now rebindable in Controlify 4 (Menu: scroll up/down/left/right) and no longer follows Controlify's GUI secondary navigation binding
 
+## [3.2.2]
+
+- Fixed `McPlayerFaces.layers` not loading downloaded player skins on 26.4
+- Fixed mirrored text drawing its letters unflipped
+- API: `McPlayerFace` and `NodeMcPlayerFace` can draw from `McSkinLayers` instead of a player id
+
+## [3.2.1]
+
+- Compose screens and HUDs are never bigger than vanilla's GUI at the current GUI scale, instead of shrinking by the GUI scale divided by Auto. They no longer get tiny at GUI scale 2 on large windows
+- API: Replaced `LocalGuiScaleFactor` and `McWindow.guiScaleFactor()` with `LocalMaxDensity` and `McWindow.maxDensity()`. UIs that fit themselves to the window cap their density with it
+
+## [3.2.0]
+
+- Fixed the F3 debug screen drawing over PolyCompose screens on 1.8.9 and 1.21.1
+- Fixed glass panels on 1.8.9 hiding HUD elements under them while a HUD cache such as Polydium's draws into its own framebuffer
+- Fixed screens and HUDs drawing at the wrong size when a mod sets a GUI scale that isn't a whole number
+- Fixed heads drawn for the local player (a `null` id) keeping the old skin after an account switch
+- Player heads drawn with a `McHeadStyle` have sharp edges instead of a blurred outer pixel
+- Compose screens and HUDs get smaller when the GUI scale is set below Auto
+- Korean, Chinese and Japanese characters the UI font doesn't have now use a font installed on the system instead of Minecraft's unifont
+- The profiler overlay key is unbound by default. Bind "Toggle profiler overlay" in Controls to use it
+- API: Added `ControllerNavigation`, so controller mods other than Controlify can move focus, press, go back and scroll in Compose screens, 1.8.9 included
+- API: Added `ComposeHost.overrideGuiScale` for mods that set a GUI scale that isn't a whole number
+- API: Added `LocalGuiScaleFactor` and `McWindow.guiScaleFactor()`, the GUI scale divided by the one Auto would pick. UIs that fit themselves to the window can multiply their fit by it so they shrink with the GUI scale too
+- API: Added `McPlayerFaces.remoteFetchAllowed`. Set it to false to stop player heads downloading skins from Mojang. Heads whose skin the game hasn't loaded show the default skin until it's set back to true
+- API: `McPlayerFace` with a `McHeadStyle` takes a `shape` to clip face and flat heads to, and a `ring` colour and `ringWidth` drawn around the outside of the head. On `LAYERED` heads the outline follows the edge of the hair overhang, and skins without an outer layer are drawn like flat heads
+- API: `NodeMcPlayerFace` with a `McHeadStyle` takes a corner `radius`, `ring` and `ringWidth`, and draws them the same way as `McPlayerFace`
+- API: Added `Modifier.outerBorder`, which draws a border around the outside of a shape so it covers none of the content
+
+## [3.1.7]
+
+- Fixed resource packs with core shader overrides, such as Immersive Interfaces, drawing stretched copies of text and icons over the UI
+- Fixed the game freezing or running out of memory when the window has a zero width or height
+- Fixed a screen reopened from its own click opening blank
+- Fixed chroma HUD text freezing on 1.8.9
+- Fixed one HUD failing to recompose freezing every other HUD
+- Faster scrolling in lazy lists and grids, and cached layers are no longer redrawn every frame while they move
+- Faster animated radial gradients
+- HUDs now only composite the parts that were drawn on 1.8.9 and 1.21.1
+- API: Added `BlazeHudLayer` and `GlHost.newHudLayer()` for a second cached HUD layer that can be drawn at another point in the frame
+- API: `ComposeScreen.isPointerOverContent()` tells whether the screen's content would take a click at the mouse (a pointer target, a popup or dialog under it, or a dialog or focusable popup that takes clicks outside itself), so HUD overlays can leave those clicks to the screen
+- API: Added `McSprites.mobEffectSprite` and `McSprites.drawAtlasSprite` to draw vanilla atlas sprites with their live animation frame
+
 ## [3.1.6]
 
 - Fixed the UI failing to render with VulkanMod on Minecraft 1.21.1

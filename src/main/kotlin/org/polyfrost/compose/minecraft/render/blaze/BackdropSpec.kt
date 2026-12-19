@@ -57,5 +57,7 @@ internal class LayerEffect(
         chain.highlight == null && chain.noise == null && chain.liquid == null
 
     fun local(ox: Float, oy: Float) = LayerEffect(chain, x0 - ox, y0 - oy, x1 - ox, y1 - oy, radius, scale)
+
+    fun scaled(k: Float) = LayerEffect(chain, x0 * k, y0 * k, x1 * k, y1 * k, radius * k, scale * k)
 }
 //?}

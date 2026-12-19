@@ -21,6 +21,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
+import kotlin.math.withSign
 
 public abstract class PolyTessellator : PolyRenderer {
     // explicit API mode demands visibility on members of these protected classes, yet the
@@ -476,10 +477,16 @@ public abstract class PolyTessellator : PolyRenderer {
         if (w <= 0f || h <= 0f) return
         val fill = gradient as? PolyImageFill
         val k = deviceScale()
-        val tex = fill?.bitmap ?: if (gradient.linear) ramp(gradient) else boxRaster(gradient, w / h, w * k, h * k)
+        val radial = gradient as? PolyGradient.Radial
+        val tex = fill?.bitmap ?: when {
+            gradient.linear -> ramp(gradient)
+            radial != null -> disc(radial)
+            else -> boxRaster(gradient, w / h, w * k, h * k)
+        }
         if (cpuOnly) return
-        // The atlas packs other textures next to the ramp, so a ramp read past its ends needs a texture of its own to clamp
-        val g = if (fill != null || gradient.linear && !inRamp(gradient, x, y, w, h)) null else atlasBitmap(tex)
+        // The atlas packs other textures next to the ramp, so a ramp read past its ends needs a texture of its own to clamp.
+        val ownTexture = fill != null || radial != null || gradient.linear && !inRamp(gradient, x, y, w, h)
+        val g = if (ownTexture) null else atlasBitmap(tex)
         begin(g?.page ?: bitmapTexture(tex), false)
         val s = state
         shadeSx = s.sx; shadeSy = s.sy; shadeTx = s.tx; shadeTy = s.ty
@@ -505,6 +512,16 @@ public abstract class PolyTessellator : PolyRenderer {
         if (gradient.linear) {
             out[0] = (0.5f + 255f * gradient.position(px, py, shadeX, shadeY, shadeW, shadeH)) / 256f
             out[1] = 0.5f
+        } else if (gradient is PolyGradient.Radial) {
+            val r = gradient.radius * min(shadeW, shadeH)
+            if (r <= 0f) {
+                out[0] = 0f
+                out[1] = 0f
+            } else {
+                val s = 0.5f / (r * PolyGradient.DISC_REACH)
+                out[0] = 0.5f + (px - shadeX - gradient.centerX * shadeW) * s
+                out[1] = 0.5f + (py - shadeY - gradient.centerY * shadeH) * s
+            }
         } else {
             out[0] = (px - shadeX) / shadeW
             out[1] = (py - shadeY) / shadeH
@@ -1191,6 +1208,7 @@ public abstract class PolyTessellator : PolyRenderer {
         if (Character.isEmojiPresentation(cp) || (next == PolyGlyphPage.EMOJI_VARIATION && Character.isEmoji(cp))) {
             r.emoji()?.let { if (it.glyph(cp) != 0) return it }
         }
+        if (PolyGlyphPage.isCjk(cp)) face(r, PolyGlyphPage.SYSTEM_FONT)?.let { if (it.glyph(cp) != 0) return it }
         return face(r, FALLBACK_FONT)
     }
 
@@ -1241,8 +1259,8 @@ public abstract class PolyTessellator : PolyRenderer {
                 bucket = snapped
             }
         }
-        val kx = k * ax / big
-        val ky = k * ay / big
+        val kx = (k * ax / big).withSign(state.sx)
+        val ky = (k * ay / big).withSign(state.sy)
         runFace = face
         runBucket = bucket
         runOutline = outline
@@ -1283,7 +1301,8 @@ public abstract class PolyTessellator : PolyRenderer {
             kernGlyph = if (kernable) id else 0
             val sx = penX * s.sx + s.tx
             if (kx != 1f || ky != 1f) {
-                val phase = if (subpixel) ((sx - floor(sx)) * PolyGlyphPage.SUBPIXELS).toInt() else 0
+                val e = if (kx < 0f) -sx else sx
+                val phase = if (subpixel) ((e - floor(e)) * PolyGlyphPage.SUBPIXELS).toInt() else 0
                 val g = runGlyph(f, id, phase)
                 if (g != null) {
                     val px = sx + (g.offX - phase.toFloat() / PolyGlyphPage.SUBPIXELS) * kx
@@ -1594,6 +1613,9 @@ public abstract class PolyTessellator : PolyRenderer {
     private var shearBase = 0f
 
     private fun glyphQuad(x0: Float, y0: Float, x1: Float, y1: Float, u0: Float, v0: Float, u1: Float, v1: Float, c: Int) {
+        // a quad mirrored on one axis winds backwards, which culling pipelines drop
+        if (x1 < x0) return glyphQuad(x1, y0, x0, y1, u1, v0, u0, v1, c)
+        if (y1 < y0) return glyphQuad(x0, y1, x1, y0, u0, v1, u1, v0, c)
         if (shearX == 0f) return quadPx(x0, y0, x1, y1, u0, v0, u1, v1, c)
         val s0 = shearX * (shearBase - y0)
         val s1 = shearX * (shearBase - y1)
@@ -2185,6 +2207,8 @@ public abstract class PolyTessellator : PolyRenderer {
     }
 
     public open fun shiftedCapture(captured: Any, dx: Float, dy: Float): Any? = null
+
+    public open fun commitShifted(captured: Any) {}
 
     protected fun shiftedBoxes(b: FloatArray, dx: Float, dy: Float): FloatArray {
         if (b.isEmpty()) return b
@@ -4480,7 +4504,8 @@ public abstract class PolyTessellator : PolyRenderer {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?) = size > max
         })
 
-        private val ramps = lru<Pair<List<PolyColor>, List<Float>?>, PolyBitmap>(64)
+        private val ramps = lru<Pair<List<Int>, List<Float>?>, PolyBitmap>(64)
+        private val discs = lru<Pair<List<Int>, List<Float>?>, PolyBitmap>(32)
         private data class BoxKey(val gradient: PolyGradient, val aspect: Int, val w: Int, val h: Int)
 
         private val boxRasters = LinkedHashMap<BoxKey, PolyBitmap>(16, 0.75f, true)
@@ -4724,8 +4749,14 @@ public abstract class PolyTessellator : PolyRenderer {
             return PolyBitmap(w, h, px)
         }
 
+        private inline fun shared(g: PolyGradient, cache: MutableMap<Pair<List<Int>, List<Float>?>, PolyBitmap>, raster: () -> PolyBitmap): PolyBitmap =
+            if (g.colors.any { it.chroma }) raster() else cache.getOrPut(g.colors.map { it.argb } to g.stops, raster)
+
         private fun ramp(g: PolyGradient): PolyBitmap = g.rampBitmap
-            ?: ramps.getOrPut(g.colors to g.stops) { bitmapOf(256, 1) { x, _ -> g.sample(x / 255f) } }.also { g.rampBitmap = it }
+            ?: shared(g, ramps) { bitmapOf(256, 1) { x, _ -> g.sample(x / 255f) } }.also { g.rampBitmap = it }
+
+        private fun disc(g: PolyGradient.Radial): PolyBitmap = g.discBitmap
+            ?: shared(g, discs) { g.rasterDisc() }.also { g.discBitmap = it }
 
         private const val MIN_BOX_SIDE = 16
         private const val MAX_BOX_SIDE = 512

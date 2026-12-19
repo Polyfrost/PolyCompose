@@ -1,6 +1,16 @@
 package org.polyfrost.compose.minecraft.platform
 
 import net.minecraft.client.Minecraft
+import org.polyfrost.compose.host.ComposeHost
+
+//? if = 1.8.9 {
+/*import kotlin.math.abs
+*///?} elif >= 1.21.8 {
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
+//?}
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.render.Window
@@ -68,9 +78,79 @@ object McWindow {
     }
 
     @JvmStatic
+    fun effectiveGuiScale(): Float {
+        val override = ComposeHost.guiScaleOverride()
+        if (override > 0f) return override
+        //? if = 1.8.9 {
+        /*val mc = Minecraft.getInstance()
+        val window = Window(mc)
+        val scale = window.scale
+        val scaledWidth = window.scaledWidth
+        if (scaledWidth <= 0.0) return scale.toFloat()
+        val precise = (mc.width / scaledWidth).toFloat()
+        return if (precise > 0f && precise.isFinite() && abs(precise - scale) > SCALE_EPSILON) precise else scale.toFloat()
+        *///?} elif >= 1.21.8 {
+        val window = Minecraft.getInstance().window
+        return inferredScale(window.width, window.height, window.guiScaledWidth, window.guiScaledHeight, window.guiScale)
+        //?} else
+        //return Minecraft.getInstance().window.guiScale.toFloat()
+    }
+
+    //? if >= 1.21.8 {
+    private fun inferredScale(framebufferW: Int, framebufferH: Int, guiW: Int, guiH: Int, scale: Int): Float {
+        if (scale <= 0 || framebufferW <= 0 || framebufferH <= 0 || guiW <= 0 || guiH <= 0) return scale.toFloat()
+        if (abs(framebufferW - guiW * scale) < scale && abs(framebufferH - guiH * scale) < scale) return scale.toFloat()
+        val low = max(framebufferW.toDouble() / guiW, framebufferH.toDouble() / guiH)
+        val high = min(upperScale(framebufferW, guiW), upperScale(framebufferH, guiH))
+        if (high <= low) return low.toFloat()
+        var step = 1.0
+        repeat(SNAP_DIGITS) {
+            val snapped = ceil(low / step - SNAP_EPSILON) * step
+            if (snapped < high) return snapped.toFloat()
+            step /= 10.0
+        }
+        return low.toFloat()
+    }
+
+    private fun upperScale(framebuffer: Int, gui: Int): Double =
+        if (gui > 1) framebuffer.toDouble() / (gui - 1) else Double.POSITIVE_INFINITY
+
+    private const val SNAP_EPSILON = 1e-6
+    private const val SNAP_DIGITS = 4
+    //?}
+
+    //? if = 1.8.9
+    //private const val SCALE_EPSILON = 1e-3f
+
+    @JvmStatic
+    fun maxDensity(): Float = maxDensity(effectiveGuiScale(), pixelRatio())
+
+    internal fun maxDensity(guiScale: Float, pixelRatio: Float): Float =
+        if (guiScale > 0f && pixelRatio > 0f) guiScale * DENSITY_PER_GUI_PIXEL / pixelRatio else Float.POSITIVE_INFINITY
+
+    private const val DENSITY_PER_GUI_PIXEL = 0.75f
+
+    @JvmStatic
+    fun autoGuiScale(): Int {
+        val client = Minecraft.getInstance()
+        //? if = 1.8.9 {
+        /*var scale = 1
+        while (scale < 1000 && client.width / (scale + 1) >= 320 && client.height / (scale + 1) >= 240) scale++
+        if (client.isUnicode && scale % 2 != 0 && scale != 1) scale--
+        return scale
+        *///?} else
+        return client.window.calculateScale(0, client.options.forceUnicodeFont().get())
+    }
+
+    private var lastPixelRatio = 1f
+
+    @JvmStatic
     fun pixelRatio(): Float {
         val window = windowWidth()
-        return if (window > 0) viewportWidth().toFloat() / window else 1f
+        if (window <= 0 || windowHeight() <= 0) return lastPixelRatio
+        val ratio = viewportWidth().toFloat() / window
+        if (ratio > 0f && ratio.isFinite()) lastPixelRatio = ratio
+        return lastPixelRatio
     }
 
     @JvmStatic

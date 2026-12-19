@@ -551,6 +551,59 @@ class PolyTessellatorTest {
     }
 
     @Test
+    fun sharedDiscFollowsColorChanges() {
+        val r = Recorder()
+        val blue = 0xFF0000FF.toInt()
+        r.rectGradient(0f, 0f, 100f, 100f, PolyGradient.Radial(listOf(PolyColor(0xFFFF0000.toInt()), PolyColor(blue))), 0f)
+        val center = PolyColor(0xFFFF0000.toInt())
+        val g = PolyGradient.Radial(listOf(center, PolyColor(blue)))
+        r.rectGradient(0f, 0f, 100f, 100f, g, 0f)
+        center.argb = 0xFF00FF00.toInt()
+        r.rectGradient(0f, 0f, 100f, 100f, g, 0f)
+        val disc = g.discBitmap!!
+        val i = (PolyGradient.DISC_SIDE / 2 * PolyGradient.DISC_SIDE + PolyGradient.DISC_SIDE / 2) * 4
+        assertTrue(disc.pixels[i].toInt() and 0xFF < 16 && disc.pixels[i + 1].toInt() and 0xFF > 240)
+    }
+
+    @Test
+    fun sharedRampFollowsColorChanges() {
+        val r = Recorder()
+        val blue = 0xFF0000FD.toInt()
+        r.rectGradient(0f, 0f, 100f, 100f, PolyGradient.Linear(listOf(PolyColor(0xFFFD0000.toInt()), PolyColor(blue))), 0f)
+        val start = PolyColor(0xFFFD0000.toInt())
+        val g = PolyGradient.Linear(listOf(start, PolyColor(blue)))
+        r.rectGradient(0f, 0f, 100f, 100f, g, 0f)
+        start.argb = 0xFF00FD00.toInt()
+        r.rectGradient(0f, 0f, 100f, 100f, g, 0f)
+        val ramp = g.rampBitmap!!
+        assertEquals(0, ramp.pixels[0].toInt() and 0xFF)
+        assertEquals(0xFD, ramp.pixels[1].toInt() and 0xFF)
+    }
+
+    @Test
+    fun rerasteredDiscKeepsItsTextureLineage() {
+        val center = PolyColor(0xFFFC0000.toInt())
+        val g = PolyGradient.Radial(listOf(center, PolyColor(0xFF0000FC.toInt())))
+        Recorder().rectGradient(0f, 0f, 100f, 100f, g, 0f)
+        center.argb = 0xFF00FC00.toInt()
+        val first = g.discBitmap!!
+        center.argb = 0xFF0000FC.toInt()
+        val second = g.discBitmap!!
+        assertTrue(first !== second && first.lineage === g && second.lineage === g)
+    }
+
+    @Test
+    fun sharedDiscCacheEvictsAfterColorChanges() {
+        val r = Recorder()
+        val center = PolyColor(0xFFFE0000.toInt())
+        r.rectGradient(0f, 0f, 100f, 100f, PolyGradient.Radial(listOf(center, PolyColor(0xFF0000FE.toInt()))), 0f)
+        center.argb = 0xFF00FE00.toInt()
+        for (i in 0 until 40) r.rectGradient(0f, 0f, 100f, 100f, PolyGradient.Radial(listOf(PolyColor(0xFF800000.toInt() or i), PolyColor(0xFF000000.toInt()))), 0f)
+        val discs = PolyTessellator::class.java.getDeclaredField("discs").apply { isAccessible = true }.get(null) as Map<*, *>
+        assertTrue(discs.size <= 32)
+    }
+
+    @Test
     fun gradientPathsSampleTheRampAndBatchWithShapes() {
         PolyCompose.install()
         val r = Recorder()
@@ -812,6 +865,35 @@ class PolyTessellatorTest {
             val b = Recorder().run { text("a", 10f, 20f, -1, PolyFont("skew", 4f), 0f, 0.5f); done() }.single()
             val corners = (0 until b.colors.size).map { b.verts[it * 4] to b.verts[it * 4 + 1] }.toSet()
             assertEquals(setOf(12f to 16f, 14f to 16f, 10f to 20f, 12f to 20f), corners)
+        } finally {
+            PolyGlyphPage.rasterizer = old
+        }
+    }
+
+    @Test
+    fun mirroredTextFlipsGlyphsInPlace() {
+        val face = object : PolyGlyphPage.Face {
+            override fun glyph(codepoint: Int) = 1
+            override fun advance(glyph: Int) = 1f
+            // like stb, a non-positive pixel size rasterizes nothing
+            override fun raster(glyph: Int, pixelSize: Float) = if (pixelSize > 0f) PolyGlyphPage.Raster(0, -4, 2, 4, ByteArray(8) { -1 }) else null
+        }
+        val old = PolyGlyphPage.rasterizer
+        PolyGlyphPage.rasterizer = object : PolyGlyphPage.Rasterizer { override fun face(name: String) = face }
+        try {
+            for (sy in listOf(1f, -1f)) for (x in listOf(10f, 10.25f)) {
+                fun bounds(draw: Recorder.() -> Unit): List<Float> {
+                    val b = Recorder().run { scale(-1f, sy); draw(); done() }.single()
+                    assertWinding(b)
+                    val xs = (0 until 4).map { b.verts[it * 4] }
+                    val ys = (0 until 4).map { b.verts[it * 4 + 1] }
+                    assertTrue(b.verts[xs.indexOf(xs.max()) * 4 + 2] < b.verts[xs.indexOf(xs.min()) * 4 + 2], "texture not mirrored at scale -1, $sy, x $x")
+                    return listOf(xs.min(), ys.min(), xs.max(), ys.max())
+                }
+                val top = if (sy > 0f) 16f else -20f
+                assertEquals(listOf(-12f, top, -10f, top + 4f), bounds { text("a", x, 20f, -1, PolyFont("mirror", 4f)) })
+                assertEquals(listOf(-13f, top - 1f, -9f, top + 5f), bounds { textOutline("a", x, 20f, -1, PolyFont("mirror", 4f), 1f) })
+            }
         } finally {
             PolyGlyphPage.rasterizer = old
         }

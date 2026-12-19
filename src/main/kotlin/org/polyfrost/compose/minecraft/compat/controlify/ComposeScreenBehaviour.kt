@@ -1,9 +1,6 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
 //? if controlify4 {
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.geometry.Offset
-import com.mojang.blaze3d.platform.InputConstants
 import dev.isxander.controlify.api.action.ActionAccessor
 import dev.isxander.controlify.api.action.BuiltinActions
 import dev.isxander.controlify.api.controller.Controller
@@ -13,7 +10,6 @@ import dev.isxander.controlify.api.screenop.ScreenContext
 import dev.isxander.controlify.api.screenop.SnapPoint
 import dev.isxander.controlify.impl.controller.ControllerImpl
 import java.util.function.Consumer
-import kotlin.math.abs
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
@@ -21,24 +17,20 @@ import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.host.controller.ControllerButton
 import org.polyfrost.compose.host.controller.ControllerGuide
-import org.polyfrost.compose.host.controller.Controllers
+import org.polyfrost.compose.host.controller.NavigationDirection
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
-
-//? if >= 26.3 {
-import org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_APPLICATION
-//?} else
-//import org.lwjgl.glfw.GLFW.GLFW_KEY_MENU
+import org.polyfrost.compose.minecraft.screen.ScreenNavigator
 
 internal class ComposeScreenBehaviour(private val context: ScreenContext<out ComposeScreen>) : ScreenBehaviour {
-    private class Direction(val action: ActionAccessor, val focus: FocusDirection, val arrow: Int) {
+    private class Direction(val action: ActionAccessor, val direction: NavigationDirection) {
         var held = false
     }
 
     private val directions = listOf(
-        Direction(BuiltinActions.GUI_NAVI_UP, FocusDirection.Up, InputConstants.KEY_UP),
-        Direction(BuiltinActions.GUI_NAVI_DOWN, FocusDirection.Down, InputConstants.KEY_DOWN),
-        Direction(BuiltinActions.GUI_NAVI_LEFT, FocusDirection.Left, InputConstants.KEY_LEFT),
-        Direction(BuiltinActions.GUI_NAVI_RIGHT, FocusDirection.Right, InputConstants.KEY_RIGHT),
+        Direction(BuiltinActions.GUI_NAVI_UP, NavigationDirection.Up),
+        Direction(BuiltinActions.GUI_NAVI_DOWN, NavigationDirection.Down),
+        Direction(BuiltinActions.GUI_NAVI_LEFT, NavigationDirection.Left),
+        Direction(BuiltinActions.GUI_NAVI_RIGHT, NavigationDirection.Right),
     )
 
     private val screen: ComposeScreen
@@ -46,8 +38,7 @@ internal class ComposeScreenBehaviour(private val context: ScreenContext<out Com
 
     override fun handleNavigation(controller: Controller, next: Runnable) {
         if (!context.isVirtualMouseEnabled) {
-            screen.controllerRetryPending()
-            screen.controllerKeepFocus(restore = Controllers.isActive)
+            ScreenNavigator.trackFromControlify(screen)
             navigate(controller)
             switchTabs(controller)
         }
@@ -60,7 +51,7 @@ internal class ComposeScreenBehaviour(private val context: ScreenContext<out Com
         for ((i, direction) in directions.withIndex()) {
             if (!direction.action.on(controller).pulse().consumeAllPulses()) continue
             if (!wasHeld[i]) MixedInput.usedController()
-            if (screen.controllerNavigate(direction.focus, direction.arrow)) context.notifyNavigation(controller)
+            if (ScreenNavigator.move(screen, direction.direction)) context.notifyNavigation(controller)
             return
         }
     }
@@ -68,8 +59,7 @@ internal class ComposeScreenBehaviour(private val context: ScreenContext<out Com
     private fun switchTabs(controller: Controller) {
         for (button in ComposeGuiActions.TAB_BUTTONS) {
             if (!ComposeGuiActions.justPressed(controller, button) || screen.controllerButton(button)) continue
-            val forward = button == ControllerButton.RIGHT_BUMPER || button == ControllerButton.RIGHT_TRIGGER
-            screen.controllerMoveFocus(if (forward) FocusDirection.Next else FocusDirection.Previous)
+            ScreenNavigator.cycleFocus(screen, button)
             return
         }
     }
@@ -86,10 +76,7 @@ internal class ComposeScreenBehaviour(private val context: ScreenContext<out Com
     }
 
     private fun back() {
-        if (!screen.controllerBack() && screen.shouldCloseOnEsc()) {
-            context.playClickSound()
-            screen.onClose()
-        }
+        ScreenNavigator.back(screen) { context.playClickSound() }
     }
 
     private fun interact(controller: Controller) {
@@ -102,13 +89,10 @@ internal class ComposeScreenBehaviour(private val context: ScreenContext<out Com
         if (!guarded && backPressed) back()
         if (!guarded) {
             for (button in ComposeGuiActions.ACTION_BUTTONS) {
-                if (!ComposeGuiActions.justPressed(controller, button)) continue
-                if (!screen.controllerButton(button) && button == ControllerButton.X) screen.controllerTap(MENU_KEY)
+                if (ComposeGuiActions.justPressed(controller, button)) ScreenNavigator.press(screen, button)
             }
         }
-        val stick = ComposeGuiActions.scroll(controller)
-        val scroll = Offset(stick.x * abs(stick.x), stick.y * abs(stick.y))
-        if (scroll != Offset.Zero) screen.controllerScroll(scroll * SCROLL_STEP)
+        ScreenNavigator.scroll(screen, ComposeGuiActions.scroll(controller))
     }
 
     override fun collectSnapPoints(output: Consumer<SnapPoint>, next: Runnable) {
@@ -178,15 +162,9 @@ internal class ComposeScreenBehaviour(private val context: ScreenContext<out Com
     }
 
     private companion object {
-        const val SCROLL_STEP = 60f
         const val GUIDE_MARGIN = 4
         const val GUIDE_LINE_GAP = 2
         const val GUIDE_SPACING = 12
-
-        //? if >= 26.3 {
-        const val MENU_KEY = SDL_SCANCODE_APPLICATION
-        //?} else
-        //const val MENU_KEY = GLFW_KEY_MENU
 
         @Volatile
         var guideSettingBroken = false

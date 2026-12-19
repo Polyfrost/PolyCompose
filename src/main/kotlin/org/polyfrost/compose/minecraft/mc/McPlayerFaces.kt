@@ -8,7 +8,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mojang.authlib.GameProfile
@@ -20,6 +25,7 @@ import java.nio.charset.StandardCharsets
 import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import net.minecraft.client.Minecraft
 import net.minecraft.resources.Identifier
@@ -33,7 +39,10 @@ import org.polyfrost.compose.minecraft.platform.RenderThread
 import org.polyfrost.compose.mc.McHeadBake
 import org.polyfrost.compose.render.FilterQuality
 import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.RenderContext
+import org.polyfrost.compose.render.outerBorder
+import org.polyfrost.compose.render.snappedRect
 import org.slf4j.LoggerFactory
 
 //? if >= 1.21.4 {
@@ -72,12 +81,22 @@ class McSkinLayers internal constructor(
 
     val flattened: PolyBitmap by lazy { if (hasHat) McHeadBake.flat(face, hat) else face }
 
+    /** The 3D head in white with its alpha kept, tinted to draw outlines */
+    internal val layeredSilhouette: PolyBitmap by lazy {
+        val head = bitmap(McHeadStyle.LAYERED)
+        val out = head.pixels.copyOf()
+        for (i in out.indices step 4) out.fill(-1, i, i + 3)
+        PolyBitmap(head.width, head.height, out)
+    }
+
     fun bitmap(style: McHeadStyle): PolyBitmap = when {
         !hasHat || style == McHeadStyle.FACE -> face
         style == McHeadStyle.FLAT -> flattened
         else -> layered
     }
 }
+
+internal class SkinHead(val pixels: PolyBitmap, val hasHat: Boolean)
 
 sealed interface McSkinLayersResult {
     data object Pending : McSkinLayersResult
@@ -119,9 +138,12 @@ object McPlayerFaces {
         @Volatile var lastUsed = 0L
     }
 
+    private object FetchDisabled : RuntimeException(null, null, false, false)
+
     private class TextureLayers(val result: McSkinLayersResult, val readAt: Long, val location: Identifier?, val owner: Any?)
 
     private val revisionState = mutableIntStateOf(0)
+    @Volatile private var lastLocalId: UUID? = null
     private val entries = lru<UUID, Entry>()
     private val fetchQueue = ArrayDeque<Entry>()
     private var activeFetches = 0
@@ -132,9 +154,29 @@ object McPlayerFaces {
     @Volatile private var hooksQueued = false
     private var ticks = 0
 
+    /**
+     * Whether skins the client has not loaded may be requested from Mojang's session server.
+     * When false, heads come from skins the client already has or the default skin.
+     */
+    @JvmStatic
+    @Volatile
+    var remoteFetchAllowed: Boolean = true
+        set(value) {
+            val reopened = value && !field
+            field = value
+            if (reopened) bump()
+        }
+
     @JvmStatic
     val revision: Int
         get() = revisionState.intValue
+
+    internal fun checkLocalPlayer() {
+        val id = localPlayerId()
+        if (id == lastLocalId) return
+        lastLocalId = id
+        bump()
+    }
 
     @JvmStatic
     fun localPlayerId(): UUID? = runCatching {
@@ -174,7 +216,7 @@ object McPlayerFaces {
         val (namespace, path) = defaultSkin(id)
         val key = "$namespace:$path"
         synchronized(defaults) { if (defaults.containsKey(key)) return defaults[key] }
-        val layers = McResources.image(namespace, path)?.let { buildLayers(key, it, opaqueFace = true) }
+        val layers = McResources.image(namespace, path)?.let(::headOf)?.let { buildLayers(key, it, opaqueFace = true) }
         synchronized(defaults) { defaults[key] = layers }
         return layers
     }
@@ -198,8 +240,8 @@ object McPlayerFaces {
             Download.PENDING -> McSkinLayersResult.Pending
             Download.FAILED -> McSkinLayersResult.Unreadable
             Download.DONE -> {
-                val bitmap = readTexture(location) ?: McResources.image(location.namespace, location.path)
-                bitmap?.let { buildLayers(texture, it, opaqueFace = false) }?.let(McSkinLayersResult::Loaded)
+                val head = readHead(location) ?: McResources.image(location.namespace, location.path)?.let(::headOf)
+                head?.let { buildLayers(texture, it, opaqueFace = false) }?.let(McSkinLayersResult::Loaded)
                     ?: if (awaitingUpload(location)) McSkinLayersResult.Pending else McSkinLayersResult.Unreadable
             }
         }
@@ -228,10 +270,64 @@ object McPlayerFaces {
         tint: Int = -1,
     ) {
         if (size <= 0f || tint ushr 24 == 0) return
-        val overhang = if (style == McHeadStyle.LAYERED && layers.hasHat) size / 16f else 0f
-        val side = size + 2f * overhang
+        val (left, top, w, h) = headRect(ctx, layers, x, y, size, style)
         val v0 = if (flip) 1f else 0f
-        ctx.renderer.image(layers.bitmap(style), x - overhang, y - overhang, side, side, 0f, v0, 1f, 1f - v0, tint, FilterQuality.None)
+        ctx.renderer.image(layers.bitmap(style), left, top, w, h, 0f, v0, 1f, 1f - v0, tint, FilterQuality.None)
+    }
+
+    /**
+     * Outlines [drawHead]'s 3D head, hair included. [width] is rounded to whole screen pixels so every side comes out
+     * equally thick
+     */
+    internal fun drawLayeredOutline(ctx: RenderContext, layers: McSkinLayers, x: Float, y: Float, size: Float, flip: Boolean, width: Float, color: Int) {
+        val alpha = color ushr 24
+        if (size <= 0f || width <= 0f || alpha == 0) return
+        val device = ctx.deviceScale().takeIf { it > 0f && it.isFinite() } ?: 1f
+        val step = (width * device).roundToInt().coerceAtLeast(1) / device
+        val (left, top, w, h) = headRect(ctx, layers, x, y, size, McHeadStyle.LAYERED)
+        val v0 = if (flip) 1f else 0f
+        val mask = layers.layeredSilhouette
+        val opaque = color or (0xFF shl 24)
+        if (alpha < 255) ctx.saveLayerAlpha(alpha / 255f)
+        for (dx in -1..1) for (dy in -1..1) {
+            if (dx == 0 && dy == 0) continue
+            ctx.renderer.image(mask, left + dx * step, top + dy * step, w, h, 0f, v0, 1f, 1f - v0, opaque, FilterQuality.None)
+        }
+        if (alpha < 255) ctx.restore()
+    }
+
+    /** Draws [layers] the way [NodeMcPlayerFace] does */
+    internal fun drawStyled(
+        ctx: RenderContext,
+        layers: McSkinLayers,
+        x: Float,
+        y: Float,
+        size: Float,
+        style: McHeadStyle,
+        flip: Boolean,
+        radius: Float,
+        ring: PolyColor?,
+        ringWidth: Float,
+    ) {
+        if (style == McHeadStyle.LAYERED && layers.hasHat) {
+            if (ring != null) drawLayeredOutline(ctx, layers, x, y, size, flip, ringWidth, ring.argb)
+            drawHead(ctx, layers, x, y, size, style, flip)
+            return
+        }
+        val (left, top, w, h) = ctx.snappedRect(x, y, size, size)
+        if (radius > 0f) {
+            ctx.save()
+            ctx.clipRRect(left, top, w, h, radius)
+        }
+        drawHead(ctx, layers, x, y, size, style, flip)
+        if (radius > 0f) ctx.restore()
+        val half = ringWidth / 2f
+        if (ring != null) ctx.rectStroke(left - half, top - half, w + ringWidth, h + ringWidth, ring, ringWidth, if (radius > 0f) radius + half else 0f)
+    }
+
+    private fun headRect(ctx: RenderContext, layers: McSkinLayers, x: Float, y: Float, size: Float, style: McHeadStyle): FloatArray {
+        val overhang = if (style == McHeadStyle.LAYERED && layers.hasHat) size / 16f else 0f
+        return ctx.snappedRect(x - overhang, y - overhang, size + 2f * overhang, size + 2f * overhang)
     }
 
     @JvmStatic
@@ -249,6 +345,13 @@ object McPlayerFaces {
         }
         bump()
     }
+
+    //? if >= 26.4 {
+    internal fun skinDownloaded(key: String) {
+        synchronized(textures) { textures.remove(key) }
+        bump()
+    }
+    //?}
 
     private fun ensureHooks() {
         if (!RenderThread.isCurrent()) {
@@ -290,7 +393,7 @@ object McPlayerFaces {
         val read = when {
             location == null || download(location) != Download.DONE -> null
             key == defaultKey(entry.id) -> replacedDefault(location)?.let { buildLayers(key, it, opaqueFace = true) } ?: defaultLayers(entry.id)
-            else -> runCatching { readTexture(location) ?: McResources.image(location.namespace, location.path) }.getOrNull()
+            else -> runCatching { readHead(location) ?: McResources.image(location.namespace, location.path)?.let(::headOf) }.getOrNull()
                 ?.let { buildLayers(key!!, it, opaqueFace = true) }
         }
         if (read != null) {
@@ -306,6 +409,7 @@ object McPlayerFaces {
     }
 
     private fun ensureFetch(entry: Entry) {
+        if (!remoteFetchAllowed) return
         synchronized(entry) {
             if (entry.settled || entry.fetching) return
             entry.fetching = true
@@ -336,6 +440,10 @@ object McPlayerFaces {
 
     private fun fetch(entry: Entry) {
         val outcome = runCatching { download(entry.id) }
+        if (outcome.exceptionOrNull() === FetchDisabled) {
+            entry.fetching = false
+            return
+        }
         val layers = outcome.getOrNull()
         if (outcome.isSuccess) {
             RenderThread.schedule {
@@ -358,13 +466,15 @@ object McPlayerFaces {
     }
 
     private fun download(id: UUID): McSkinLayers? {
+        if (!remoteFetchAllowed) throw FetchDisabled
         val profile = httpGet("https://sessionserver.mojang.com/session/minecraft/profile/${id.toString().replace("-", "")}") ?: return null
         val encoded = TEXTURES_VALUE.find(String(profile, StandardCharsets.UTF_8))?.groupValues?.get(1) ?: return null
         val textures = String(Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8)
         val url = SKIN_URL.find(textures)?.groupValues?.get(1) ?: return null
+        if (!remoteFetchAllowed) throw FetchDisabled
         val bytes = httpGet(url) ?: return null
         val skin = PolyBitmap.decode(bytes) ?: return null
-        return buildLayers(url, skin, opaqueFace = true)
+        return headOf(skin)?.let { buildLayers(url, it, opaqueFace = true) }
     }
 
     private fun httpGet(url: String): ByteArray? {
@@ -455,9 +565,9 @@ object McPlayerFaces {
 
     private fun textureOwner(location: Identifier): Any? = runCatching { Minecraft.getInstance().textureManager.getTexture(location) }.getOrNull()
 
-    private fun replacedDefault(location: Identifier): PolyBitmap? {
+    private fun replacedDefault(location: Identifier): SkinHead? {
         //? if >= 1.21.4 {
-        return runCatching { readTexture(location) }.getOrNull()
+        return runCatching { readHead(location) }.getOrNull()
         //?} else
         //return null
     }
@@ -474,26 +584,25 @@ object McPlayerFaces {
         *///?}
     }
 
-    private fun readTexture(location: Identifier): PolyBitmap? {
+    private fun readHead(location: Identifier): SkinHead? {
         //? if >= 26.4 {
-        // shortcut: 26.4 keeps no CPU copy of uploaded textures, so downloaded skins fall back to the HTTP fetch; add a GPU readback if that proves insufficient
-        return null
+        return SkinHeads.get(location)
         //?} elif >= 1.21.4 {
         /*val texture = Minecraft.getInstance().textureManager.getTexture(location) as? DynamicTexture ?: return null
         val image: NativeImage? = texture.pixels
         if (image == null) return null
-        return fromNative(image)
+        return fromNative(image)?.let(::headOf)
         *///?} elif > 1.8.9 {
         /*val texture = Minecraft.getInstance().textureManager.getTexture(location) ?: return null
-        return glRead(texture.id)
+        return glRead(texture.id)?.let(::headOf)
         *///?} else {
         /*val texture = Minecraft.getInstance().textureManager.getTexture(location) ?: return null
-        return glRead(texture.glId)
+        return glRead(texture.glId)?.let(::headOf)
         *///?}
     }
 
     //? if >= 1.21.4 {
-    private fun fromNative(image: NativeImage): PolyBitmap? {
+    internal fun fromNative(image: NativeImage): PolyBitmap? {
         val w = image.width
         val h = image.height
         if (w <= 0 || h <= 0 || w > MAX_SKIN_SIDE || h > MAX_SKIN_SIDE) return null
@@ -548,33 +657,43 @@ object McPlayerFaces {
     }
     *///?}
 
-    private fun buildLayers(texture: String, skin: PolyBitmap, opaqueFace: Boolean): McSkinLayers? {
+    internal fun headOf(skin: PolyBitmap): SkinHead? {
         val scale = skin.width / 64
         if (scale < 1 || skin.height < 16 * scale) return null
         val step = minOf(scale, MAX_LAYER_SCALE)
         val size = 8 * step
         val legacy = skin.height <= 32 * scale
         val hasHat = !legacy || !isOpaque(skin, 32 * scale, 0, 64 * scale, 32 * scale)
-        fun layer(u: Int, opaque: Boolean, visible: Boolean): PolyBitmap {
-            val out = ByteArray(size * size * 4)
-            if (!visible) return PolyBitmap(size, size, out)
+        val width = 2 * size
+        val out = ByteArray(width * size * 4)
+        fun copy(u: Int, dx: Int) {
             for (y in 0 until size) {
                 val sy = 8 * scale + y * scale / step
                 for (x in 0 until size) {
-                    val sx = u * scale + x * scale / step
-                    val s = (sy * skin.width + sx) * 4
-                    val o = (y * size + x) * 4
-                    out[o] = skin.pixels[s]
-                    out[o + 1] = skin.pixels[s + 1]
-                    out[o + 2] = skin.pixels[s + 2]
-                    out[o + 3] = if (opaque) 0xFF.toByte() else skin.pixels[s + 3]
+                    val s = (sy * skin.width + u * scale + x * scale / step) * 4
+                    skin.pixels.copyInto(out, (y * width + dx + x) * 4, s, s + 4)
                 }
             }
+        }
+        copy(8, 0)
+        if (hasHat) copy(40, size)
+        return SkinHead(PolyBitmap(width, size, out), hasHat)
+    }
+
+    private fun buildLayers(texture: String, head: SkinHead, opaqueFace: Boolean): McSkinLayers {
+        val size = head.pixels.height
+        fun layer(dx: Int, opaque: Boolean): PolyBitmap {
+            val out = ByteArray(size * size * 4)
+            for (y in 0 until size) {
+                val s = (y * 2 * size + dx) * 4
+                head.pixels.pixels.copyInto(out, y * size * 4, s, s + size * 4)
+            }
+            if (opaque) for (i in 3 until out.size step 4) out[i] = 0xFF.toByte()
             return PolyBitmap(size, size, out)
         }
-        val face = layer(8, opaqueFace, true)
-        val hat = layer(40, false, hasHat)
-        return McSkinLayers(texture, face, hat, hasHat && (3 until hat.pixels.size step 4).any { hat.pixels[it] != 0.toByte() })
+        val face = layer(0, opaqueFace)
+        val hat = layer(size, false)
+        return McSkinLayers(texture, face, hat, head.hasHat && (3 until hat.pixels.size step 4).any { hat.pixels[it] != 0.toByte() })
     }
 
     private fun isOpaque(skin: PolyBitmap, x0: Int, y0: Int, x1: Int, y1: Int): Boolean {
@@ -598,6 +717,7 @@ private fun KeepFaceFresh(id: UUID?) {
     LaunchedEffect(id) {
         while (true) {
             delay(FACE_REFRESH_MS)
+            if (id == null) McPlayerFaces.checkLocalPlayer()
             McPlayerFaces.layers(id)
         }
     }
@@ -652,6 +772,87 @@ fun NodeMcPlayerFace(
     NodeCanvas(modifier.size(size, size), onDraw = onDraw)
 }
 
+/**
+ * Draws [id]'s head in [style]. Face and flat heads are clipped to [shape] with [ring] around it, [ringWidth] past the
+ * box. 3D heads draw `size / 16` plus [ringWidth] past the box and [ring] follows their outline instead, unless the skin
+ * has no outer layer, in which case they are drawn like flat heads
+ */
+@Composable
+fun McPlayerFace(
+    id: UUID?,
+    style: McHeadStyle,
+    modifier: Modifier = Modifier,
+    size: Dp = 16.dp,
+    flip: Boolean = false,
+    shape: Shape = RectangleShape,
+    ring: Color? = null,
+    ringWidth: Dp = 1.dp,
+) {
+    KeepFaceFresh(id)
+    FaceBox(McPlayerFaces.revision.let { McPlayerFaces.layers(id) }, style, modifier, size, flip, shape, ring, ringWidth)
+}
+
+/** [McPlayerFace] drawn from [layers] instead of an id */
+@Composable
+fun McPlayerFace(
+    layers: McSkinLayers,
+    style: McHeadStyle,
+    modifier: Modifier = Modifier,
+    size: Dp = 16.dp,
+    flip: Boolean = false,
+    shape: Shape = RectangleShape,
+    ring: Color? = null,
+    ringWidth: Dp = 1.dp,
+) {
+    FaceBox(layers, style, modifier, size, flip, shape, ring, ringWidth)
+}
+
+@Composable
+private fun FaceBox(
+    layers: McSkinLayers?,
+    style: McHeadStyle,
+    modifier: Modifier,
+    size: Dp,
+    flip: Boolean,
+    shape: Shape,
+    ring: Color?,
+    ringWidth: Dp,
+) {
+    val layered = style == McHeadStyle.LAYERED && layers?.hasHat == true
+    var box = modifier.size(size)
+    if (!layered && ring != null) box = box.outerBorder(ringWidth, ring, shape)
+    if (!layered && shape != RectangleShape) box = box.clip(shape)
+    val outline = if (layered) ring?.toArgb() else null
+    Box(
+        box.drawBehind {
+            if (layers == null) return@drawBehind
+            val side = minOf(this.size.width, this.size.height)
+            val x = (this.size.width - side) / 2f
+            val y = (this.size.height - side) / 2f
+            val width = ringWidth.toPx()
+            drawPoly {
+                if (outline != null) McPlayerFaces.drawLayeredOutline(it, layers, x, y, side, flip, width, outline)
+                McPlayerFaces.drawHead(it, layers, x, y, side, style, flip)
+            }
+        },
+    )
+}
+
+@Composable
+fun McPlayerFace(
+    profile: GameProfile,
+    style: McHeadStyle,
+    modifier: Modifier = Modifier,
+    size: Dp = 16.dp,
+    flip: Boolean = false,
+    shape: Shape = RectangleShape,
+    ring: Color? = null,
+    ringWidth: Dp = 1.dp,
+) {
+    McPlayerFace(profile.id, style, modifier, size, flip, shape, ring, ringWidth)
+}
+
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @Composable
 fun McPlayerFace(
     id: UUID?,
@@ -660,21 +861,10 @@ fun McPlayerFace(
     size: Dp = 16.dp,
     flip: Boolean = false,
 ) {
-    KeepFaceFresh(id)
-    Box(
-        modifier
-            .size(size)
-            .drawBehind {
-                McPlayerFaces.revision
-                val layers = McPlayerFaces.layers(id) ?: return@drawBehind
-                val side = minOf(this.size.width, this.size.height)
-                val x = (this.size.width - side) / 2f
-                val y = (this.size.height - side) / 2f
-                drawPoly { McPlayerFaces.drawHead(it, layers, x, y, side, style, flip) }
-            },
-    )
+    McPlayerFace(id, style, modifier, size, flip)
 }
 
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @Composable
 fun McPlayerFace(
     profile: GameProfile,
@@ -686,6 +876,58 @@ fun McPlayerFace(
     McPlayerFace(profile.id, style, modifier, size, flip)
 }
 
+/** [McPlayerFace] for node trees, with a corner [radius] in place of a shape */
+@Composable
+fun NodeMcPlayerFace(
+    id: UUID?,
+    style: McHeadStyle,
+    size: Float = 16f,
+    modifier: PolyModifier = PolyModifier,
+    flip: Boolean = false,
+    radius: Float = 0f,
+    ring: PolyColor? = null,
+    ringWidth: Float = 1f,
+) {
+    KeepFaceFresh(id)
+    NodeFace(McPlayerFaces.revision.let { McPlayerFaces.layers(id) }, style, size, modifier, flip, radius, ring, ringWidth)
+}
+
+/** [NodeMcPlayerFace] drawn from [layers] instead of an id */
+@Composable
+fun NodeMcPlayerFace(
+    layers: McSkinLayers,
+    style: McHeadStyle,
+    size: Float = 16f,
+    modifier: PolyModifier = PolyModifier,
+    flip: Boolean = false,
+    radius: Float = 0f,
+    ring: PolyColor? = null,
+    ringWidth: Float = 1f,
+) {
+    NodeFace(layers, style, size, modifier, flip, radius, ring, ringWidth)
+}
+
+@Composable
+private fun NodeFace(
+    layers: McSkinLayers?,
+    style: McHeadStyle,
+    size: Float,
+    modifier: PolyModifier,
+    flip: Boolean,
+    radius: Float,
+    ring: PolyColor?,
+    ringWidth: Float,
+) {
+    val onDraw: RenderContext.(Float, Float, Float, Float) -> Unit = remember(layers, style, flip, radius, ring, ringWidth) {
+        { x, y, w, h ->
+            val side = minOf(w, h)
+            if (layers != null) McPlayerFaces.drawStyled(this, layers, x + (w - side) / 2f, y + (h - side) / 2f, side, style, flip, radius, ring, ringWidth)
+        }
+    }
+    NodeCanvas(modifier.size(size, size), onDraw = onDraw)
+}
+
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @Composable
 fun NodeMcPlayerFace(
     id: UUID?,
@@ -694,14 +936,5 @@ fun NodeMcPlayerFace(
     modifier: PolyModifier = PolyModifier,
     flip: Boolean = false,
 ) {
-    KeepFaceFresh(id)
-    val revision = McPlayerFaces.revision
-    val onDraw: RenderContext.(Float, Float, Float, Float) -> Unit = remember(revision, id, style, flip) {
-        { x, y, w, h ->
-            val layers = McPlayerFaces.layers(id)
-            val side = minOf(w, h)
-            if (layers != null) McPlayerFaces.drawHead(this, layers, x + (w - side) / 2f, y + (h - side) / 2f, side, style, flip)
-        }
-    }
-    NodeCanvas(modifier.size(size, size), onDraw = onDraw)
+    NodeMcPlayerFace(id, style, size, modifier, flip)
 }
