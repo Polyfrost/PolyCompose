@@ -4,7 +4,6 @@ mod.version = "3.2.1"
 mod.group = "org.polyfrost"
 mod.description = "Library mod for building Minecraft screens and overlays with Compose."
 
-deps.fabric_loader = "0.19.5"
 deps.fabric_language_kotlin = "1.14.4+kotlin.2.5.0"
 deps.kotlinx_coroutines = "1.11.0"
 deps.annotations = "26.1.0"
@@ -56,5 +55,4 @@ deps.fabric_resource_loader = "v1"
 deps.controlify = "3.5.3+mc26.3"
 
 ["26.4"]
-deps.fabric_loader = "0.20.1"
 deps.fabric_resource_loader = "v1"
