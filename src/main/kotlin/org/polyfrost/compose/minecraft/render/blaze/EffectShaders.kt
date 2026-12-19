@@ -24,10 +24,12 @@ internal object EffectShaders {
     private const val PROBE_SOURCE = "void main() {}"
     private const val CUSTOM_PREFIX = "effect/custom/"
     private const val INCLUDE = "/assets/polycompose/shaders/include/poly_effect.glsl"
+
     //? if >= 26.3 {
     private const val HEADER = "#version 330\n#extension GL_ARB_separate_shader_objects : require\n"
     private const val INPUT = "layout(location = 0) in"
     private const val OUTPUT = "layout(location = 0) out"
+
     //?} else {
     /*private const val HEADER = "#version 330\n"
     private const val INPUT = "in"
@@ -47,6 +49,7 @@ internal object EffectShaders {
     @JvmStatic
     fun source(path: String): String? = if (path == PROBE) PROBE_SOURCE else sources[path]
 
+    // any failure of the probe means the shader hook is not usable
     @Suppress("TooGenericExceptionCaught")
     fun hookActive(): Boolean {
         if (hook >= 0) return hook == 1

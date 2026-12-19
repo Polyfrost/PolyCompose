@@ -23,6 +23,7 @@ import org.polyfrost.compose.minecraft.render.blaze.KeptMeshScissor;
 import org.polyfrost.compose.minecraft.render.blaze.KeptMeshes;
 import org.polyfrost.compose.minecraft.render.blaze.LiquidGlass;
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -37,9 +38,13 @@ import java.util.function.Supplier;
 
 @Mixin(GuiRenderer.class)
 public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
-    @Shadow @Final private List<?> draws;
-    @Unique private static int polycompose$renderDepth;
-    @Unique private static boolean polycompose$detachedPrepare;
+    @Shadow
+    @Final
+    private List<?> draws;
+    @Unique
+    private static int polycompose$renderDepth;
+    @Unique
+    private static boolean polycompose$detachedPrepare;
 
     //? if >= 26.4 {
     @Shadow
@@ -62,6 +67,7 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
         LiquidGlass.added(draw, element);
     }
 
+    @AllowInjector.CancellableInject(reason = "executeDraw takes the private Draw record, which only @Inject can @Coerce")
     @Inject(method = "executeDraw", at = @At("HEAD"), cancellable = true)
     private void polycompose$drawKept(@Coerce Object draw, RenderPass pass, CallbackInfo ci) {
         if (KeptMeshes.execute(draw, pass, this)) ci.cancel();
@@ -82,6 +88,7 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
         LiquidGlass.recorded(draws);
     }
 
+    @AllowInjector.CancellableInject(reason = "executeDraw takes the private Draw record, which only @Inject can @Coerce")
     @Inject(method = "executeDraw", at = @At("HEAD"), cancellable = true)
     private void polycompose$drawKept(@Coerce Object draw, RenderPass pass, @Coerce Object indexBuffer, @Coerce Object indexType, CallbackInfo ci) {
         if (!KeptMeshes.execute(draw, pass, this)) return;

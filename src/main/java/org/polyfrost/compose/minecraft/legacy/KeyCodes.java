@@ -3,12 +3,99 @@ package org.polyfrost.compose.minecraft.legacy;
 //? if = 1.8.9 {
 /*import java.lang.reflect.Field;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.sdl.SDLScancode;
 
-import static org.lwjgl.input.Keyboard.*;
-import static org.lwjgl.sdl.SDLScancode.*;
+import static org.lwjgl.input.Keyboard.KEYBOARD_SIZE;
+import static org.lwjgl.input.Keyboard.KEY_ADD;
+import static org.lwjgl.input.Keyboard.KEY_APPS;
+import static org.lwjgl.input.Keyboard.KEY_BACK;
+import static org.lwjgl.input.Keyboard.KEY_BACKSLASH;
+import static org.lwjgl.input.Keyboard.KEY_CAPITAL;
+import static org.lwjgl.input.Keyboard.KEY_CONVERT;
+import static org.lwjgl.input.Keyboard.KEY_DECIMAL;
+import static org.lwjgl.input.Keyboard.KEY_DIVIDE;
+import static org.lwjgl.input.Keyboard.KEY_KANA;
+import static org.lwjgl.input.Keyboard.KEY_LBRACKET;
+import static org.lwjgl.input.Keyboard.KEY_LCONTROL;
+import static org.lwjgl.input.Keyboard.KEY_LMENU;
+import static org.lwjgl.input.Keyboard.KEY_LMETA;
+import static org.lwjgl.input.Keyboard.KEY_MULTIPLY;
+import static org.lwjgl.input.Keyboard.KEY_NEXT;
+import static org.lwjgl.input.Keyboard.KEY_NOCONVERT;
+import static org.lwjgl.input.Keyboard.KEY_NONE;
+import static org.lwjgl.input.Keyboard.KEY_NUMLOCK;
+import static org.lwjgl.input.Keyboard.KEY_NUMPAD0;
+import static org.lwjgl.input.Keyboard.KEY_NUMPAD1;
+import static org.lwjgl.input.Keyboard.KEY_NUMPAD2;
+import static org.lwjgl.input.Keyboard.KEY_NUMPAD3;
+import static org.lwjgl.input.Keyboard.KEY_NUMPAD4;
+import static org.lwjgl.input.Keyboard.KEY_NUMPAD5;
+import static org.lwjgl.input.Keyboard.KEY_NUMPAD6;
+import static org.lwjgl.input.Keyboard.KEY_NUMPAD7;
+import static org.lwjgl.input.Keyboard.KEY_NUMPAD8;
+import static org.lwjgl.input.Keyboard.KEY_NUMPAD9;
+import static org.lwjgl.input.Keyboard.KEY_NUMPADCOMMA;
+import static org.lwjgl.input.Keyboard.KEY_NUMPADENTER;
+import static org.lwjgl.input.Keyboard.KEY_NUMPADEQUALS;
+import static org.lwjgl.input.Keyboard.KEY_PRINT_SCREEN;
+import static org.lwjgl.input.Keyboard.KEY_PRIOR;
+import static org.lwjgl.input.Keyboard.KEY_RBRACKET;
+import static org.lwjgl.input.Keyboard.KEY_RCONTROL;
+import static org.lwjgl.input.Keyboard.KEY_RMENU;
+import static org.lwjgl.input.Keyboard.KEY_RMETA;
+import static org.lwjgl.input.Keyboard.KEY_SCROLL;
+import static org.lwjgl.input.Keyboard.KEY_SUBTRACT;
+import static org.lwjgl.input.Keyboard.KEY_WORLD_1;
+import static org.lwjgl.input.Keyboard.KEY_YEN;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_APPLICATION;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_BACKSPACE;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_CAPSLOCK;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_COUNT;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_INTERNATIONAL2;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_INTERNATIONAL3;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_INTERNATIONAL4;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_INTERNATIONAL5;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_0;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_1;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_2;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_3;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_4;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_5;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_6;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_7;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_8;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_9;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_COMMA;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_DECIMAL;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_DIVIDE;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_ENTER;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_EQUALS;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_MINUS;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_MULTIPLY;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_PERIOD;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_KP_PLUS;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_LALT;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_LCTRL;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_LEFTBRACKET;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_LGUI;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_MENU;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_MODE;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_NONUSBACKSLASH;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_NONUSHASH;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_NUMLOCKCLEAR;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_PAGEDOWN;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_PAGEUP;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_PRINTSCREEN;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_RALT;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_RCTRL;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_RGUI;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_RIGHTBRACKET;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_SCROLLLOCK;
+import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_UNKNOWN;
 
 public class KeyCodes {
     static final int UNMAPPED = -1;
@@ -23,7 +110,7 @@ public class KeyCodes {
     }
 
     public static int toLegacy(InputConstants.Key key) {
-        if (key == InputConstants.UNKNOWN) return Keyboard.KEY_NONE;
+        if (InputConstants.UNKNOWN.equals(key)) return Keyboard.KEY_NONE;
         if (key.getType() == InputConstants.Type.MOUSE) {
             int button = mouseToLegacy(key.getValue());
             return button < 0 ? Keyboard.KEY_NONE : button - 100;
@@ -126,15 +213,25 @@ public class KeyCodes {
     }
 
     private static void mapMatchingNames(int[] mappings) {
+        Map<String, Field> scancodes = new HashMap<>();
+        for (Field field : SDLScancode.class.getFields()) {
+            if (field.getName().startsWith("SDL_SCANCODE_") && field.getType() == int.class) {
+                scancodes.put(field.getName().substring("SDL_SCANCODE_".length()), field);
+            }
+        }
+
         for (Field lwjglKey : Keyboard.class.getFields()) {
             if (!lwjglKey.getName().startsWith("KEY_") || lwjglKey.getType() != int.class) {
                 continue;
             }
 
+            Field sdlScancode = scancodes.get(lwjglKey.getName().substring(4));
+            if (sdlScancode == null) {
+                continue;
+            }
+
             try {
-                Field sdlScancode = SDLScancode.class.getField("SDL_SCANCODE_" + lwjglKey.getName().substring(4));
                 map(mappings, sdlScancode.getInt(null), lwjglKey.getInt(null));
-            } catch (NoSuchFieldException ignored) {
             } catch (IllegalAccessException exception) {
                 throw new ExceptionInInitializerError(exception);
             }

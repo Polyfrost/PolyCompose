@@ -5,6 +5,7 @@ package org.polyfrost.compose.minecraft.mixin.render;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -25,6 +26,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GuiRenderer.class)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_GuiItemAtlasPasses {
     @Shadow
     @Final

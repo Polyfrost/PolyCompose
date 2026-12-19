@@ -4,18 +4,16 @@ import java.nio.file.Path
 import net.minecraft.client.Minecraft
 import org.polyfrost.compose.minecraft.platform.RenderThread
 
-//? if > 1.8.9 {
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
+
+//? if > 1.8.9 {
 import net.minecraft.network.chat.MutableComponent
 //?} else {
-/*import net.minecraft.text.ClickEvent
-import net.minecraft.text.Formatting as ChatFormatting
+/*import net.minecraft.network.chat.Style
+import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.text.LiteralText
-import net.minecraft.text.Style
-import net.minecraft.text.Text
-import net.minecraft.text.TranslatableText
 *///?}
 
 internal object ProfilerChat {
@@ -66,16 +64,16 @@ internal object ProfilerChat {
         //minecraft.gui.chat.addMessage(message)
     }
     //?} else {
-    /*private fun translatable(key: String, args: Array<out Any>, color: ChatFormatting): Text =
-        TranslatableText(key, *args).setStyle(Style().setColor(color))
+    /*private fun translatable(key: String, args: Array<out Any>, color: ChatFormatting): Component =
+        TranslatableContents(key, *args).setStyle(Style().setColor(color))
 
-    private fun fileLink(file: Path): Text {
+    private fun fileLink(file: Path): Component {
         val folder = file.toAbsolutePath().parent ?: file.toAbsolutePath()
         val click = ClickEvent(ClickEvent.Action.OPEN_FILE, folder.toString())
         return LiteralText(file.fileName.toString()).setStyle(Style().setClickEvent(click).setUnderlined(true))
     }
 
-    private fun send(message: Text) {
+    private fun send(message: Component) {
         if (!RenderThread.isCurrent()) {
             RenderThread.schedule { send(message) }
             return

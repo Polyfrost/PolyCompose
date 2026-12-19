@@ -11,6 +11,7 @@ import org.polyfrost.compose.host.HostErrors
 
 private val LOGGER = LogManager.getLogger("PolyCompose/Clipboard")
 
+// implements the deprecated ClipboardManager for LocalClipboardManager readers
 @Suppress("DEPRECATION")
 internal object SystemClipboardManager : ClipboardManager {
     override fun getText(): AnnotatedString? {
@@ -37,6 +38,7 @@ internal object SystemClipboardManager : ClipboardManager {
 }
 
 internal object SystemClipboard : Clipboard {
+    // still abstract in Clipboard, so it must be overridden
     @Suppress("OVERRIDE_DEPRECATION")
     override val nativeClipboard: Any = Unit
 

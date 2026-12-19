@@ -1,56 +1,69 @@
 pluginManagement {
     repositories {
+        val local = mavenLocal()
+        val polyfrostReleases = maven("https://repo.polyfrost.org/releases") { name = "PolyfrostReleases" }
+        val polyfrostSnapshots = maven("https://repo.polyfrost.org/snapshots") { name = "PolyfrostSnapshots" }
+        exclusiveContent {
+            forRepositories(local, polyfrostReleases, polyfrostSnapshots)
+            filter { includeGroupAndSubgroups("org.polyfrost") }
+        }
+        exclusiveContent {
+            forRepository { maven("https://maven.fabricmc.net/") { name = "FabricMC" } }
+            filter { includeGroupAndSubgroups("net.fabricmc") }
+        }
+        exclusiveContent {
+            forRepository { maven("https://maven.ornithemc.net/releases") { name = "OrnitheMC" } }
+            filter {
+                includeGroupAndSubgroups("net.ornithemc")
+                includeGroup("io.github.gaming32")
+            }
+        }
+        exclusiveContent {
+            forRepository { maven("https://maven.neoforged.net/releases") { name = "NeoForged" } }
+            filter { includeGroupAndSubgroups("net.neoforged") }
+        }
+        val kikugie = maven("https://maven.kikugie.dev/releases") { name = "KikuGie" }
+        val kikugieSnapshots = maven("https://maven.kikugie.dev/snapshots") { name = "KikuGieSnapshots" }
+        exclusiveContent {
+            forRepositories(kikugie, kikugieSnapshots)
+            filter { includeGroupAndSubgroups("dev.kikugie") }
+        }
+        val deftuReleases = maven("https://maven.deftu.dev/releases") { name = "DeftuReleases" }
+        val deftuSnapshots = maven("https://maven.deftu.dev/snapshots") { name = "DeftuSnapshots" }
+        exclusiveContent {
+            forRepositories(deftuReleases, deftuSnapshots)
+            filter { includeGroup("dev.deftu") }
+        }
+        exclusiveContent {
+            forRepository { gradlePluginPortal() }
+            filter {
+                includeGroup("me.modmuss50")
+                includeGroup("net.ltgt.gradle")
+                includeGroup("org.jetbrains.intellij.plugins")
+                includeGroup("org.gradle.toolchains")
+                includeGroup("gradle.plugin.org.jetbrains.gradle.plugin.idea-ext")
+            }
+        }
         mavenCentral()
-        gradlePluginPortal()
-        maven("https://maven.kikugie.dev/releases") { name = "KikuGie Releases" }
-        maven("https://maven.kikugie.dev/snapshots") { name = "KikuGie Snapshots" }
-        maven("https://maven.fabricmc.net/")
-        maven("https://maven.ornithemc.net/releases")
-        maven("https://repo.polyfrost.org/releases")
-    }
-
-    plugins {
-        kotlin("jvm") version "2.5.0"
-        kotlin("plugin.compose") version "2.5.0"
-        id("me.modmuss50.mod-publish-plugin") version "2.2.0"
-        id("dev.detekt") version "2.0.0-alpha.6"
-        id("net.ltgt.errorprone") version "5.2.0"
     }
 }
 
 plugins {
-    id("dev.kikugie.stonecutter") version "0.9.8"
-    id("dev.kikugie.loom-back-compat") version "0.4.2"
-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+    id("org.polyfrost.mod.settings") version "0.1.0-SNAPSHOT"
 }
 
 dependencyResolutionManagement {
     repositories {
-        mavenLocal()
         mavenCentral()
-        maven("https://maven.fabricmc.net/")
-        maven("https://maven.ornithemc.net/releases")
-        maven("https://repo.polyfrost.org/releases")
-        maven("https://repo.polyfrost.org/snapshots")
-        maven("https://redirector.kotlinlang.org/maven/compose-dev")
-        google()
+        exclusiveContent {
+            forRepository { google() }
+            filter { includeGroupAndSubgroups("androidx") }
+        }
+        maven("https://redirector.kotlinlang.org/maven/compose-dev") {
+            content { includeGroupAndSubgroups("org.jetbrains") }
+        }
     }
-}
-
-stonecutter.create(rootProject) {
-    versions(mapOf(
-        "26.4-fabric" to "26.4",
-        "26.3-fabric" to "26.3",
-        "26.2-fabric" to "26.2",
-        "26.1-fabric" to "26.1",
-        "1.21.11-fabric" to "1.21.11",
-        "1.21.1-fabric" to "1.21.1",
-        "1.8.9-ornithe" to "1.8.9",
-    ))
-    vcsVersion = "26.4-fabric"
 }
 
 include(":core")
 include(":compose-ui")
-
-rootProject.name = "PolyCompose"

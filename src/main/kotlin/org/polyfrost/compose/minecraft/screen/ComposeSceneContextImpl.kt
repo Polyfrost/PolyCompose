@@ -39,9 +39,38 @@ import org.polyfrost.compose.minecraft.legacy.KeyCodes
 //? if sdl {
 import org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyboardFocus
 import org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyboardState
-import org.lwjgl.sdl.SDLMouse.*
+import org.lwjgl.sdl.SDLMouse.SDL_CreateSystemCursor
+import org.lwjgl.sdl.SDLMouse.SDL_GetDefaultCursor
+import org.lwjgl.sdl.SDLMouse.SDL_GetMouseState
+import org.lwjgl.sdl.SDLMouse.SDL_SYSTEM_CURSOR_CROSSHAIR
+import org.lwjgl.sdl.SDLMouse.SDL_SYSTEM_CURSOR_DEFAULT
+import org.lwjgl.sdl.SDLMouse.SDL_SYSTEM_CURSOR_EW_RESIZE
+import org.lwjgl.sdl.SDLMouse.SDL_SYSTEM_CURSOR_MOVE
+import org.lwjgl.sdl.SDLMouse.SDL_SYSTEM_CURSOR_NESW_RESIZE
+import org.lwjgl.sdl.SDLMouse.SDL_SYSTEM_CURSOR_NS_RESIZE
+import org.lwjgl.sdl.SDLMouse.SDL_SYSTEM_CURSOR_NWSE_RESIZE
+import org.lwjgl.sdl.SDLMouse.SDL_SYSTEM_CURSOR_POINTER
+import org.lwjgl.sdl.SDLMouse.SDL_SYSTEM_CURSOR_TEXT
+import org.lwjgl.sdl.SDLMouse.SDL_SYSTEM_CURSOR_WAIT
+import org.lwjgl.sdl.SDLMouse.SDL_SetCursor
 //?} else {
-/*import org.lwjgl.glfw.GLFW.*
+/*import org.lwjgl.glfw.GLFW.GLFW_ARROW_CURSOR
+import org.lwjgl.glfw.GLFW.GLFW_CROSSHAIR_CURSOR
+import org.lwjgl.glfw.GLFW.GLFW_HAND_CURSOR
+import org.lwjgl.glfw.GLFW.GLFW_IBEAM_CURSOR
+import org.lwjgl.glfw.GLFW.GLFW_KEY_LAST
+import org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE
+import org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_1
+import org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LAST
+import org.lwjgl.glfw.GLFW.GLFW_PRESS
+import org.lwjgl.glfw.GLFW.GLFW_RESIZE_ALL_CURSOR
+import org.lwjgl.glfw.GLFW.GLFW_RESIZE_EW_CURSOR
+import org.lwjgl.glfw.GLFW.GLFW_RESIZE_NESW_CURSOR
+import org.lwjgl.glfw.GLFW.GLFW_RESIZE_NS_CURSOR
+import org.lwjgl.glfw.GLFW.GLFW_RESIZE_NWSE_CURSOR
+import org.lwjgl.glfw.GLFW.glfwCreateStandardCursor
+import org.lwjgl.glfw.GLFW.glfwGetMouseButton
+import org.lwjgl.glfw.GLFW.glfwSetCursor
 *///?}
 
 private class InputModeManagerImpl : InputModeManager {
@@ -60,6 +89,8 @@ internal fun isKeyDown(key: Int): Boolean {
     *///?}
 }
 
+// a key code that isKeyDown rejects counts as not held
+@Suppress("TooGenericExceptionCaught", "SwallowedException")
 internal fun heldKeysNow(): List<Int> {
     //? if = 1.8.9 {
     /*return (1 until Keyboard.KEYBOARD_SIZE).filter(Keyboard::isKeyDown).map { KeyCodes.fromLegacy(it).value }.filter { it > 0 }
@@ -142,7 +173,16 @@ internal class ScaledViewConfiguration(
 }
 
 private enum class CursorShape {
-    Arrow, Hand, Text, Crosshair, Wait, Move, ResizeHorizontal, ResizeVertical, ResizeNwse, ResizeNesw
+    Arrow,
+    Hand,
+    Text,
+    Crosshair,
+    Wait,
+    Move,
+    ResizeHorizontal,
+    ResizeVertical,
+    ResizeNwse,
+    ResizeNesw
 }
 
 private fun cursorShape(icon: PointerIcon): CursorShape = when (icon) {
@@ -188,6 +228,8 @@ private class PlatformImpl : PlatformContext by PlatformContext.Empty() {
     override val inputModeManager: InputModeManager = InputModeManagerImpl()
     override val viewConfiguration: ViewConfiguration = ScaledViewConfiguration { 1f }
 
+    // only the GLFW cursor code on older versions uses it
+    @Suppress("UnusedPrivateProperty")
     private val handle = McWindow.handle()
 
     private val cursors = HashMap<CursorShape, Long>()

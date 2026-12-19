@@ -12,7 +12,7 @@ object GlassSupport {
     fun supports(surface: GlassSurface): Boolean = unsupportedReason(surface) == null
 
     @JvmStatic
-    fun unsupportedReason(@Suppress("UNUSED_PARAMETER") surface: GlassSurface): String? =
+    fun unsupportedReason(@Suppress("UNUSED_PARAMETER") surface: GlassSurface): String? = // part of the API; no current check needs the surface
         if (GlHost.vanillaPipeline) "VulkanMod replaces the GUI pipeline" else null
 
     @JvmStatic

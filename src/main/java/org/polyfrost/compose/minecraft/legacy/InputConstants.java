@@ -245,6 +245,7 @@ public class InputConstants {
             };
         }
 
+        @Override
         public boolean equals(final Object o) {
             if (this == o) {
                 return true;
@@ -256,15 +257,19 @@ public class InputConstants {
             }
         }
 
+        @Override
         public int hashCode() {
             return Objects.hash(new Object[]{this.type, this.value});
         }
 
+        @Override
         public String toString() {
             return this.name;
         }
     }
 
+    // mirrors vanilla's InputConstants.Type, whose key map is only filled during class init
+    @SuppressWarnings("ImmutableEnumChecker")
     public enum Type {
         KEYBOARD("key.keyboard"),
         MOUSE("key.mouse");
