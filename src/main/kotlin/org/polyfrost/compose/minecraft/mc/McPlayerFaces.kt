@@ -96,6 +96,8 @@ class McSkinLayers internal constructor(
     }
 }
 
+internal class SkinHead(val pixels: PolyBitmap, val hasHat: Boolean)
+
 sealed interface McSkinLayersResult {
     data object Pending : McSkinLayersResult
 
@@ -214,7 +216,7 @@ object McPlayerFaces {
         val (namespace, path) = defaultSkin(id)
         val key = "$namespace:$path"
         synchronized(defaults) { if (defaults.containsKey(key)) return defaults[key] }
-        val layers = McResources.image(namespace, path)?.let { buildLayers(key, it, opaqueFace = true) }
+        val layers = McResources.image(namespace, path)?.let(::headOf)?.let { buildLayers(key, it, opaqueFace = true) }
         synchronized(defaults) { defaults[key] = layers }
         return layers
     }
@@ -238,8 +240,8 @@ object McPlayerFaces {
             Download.PENDING -> McSkinLayersResult.Pending
             Download.FAILED -> McSkinLayersResult.Unreadable
             Download.DONE -> {
-                val bitmap = readTexture(location) ?: McResources.image(location.namespace, location.path)
-                bitmap?.let { buildLayers(texture, it, opaqueFace = false) }?.let(McSkinLayersResult::Loaded)
+                val head = readHead(location) ?: McResources.image(location.namespace, location.path)?.let(::headOf)
+                head?.let { buildLayers(texture, it, opaqueFace = false) }?.let(McSkinLayersResult::Loaded)
                     ?: if (awaitingUpload(location)) McSkinLayersResult.Pending else McSkinLayersResult.Unreadable
             }
         }
@@ -344,6 +346,13 @@ object McPlayerFaces {
         bump()
     }
 
+    //? if >= 26.4 {
+    internal fun skinDownloaded(key: String) {
+        synchronized(textures) { textures.remove(key) }
+        bump()
+    }
+    //?}
+
     private fun ensureHooks() {
         if (!RenderThread.isCurrent()) {
             if ((reloadHook == null || tickHook == null) && !hooksQueued) {
@@ -384,7 +393,7 @@ object McPlayerFaces {
         val read = when {
             location == null || download(location) != Download.DONE -> null
             key == defaultKey(entry.id) -> replacedDefault(location)?.let { buildLayers(key, it, opaqueFace = true) } ?: defaultLayers(entry.id)
-            else -> runCatching { readTexture(location) ?: McResources.image(location.namespace, location.path) }.getOrNull()
+            else -> runCatching { readHead(location) ?: McResources.image(location.namespace, location.path)?.let(::headOf) }.getOrNull()
                 ?.let { buildLayers(key!!, it, opaqueFace = true) }
         }
         if (read != null) {
@@ -465,7 +474,7 @@ object McPlayerFaces {
         if (!remoteFetchAllowed) throw FetchDisabled
         val bytes = httpGet(url) ?: return null
         val skin = PolyBitmap.decode(bytes) ?: return null
-        return buildLayers(url, skin, opaqueFace = true)
+        return headOf(skin)?.let { buildLayers(url, it, opaqueFace = true) }
     }
 
     private fun httpGet(url: String): ByteArray? {
@@ -556,9 +565,9 @@ object McPlayerFaces {
 
     private fun textureOwner(location: Identifier): Any? = runCatching { Minecraft.getInstance().textureManager.getTexture(location) }.getOrNull()
 
-    private fun replacedDefault(location: Identifier): PolyBitmap? {
+    private fun replacedDefault(location: Identifier): SkinHead? {
         //? if >= 1.21.4 {
-        return runCatching { readTexture(location) }.getOrNull()
+        return runCatching { readHead(location) }.getOrNull()
         //?} else
         //return null
     }
@@ -575,26 +584,25 @@ object McPlayerFaces {
         *///?}
     }
 
-    private fun readTexture(location: Identifier): PolyBitmap? {
+    private fun readHead(location: Identifier): SkinHead? {
         //? if >= 26.4 {
-        // shortcut: 26.4 keeps no CPU copy of uploaded textures, so downloaded skins fall back to the HTTP fetch; add a GPU readback if that proves insufficient
-        return null
+        return SkinHeads.get(location)
         //?} elif >= 1.21.4 {
         /*val texture = Minecraft.getInstance().textureManager.getTexture(location) as? DynamicTexture ?: return null
         val image: NativeImage? = texture.pixels
         if (image == null) return null
-        return fromNative(image)
+        return fromNative(image)?.let(::headOf)
         *///?} elif > 1.8.9 {
         /*val texture = Minecraft.getInstance().textureManager.getTexture(location) ?: return null
-        return glRead(texture.id)
+        return glRead(texture.id)?.let(::headOf)
         *///?} else {
         /*val texture = Minecraft.getInstance().textureManager.getTexture(location) ?: return null
-        return glRead(texture.glId)
+        return glRead(texture.glId)?.let(::headOf)
         *///?}
     }
 
     //? if >= 1.21.4 {
-    private fun fromNative(image: NativeImage): PolyBitmap? {
+    internal fun fromNative(image: NativeImage): PolyBitmap? {
         val w = image.width
         val h = image.height
         if (w <= 0 || h <= 0 || w > MAX_SKIN_SIDE || h > MAX_SKIN_SIDE) return null
@@ -649,33 +657,43 @@ object McPlayerFaces {
     }
     *///?}
 
-    private fun buildLayers(texture: String, skin: PolyBitmap, opaqueFace: Boolean): McSkinLayers? {
+    internal fun headOf(skin: PolyBitmap): SkinHead? {
         val scale = skin.width / 64
         if (scale < 1 || skin.height < 16 * scale) return null
         val step = minOf(scale, MAX_LAYER_SCALE)
         val size = 8 * step
         val legacy = skin.height <= 32 * scale
         val hasHat = !legacy || !isOpaque(skin, 32 * scale, 0, 64 * scale, 32 * scale)
-        fun layer(u: Int, opaque: Boolean, visible: Boolean): PolyBitmap {
-            val out = ByteArray(size * size * 4)
-            if (!visible) return PolyBitmap(size, size, out)
+        val width = 2 * size
+        val out = ByteArray(width * size * 4)
+        fun copy(u: Int, dx: Int) {
             for (y in 0 until size) {
                 val sy = 8 * scale + y * scale / step
                 for (x in 0 until size) {
-                    val sx = u * scale + x * scale / step
-                    val s = (sy * skin.width + sx) * 4
-                    val o = (y * size + x) * 4
-                    out[o] = skin.pixels[s]
-                    out[o + 1] = skin.pixels[s + 1]
-                    out[o + 2] = skin.pixels[s + 2]
-                    out[o + 3] = if (opaque) 0xFF.toByte() else skin.pixels[s + 3]
+                    val s = (sy * skin.width + u * scale + x * scale / step) * 4
+                    skin.pixels.copyInto(out, (y * width + dx + x) * 4, s, s + 4)
                 }
             }
+        }
+        copy(8, 0)
+        if (hasHat) copy(40, size)
+        return SkinHead(PolyBitmap(width, size, out), hasHat)
+    }
+
+    private fun buildLayers(texture: String, head: SkinHead, opaqueFace: Boolean): McSkinLayers {
+        val size = head.pixels.height
+        fun layer(dx: Int, opaque: Boolean): PolyBitmap {
+            val out = ByteArray(size * size * 4)
+            for (y in 0 until size) {
+                val s = (y * 2 * size + dx) * 4
+                head.pixels.pixels.copyInto(out, y * size * 4, s, s + size * 4)
+            }
+            if (opaque) for (i in 3 until out.size step 4) out[i] = 0xFF.toByte()
             return PolyBitmap(size, size, out)
         }
-        val face = layer(8, opaqueFace, true)
-        val hat = layer(40, false, hasHat)
-        return McSkinLayers(texture, face, hat, hasHat && (3 until hat.pixels.size step 4).any { hat.pixels[it] != 0.toByte() })
+        val face = layer(0, opaqueFace)
+        val hat = layer(size, false)
+        return McSkinLayers(texture, face, hat, head.hasHat && (3 until hat.pixels.size step 4).any { hat.pixels[it] != 0.toByte() })
     }
 
     private fun isOpaque(skin: PolyBitmap, x0: Int, y0: Int, x1: Int, y1: Int): Boolean {
