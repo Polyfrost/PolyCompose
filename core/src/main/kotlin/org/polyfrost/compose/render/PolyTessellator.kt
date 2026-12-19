@@ -1301,7 +1301,8 @@ public abstract class PolyTessellator : PolyRenderer {
             kernGlyph = if (kernable) id else 0
             val sx = penX * s.sx + s.tx
             if (kx != 1f || ky != 1f) {
-                val phase = if (subpixel) ((sx - floor(sx)) * PolyGlyphPage.SUBPIXELS).toInt() else 0
+                val e = if (kx < 0f) -sx else sx
+                val phase = if (subpixel) ((e - floor(e)) * PolyGlyphPage.SUBPIXELS).toInt() else 0
                 val g = runGlyph(f, id, phase)
                 if (g != null) {
                     val px = sx + (g.offX - phase.toFloat() / PolyGlyphPage.SUBPIXELS) * kx
