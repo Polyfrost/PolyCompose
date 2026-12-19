@@ -5,7 +5,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.renderer.texture.SkinTextureDownloader;
 import net.minecraft.core.ClientAsset;
-import org.polyfrost.compose.minecraft.mc.SkinPixels;
+import org.polyfrost.compose.minecraft.mc.SkinHeads;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class Mixin_SkinPixels {
     @Inject(method = "registerTextureInManager", at = @At("HEAD"))
     private void polycompose$keepPixels(ClientAsset.Texture texture, NativeImage image, CallbackInfoReturnable<CompletableFuture<ClientAsset.Texture>> cir) {
-        SkinPixels.register(texture.texturePath(), image);
+        SkinHeads.register(texture.texturePath(), image);
     }
 }
 //?}
