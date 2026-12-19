@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fixed `McPlayerFaces.layers` not loading downloaded player skins on 26.4
+
 ## [3.2.1]
 
 - Compose screens and HUDs are never bigger than vanilla's GUI at the current GUI scale, instead of shrinking by the GUI scale divided by Auto. They no longer get tiny at GUI scale 2 on large windows
