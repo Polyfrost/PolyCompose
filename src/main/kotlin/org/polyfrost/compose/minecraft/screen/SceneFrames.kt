@@ -47,7 +47,7 @@ internal class SceneFrames(private val schedule: () -> Unit) {
         if (!scheduler.hasWork) return
         inFrame = true
         try {
-            retryingDisposedLayers { scheduler.run() }
+            retryingDisposedLayers { sharedObservation { scheduler.run() } }
         } finally {
             inFrame = false
         }
@@ -60,7 +60,7 @@ private const val DISPOSED_LAYER_RETRIES = 3
 private const val DISPOSED_OWNER_MESSAGE = "RootNodeOwner is already disposed"
 
 // Every node's observeReads reuses this one transparent snapshot instead of allocating its own.
-private inline fun <T> sharedObservation(block: () -> T): T = Snapshot.withoutReadObservation(block)
+internal inline fun <T> sharedObservation(block: () -> T): T = Snapshot.withoutReadObservation(block)
 
 internal inline fun <T> retryingDisposedLayers(block: () -> T): T {
     var attempt = 0

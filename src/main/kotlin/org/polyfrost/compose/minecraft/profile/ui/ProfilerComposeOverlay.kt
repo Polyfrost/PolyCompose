@@ -22,6 +22,7 @@ import org.polyfrost.compose.minecraft.screen.ComposeSceneContextImpl
 import org.polyfrost.compose.minecraft.screen.ComposeSupport
 import org.polyfrost.compose.minecraft.screen.SceneHandle
 import org.polyfrost.compose.minecraft.screen.ScenePlatformContext
+import org.polyfrost.compose.minecraft.screen.sharedObservation
 import org.polyfrost.compose.profile.FrameProfiler
 import org.polyfrost.compose.profile.ProfileHost
 import org.polyfrost.compose.profile.within
@@ -97,7 +98,7 @@ internal class ProfilerComposeOverlay(private val sampler: LiveSampler) : Overla
                 canvas.save()
                 if (ratio != 1f) canvas.scale(ratio, ratio)
                 try {
-                    with(scope) { handle.scene.render(handle.recomposer, canvas, frameNanos) }
+                    with(scope) { sharedObservation { handle.scene.render(handle.recomposer, canvas, frameNanos) } }
                 } finally {
                     canvas.restore()
                 }
@@ -117,7 +118,7 @@ internal class ProfilerComposeOverlay(private val sampler: LiveSampler) : Overla
         val nanos = System.nanoTime()
         frameNanos = nanos
         handle.recomposer.performFrame(nanos)
-        handle.scene.measureAndLayout()
+        sharedObservation { handle.scene.measureAndLayout() }
         handle.rethrow()
         val wasDirty = dirty
         dirty = false
