@@ -97,6 +97,10 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         //?}
         //? if >= 26.3
         mixins.add("render.Mixin_FallbackShaderSource");
+        //? if >= 26.4
+        mixins.add("render.Mixin_SkinPixels");
+        //? if >= 26.4
+        mixins.add("render.Mixin_SkinPixelsRelease");
         return mixins;
     }
 

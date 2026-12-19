@@ -344,6 +344,13 @@ object McPlayerFaces {
         bump()
     }
 
+    //? if >= 26.4 {
+    internal fun skinDownloaded(key: String) {
+        synchronized(textures) { textures.remove(key) }
+        bump()
+    }
+    //?}
+
     private fun ensureHooks() {
         if (!RenderThread.isCurrent()) {
             if ((reloadHook == null || tickHook == null) && !hooksQueued) {
@@ -577,8 +584,7 @@ object McPlayerFaces {
 
     private fun readTexture(location: Identifier): PolyBitmap? {
         //? if >= 26.4 {
-        // shortcut: 26.4 keeps no CPU copy of uploaded textures, so downloaded skins fall back to the HTTP fetch; add a GPU readback if that proves insufficient
-        return null
+        return SkinPixels.get(location)
         //?} elif >= 1.21.4 {
         /*val texture = Minecraft.getInstance().textureManager.getTexture(location) as? DynamicTexture ?: return null
         val image: NativeImage? = texture.pixels
@@ -594,7 +600,7 @@ object McPlayerFaces {
     }
 
     //? if >= 1.21.4 {
-    private fun fromNative(image: NativeImage): PolyBitmap? {
+    internal fun fromNative(image: NativeImage): PolyBitmap? {
         val w = image.width
         val h = image.height
         if (w <= 0 || h <= 0 || w > MAX_SKIN_SIDE || h > MAX_SKIN_SIDE) return null
