@@ -371,7 +371,7 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
     val liveHeadYaw = Mth.wrapDegrees(liveHeadRot - liveBodyRot)
     val bodyRot = spec.yaw - (if (spec.followBodyYaw) liveHeadYaw else 0f)
     val headRot = bodyRot + (spec.headYaw ?: liveHeadYaw)
-    val headPitch = spec.headPitch ?: (entity.lastPitch + partialTick * (entity.xRot - entity.lastPitch))
+    val headPitch = spec.headPitch ?: (entity.xRotO + partialTick * (entity.xRot - entity.xRotO))
 
     val anchor = spec.smoothAnchorHeight(entity.height)
     val size = spec.modelSize(width, height)
@@ -381,9 +381,9 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
     val savedHeadRot = entity.headYaw
     val savedHeadRotO = entity.lastHeadYaw
     val savedYRot = entity.yRot
-    val savedYRotO = entity.lastYaw
+    val savedYRotO = entity.yRotO
     val savedXRot = entity.xRot
-    val savedXRotO = entity.lastPitch
+    val savedXRotO = entity.xRotO
 
     val dispatcher = client.entityRenderDispatcher
 
@@ -398,9 +398,9 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
         entity.headYaw = headRot
         entity.lastHeadYaw = headRot
         entity.yRot = headRot
-        entity.lastYaw = headRot
+        entity.yRotO = headRot
         entity.xRot = headPitch
-        entity.lastPitch = headPitch
+        entity.xRotO = headPitch
         GlStateManager.translatef(width / 2f, height * spec.verticalAnchor, 50f)
         GlStateManager.scalef(-size, size, size)
         GlStateManager.translatef(0f, (anchor + spec.nameTagHeight) / 2f + OFFSET_Y, 0f)
@@ -426,9 +426,9 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
         entity.headYaw = savedHeadRot
         entity.lastHeadYaw = savedHeadRotO
         entity.yRot = savedYRot
-        entity.lastYaw = savedYRotO
+        entity.yRotO = savedYRotO
         entity.xRot = savedXRot
-        entity.lastPitch = savedXRotO
+        entity.xRotO = savedXRotO
         PreviewNameTag.rendering = false
         PreviewNameTag.show = false
     }
