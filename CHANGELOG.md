@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Fixed heads staying on the default skin after leaving a server that had no skin for the player
+- API: Added `McPlayerFaces.updateSkin`, so a skin changed while the game runs shows on player heads
+
 ## [3.2.2]
 
 - Fixed `McPlayerFaces.layers` not loading downloaded player skins on 26.4
