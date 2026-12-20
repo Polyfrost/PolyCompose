@@ -367,7 +367,7 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
     val width = rt.width
     val height = rt.height
     val liveBodyRot = entity.lastBodyYaw + partialTick * Mth.wrapDegrees(entity.bodyYaw - entity.lastBodyYaw)
-    val liveHeadRot = entity.lastHeadYaw + partialTick * Mth.wrapDegrees(entity.headYaw - entity.lastHeadYaw)
+    val liveHeadRot = entity.yHeadRotO + partialTick * Mth.wrapDegrees(entity.headYaw - entity.yHeadRotO)
     val liveHeadYaw = Mth.wrapDegrees(liveHeadRot - liveBodyRot)
     val bodyRot = spec.yaw - (if (spec.followBodyYaw) liveHeadYaw else 0f)
     val headRot = bodyRot + (spec.headYaw ?: liveHeadYaw)
@@ -379,7 +379,7 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
     val savedBodyRot = entity.bodyYaw
     val savedBodyRotO = entity.lastBodyYaw
     val savedHeadRot = entity.headYaw
-    val savedHeadRotO = entity.lastHeadYaw
+    val savedHeadRotO = entity.yHeadRotO
     val savedYRot = entity.yRot
     val savedYRotO = entity.yRotO
     val savedXRot = entity.xRot
@@ -396,7 +396,7 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
         entity.bodyYaw = bodyRot
         entity.lastBodyYaw = bodyRot
         entity.headYaw = headRot
-        entity.lastHeadYaw = headRot
+        entity.yHeadRotO = headRot
         entity.yRot = headRot
         entity.yRotO = headRot
         entity.xRot = headPitch
@@ -424,7 +424,7 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
         entity.bodyYaw = savedBodyRot
         entity.lastBodyYaw = savedBodyRotO
         entity.headYaw = savedHeadRot
-        entity.lastHeadYaw = savedHeadRotO
+        entity.yHeadRotO = savedHeadRotO
         entity.yRot = savedYRot
         entity.yRotO = savedYRotO
         entity.xRot = savedXRot
