@@ -73,6 +73,8 @@ import net.minecraft.world.item.Items
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.render.platform.Lighting
+import org.lwjgl.opengl.GL14
+import org.polyfrost.compose.minecraft.render.PremultipliedBlend
 *///?}
 
 //? if >= 1.21.8
@@ -379,7 +381,7 @@ internal object McItemAtlas {
             val drawn = drawnPx.coerceIn(1, MAX_CELL_PX)
             val base = baseSizePx
             if (base <= 0) return pageSizeFor(drawn)
-            val page = base * maxOf(reservedMultiple, (drawn + base - 1) / base)
+            val page = base * maxOf(reservedMultiple, (drawn + base - 1) / base or 1)
             return if (page <= MAX_CELL_PX) page else pageSizeFor(drawn)
         }
 
@@ -402,7 +404,8 @@ internal object McItemAtlas {
         override fun setBaseSize(devicePx: Float, maxScale: Float) {
             if (closedFlag || !devicePx.isFinite() || devicePx <= 0f) return
             baseSizePx = pageSizeFor(renderPx(devicePx).coerceIn(1, MAX_CELL_PX))
-            reservedMultiple = if (maxScale.isFinite() && maxScale > 1f) ceil(maxScale - 0.01f).toInt() else 1
+            // nearest sampling only lands on pixel centres at odd multiples
+            reservedMultiple = if (maxScale.isFinite() && maxScale > 1f) ceil(maxScale - 0.01f).toInt() or 1 else 1
             val reserved = pageFor(baseSizePx)
             if (requestedSizePx < reserved) {
                 shrinkSinceNs = 0L
@@ -970,6 +973,11 @@ internal object McItemAtlas {
             val depthWasEnabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST)
             GlStateManager.enableDepthTest()
             GL11.glEnable(GL11.GL_SCISSOR_TEST)
+            val sourceRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB)
+            val destinationRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB)
+            val sourceAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA)
+            val destinationAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)
+            PremultipliedBlend.active = true
             try {
                 if (clear.isNotEmpty()) {
                     GlStateManager.clearColor(0f, 0f, 0f, 0f)
@@ -996,6 +1004,8 @@ internal object McItemAtlas {
                     }
                 }
             } finally {
+                PremultipliedBlend.active = false
+                GlStateManager.blendFuncSeparate(sourceRgb, destinationRgb, sourceAlpha, destinationAlpha)
                 GL11.glDisable(GL11.GL_SCISSOR_TEST)
                 if (!depthWasEnabled) GlStateManager.disableDepthTest()
                 Lighting.turnOff()
