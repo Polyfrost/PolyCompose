@@ -121,8 +121,6 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         //? if controlify3
         //if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyBack");
         //? if controlify3
-        //if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyVirtualMouseBack");
-        //? if controlify3
         //if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyGameplayBindings");
         //? if controlify3
         //if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyGameplayKeys");
@@ -134,7 +132,7 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyCapturePause");
         //? if controlify4
         if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyRadial");
-        //? if controlify3 || controlify4
+        //? if controlify4
         if (ControlifyEntrypointAdapter.supported()) mixins.add("compat.Mixin_ControlifyLookCapture");
         //? if >= 26.1 {
         mixins.add("render.Mixin_GuiItemAtlasSizes");

@@ -12,7 +12,7 @@ import org.apache.logging.log4j.LogManager;
 
 public final class ControlifyEntrypointAdapter implements LanguageAdapter {
     //? if controlify4 {
-    private static final String SUPPORTED = ">=4.0.0-";
+    private static final String SUPPORTED = ">=4.0.0";
     //?} else
     //private static final String SUPPORTED = "<4.0.0-";
 
