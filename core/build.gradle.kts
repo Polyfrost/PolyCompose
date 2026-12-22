@@ -74,6 +74,9 @@ kotlin {
         freeCompilerArgs.addAll(
             "-Xwarning-level=CAN_BE_VAL:disabled", // KT-90674
             "-Xreturn-value-checker=disable",
+            // parameter checks stay on, because other mods call this API
+            "-Xno-call-assertions",
+            "-Xno-receiver-assertions",
         )
     }
     explicitApi()
