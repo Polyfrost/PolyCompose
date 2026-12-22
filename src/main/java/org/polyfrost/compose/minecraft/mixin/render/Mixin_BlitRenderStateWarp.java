@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.kikugie.fletching_table.mixin.MixinEnvironment;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemCut;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemWarp;
 import org.polyfrost.compose.minecraft.render.blaze.WarpedBlit;
@@ -25,10 +26,10 @@ import org.spongepowered.asm.mixin.Unique;
 @MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_BlitRenderStateWarp implements WarpedBlit {
     @Unique
-    private float[] polycompose$warp;
+    private float @Nullable [] polycompose$warp;
 
     @Unique
-    private GuiItemCut polycompose$cut;
+    private @Nullable GuiItemCut polycompose$cut;
 
     @Unique
     private int polycompose$itemX;
@@ -37,12 +38,12 @@ public class Mixin_BlitRenderStateWarp implements WarpedBlit {
     private int polycompose$itemY;
 
     @Override
-    public void polycompose$setWarp(float[] warp) {
+    public void polycompose$setWarp(float @Nullable [] warp) {
         this.polycompose$warp = warp;
     }
 
     @Override
-    public void polycompose$setCut(GuiItemCut cut, int itemX, int itemY) {
+    public void polycompose$setCut(@Nullable GuiItemCut cut, int itemX, int itemY) {
         this.polycompose$cut = cut;
         this.polycompose$itemX = itemX;
         this.polycompose$itemY = itemY;

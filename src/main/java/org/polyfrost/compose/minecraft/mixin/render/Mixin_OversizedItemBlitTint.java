@@ -15,6 +15,7 @@ import net.minecraft.client.gui.render.state.pip.OversizedItemRenderState;
 import net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState;
 *///?}
 import dev.kikugie.fletching_table.mixin.MixinEnvironment;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemTintState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -26,10 +27,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_OversizedItemBlitTint {
     @Unique
-    private GuiItemTintState polycompose$blitTint;
+    private @Nullable GuiItemTintState polycompose$blitTint;
 
     @Unique
-    private OversizedItemRenderState polycompose$blitItem;
+    private @Nullable OversizedItemRenderState polycompose$blitItem;
 
     @Inject(method = "blitTexture", at = @At("HEAD"))
     private void polycompose$captureItem(PictureInPictureRenderState state, GuiRenderState guiRenderState, CallbackInfo ci) {

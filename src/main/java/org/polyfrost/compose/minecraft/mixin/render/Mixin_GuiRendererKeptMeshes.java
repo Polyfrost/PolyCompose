@@ -88,6 +88,8 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
         LiquidGlass.recorded(draws);
     }
 
+    // VulkanMod's setIndexBuffer accepts null, and later draws then go without an index buffer
+    @SuppressWarnings("NullAway")
     @AllowInjector.CancellableInject(reason = "executeDraw takes the private Draw record, which only @Inject can @Coerce")
     @Inject(method = "executeDraw", at = @At("HEAD"), cancellable = true)
     private void polycompose$drawKept(@Coerce Object draw, RenderPass pass, @Coerce Object indexBuffer, @Coerce Object indexType, CallbackInfo ci) {

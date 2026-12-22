@@ -24,6 +24,7 @@ import net.minecraft.client.input.MouseButtonInfo;
 //? if = 1.8.9 {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.lwjgl.input.Mouse;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.compose.minecraft.legacy.KeyCodes;
 import org.polyfrost.compose.minecraft.legacy.LegacyInputDrain;
 import org.polyfrost.compose.minecraft.platform.LegacyInputDispatch;
@@ -79,7 +80,7 @@ public class Mixin_HostMouse {
     //?} else {
     /*@AllowInjector.OriginalCall(reason = "Reads past consumed events, so the original runs once per queued event")
     @WrapOperation(method = "next", at = @At(value = "INVOKE", target = "Lpl/tomgirl/pylon/window/MouseSdl;nextMouseEvent()Lpl/tomgirl/pylon/window/MouseSdl$Event;"))
-    private static MouseSdl.Event polycompose$skipConsumed(MouseSdl sdl, Operation<MouseSdl.Event> original) {
+    private static MouseSdl.@Nullable Event polycompose$skipConsumed(MouseSdl sdl, Operation<MouseSdl.Event> original) {
         MouseSdl.Event event;
         do {
             event = original.call(sdl);

@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.moulberry.mixinconstraints.annotations.IfModLoaded;
 import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.client.gui.screens.Screen;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.compose.minecraft.screen.ComposeScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -16,7 +17,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 @IfModLoaded("blur")
 public class Mixin_LegacyGuiBlur {
     @WrapMethod(method = "shouldBlur")
-    private static boolean polycompose$inline$skipComposeScreens(Screen screen, Operation<Boolean> original) {
+    private static boolean polycompose$inline$skipComposeScreens(@Nullable Screen screen, Operation<Boolean> original) {
         if (screen instanceof ComposeScreen) return false;
         return original.call(screen);
     }

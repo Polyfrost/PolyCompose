@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jspecify.annotations.Nullable;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
@@ -40,7 +41,7 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
     }
 
     @Override
-    public String getRefMapperConfig() {
+    public @Nullable String getRefMapperConfig() {
         return null;
     }
 
@@ -54,7 +55,7 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
     }
 
     @Override
-    public List<String> getMixins() {
+    public @Nullable List<String> getMixins() {
         return null;
     }
 
@@ -100,7 +101,7 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         return hasInjector(method.visibleAnnotations) || hasInjector(method.invisibleAnnotations);
     }
 
-    private static boolean hasInjector(List<AnnotationNode> annotations) {
+    private static boolean hasInjector(@Nullable List<AnnotationNode> annotations) {
         if (annotations == null) return false;
         for (AnnotationNode annotation : annotations) {
             if (INJECTORS.contains(annotation.desc)) return true;

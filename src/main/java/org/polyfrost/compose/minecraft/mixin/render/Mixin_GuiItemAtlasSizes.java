@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.item.TrackingItemStackRenderState;
 import net.minecraft.client.renderer.state.gui.GuiItemRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import org.apache.commons.lang3.mutable.MutableBoolean;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemAtlasSizes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -50,7 +51,7 @@ public abstract class Mixin_GuiItemAtlasSizes {
     private int cachedGuiScale;
 
     @Unique
-    private GuiItemAtlasSizes polycompose$sizes;
+    private @Nullable GuiItemAtlasSizes polycompose$sizes;
 
     @Unique
     private GuiItemAtlasSizes polycompose$sizes() {
