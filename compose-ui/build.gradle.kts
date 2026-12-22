@@ -4,10 +4,10 @@ plugins {
     id("org.polyfrost.quality")
 }
 
-apply(from = rootProject.file("gradle/skiko-remap.gradle.kts"))
+apply(from = rootDir.resolve("gradle/skiko-remap.gradle.kts"))
 
 // read from the file rather than the root project, which keeps this project isolated
-val modProperties = rootProject.file("stonecutter.properties.toml").readLines().takeWhile { !it.startsWith("[") }
+val modProperties = rootDir.resolve("stonecutter.properties.toml").readLines().takeWhile { !it.startsWith("[") }
     .mapNotNull { Regex("""^([\w.]+)\s*=\s*"(.*)"$""").find(it)?.destructured?.let { (key, value) -> key to value } }.toMap()
 
 fun dep(name: String): String = modProperties.getValue("deps.$name")
