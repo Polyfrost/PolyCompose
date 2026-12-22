@@ -1,20 +1,20 @@
 package org.polyfrost.compose.minecraft.mixin.render;
 
 //? if > 1.8.9 && < 1.21.8 {
-/*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.mojang.blaze3d.pipeline.RenderTarget;
+/*import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.Minecraft;
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Minecraft.class)
 public class Mixin_MainTargetRedirect {
-    @WrapMethod(method = "getMainRenderTarget")
-    private RenderTarget polycompose$inline$redirectMainTarget(Operation<RenderTarget> original) {
+    @Inject(method = "getMainRenderTarget", at = @At("HEAD"), cancellable = true)
+    private void polycompose$redirectMainTarget(CallbackInfoReturnable<RenderTarget> cir) {
         RenderTarget override = GuiTargetRedirect.target;
-        if (override != null && ((Minecraft) (Object) this).isSameThread()) return override;
-        return original.call();
+        if (override != null && ((Minecraft) (Object) this).isSameThread()) cir.setReturnValue(override);
     }
 }
 *///? }

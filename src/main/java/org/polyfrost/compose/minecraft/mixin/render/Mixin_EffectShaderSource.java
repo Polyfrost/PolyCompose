@@ -7,11 +7,12 @@ import com.mojang.renderpearl.api.pipeline.ShaderType;
 //import com.mojang.blaze3d.shaders.ShaderType;
 import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.resources.Identifier;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.polyfrost.compose.minecraft.render.blaze.EffectShaders;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
 //? if >= 26.3 {
@@ -21,15 +22,13 @@ import org.spongepowered.asm.mixin.Pseudo;
 @MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_EffectShaderSource {
     //? if >= 26.3 {
-    @WrapMethod(method = "getShader", require = 0)
+    @Inject(method = "getShader", at = @At("HEAD"), cancellable = true, require = 0)
     //?} else
-    //@WrapMethod(method = "getShaderSource", require = 0)
-    private String polycompose$effectSource(Identifier id, ShaderType type, Operation<String> original) {
-        if (type == ShaderType.FRAGMENT && "polycompose".equals(id.getNamespace())) {
-            String source = EffectShaders.source(id.getPath());
-            if (source != null) return source;
-        }
-        return original.call(id, type);
+    //@Inject(method = "getShaderSource", at = @At("HEAD"), cancellable = true, require = 0)
+    private void polycompose$effectSource(Identifier id, ShaderType type, CallbackInfoReturnable<String> cir) {
+        if (type != ShaderType.FRAGMENT || !"polycompose".equals(id.getNamespace())) return;
+        String source = EffectShaders.source(id.getPath());
+        if (source != null) cir.setReturnValue(source);
     }
 }
 //?}

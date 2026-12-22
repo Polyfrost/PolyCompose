@@ -12,8 +12,6 @@ import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 //?} else
 //import net.minecraft.client.gui.render.state.BlitRenderState;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.jspecify.annotations.Nullable;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemCut;
@@ -21,6 +19,10 @@ import org.polyfrost.compose.minecraft.render.blaze.GuiItemWarp;
 import org.polyfrost.compose.minecraft.render.blaze.WarpedBlit;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(BlitRenderState.class)
 @MixinEnvironment("mixins.polycompose.optional.json")
@@ -49,27 +51,26 @@ public class Mixin_BlitRenderStateWarp implements WarpedBlit {
         this.polycompose$itemY = itemY;
     }
 
-    @WrapMethod(method = "pipeline")
-    //~ if >= 26.4 'RenderPipeline' -> 'GuiPipeline'
-    private GuiPipeline polycompose$inline$cutPipeline(Operation<GuiPipeline> original) {
+    @Inject(method = "pipeline", at = @At("HEAD"), cancellable = true)
+    //~ if >= 26.4 '<RenderPipeline>' -> '<GuiPipeline>'
+    private void polycompose$cutPipeline(CallbackInfoReturnable<GuiPipeline> cir) {
         GuiItemCut cut = this.polycompose$cut;
-        //~ if >= 26.4 'cut.pipeline;' -> 'cut.guiPipeline();'
-        if (cut != null) return cut.guiPipeline();
-        return original.call();
+        //~ if >= 26.4 'cut.pipeline)' -> 'cut.guiPipeline())'
+        if (cut != null) cir.setReturnValue(cut.guiPipeline());
     }
 
-    @WrapMethod(method = "buildVertices")
-    private void polycompose$inline$warpVertices(VertexConsumer consumer, Operation<Void> original) {
+    @Inject(method = "buildVertices", at = @At("HEAD"), cancellable = true)
+    private void polycompose$warpVertices(VertexConsumer consumer, CallbackInfo ci) {
         float z = 0f;
         BlitRenderState self = (BlitRenderState) (Object) this;
         GuiItemCut cut = this.polycompose$cut;
         float[] warp = this.polycompose$warp;
         if (cut != null) {
             cut.build(consumer, self.x0(), self.y0(), self.x1(), self.y1(), self.u0(), self.u1(), self.v0(), self.v1(), this.polycompose$itemX, this.polycompose$itemY);
+            ci.cancel();
         } else if (warp != null) {
             GuiItemWarp.build(consumer, self.pose(), warp, self.x0(), self.y0(), self.x1(), self.y1(), self.u0(), self.u1(), self.v0(), self.v1(), self.color(), z);
-        } else {
-            original.call(consumer);
+            ci.cancel();
         }
     }
 }
