@@ -1,5 +1,6 @@
 pluginManagement {
     repositories {
+        mavenCentral()
         val local = mavenLocal()
         val polyfrostReleases = maven("https://repo.polyfrost.org/releases") { name = "PolyfrostReleases" }
         val polyfrostSnapshots = maven("https://repo.polyfrost.org/snapshots") { name = "PolyfrostSnapshots" }
@@ -19,20 +20,12 @@ pluginManagement {
             }
         }
         exclusiveContent {
-            forRepository { maven("https://maven.neoforged.net/releases") { name = "NeoForged" } }
-            filter { includeGroupAndSubgroups("net.neoforged") }
+            forRepository { maven("https://maven.kikugie.dev/releases") { name = "KikuGie" } }
+            filter { includeGroup("dev.kikugie") }
         }
-        val kikugie = maven("https://maven.kikugie.dev/releases") { name = "KikuGie" }
-        val kikugieSnapshots = maven("https://maven.kikugie.dev/snapshots") { name = "KikuGieSnapshots" }
         exclusiveContent {
-            forRepositories(kikugie, kikugieSnapshots)
-            filter { includeGroupAndSubgroups("dev.kikugie") }
-        }
-        val deftuReleases = maven("https://maven.deftu.dev/releases") { name = "DeftuReleases" }
-        val deftuSnapshots = maven("https://maven.deftu.dev/snapshots") { name = "DeftuSnapshots" }
-        exclusiveContent {
-            forRepositories(deftuReleases, deftuSnapshots)
-            filter { includeGroup("dev.deftu") }
+            forRepository { maven("https://maven.kikugie.dev/snapshots") { name = "KikuGieSnapshots" } }
+            filter { includeGroup("dev.kikugie.fletching-table") }
         }
         exclusiveContent {
             forRepository { gradlePluginPortal() }
@@ -44,25 +37,11 @@ pluginManagement {
                 includeGroup("gradle.plugin.org.jetbrains.gradle.plugin.idea-ext")
             }
         }
-        mavenCentral()
     }
 }
 
 plugins {
     id("org.polyfrost.mod.settings") version "0.1.0-SNAPSHOT"
-}
-
-dependencyResolutionManagement {
-    repositories {
-        mavenCentral()
-        exclusiveContent {
-            forRepository { google() }
-            filter { includeGroupAndSubgroups("androidx") }
-        }
-        maven("https://redirector.kotlinlang.org/maven/compose-dev") {
-            content { includeGroupAndSubgroups("org.jetbrains") }
-        }
-    }
 }
 
 include(":core")

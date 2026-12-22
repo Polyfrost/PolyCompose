@@ -70,12 +70,6 @@ polyfrost {
     }
 }
 
-repositories {
-    maven("https://redirector.kotlinlang.org/maven/compose-dev") {
-        content { includeGroupAndSubgroups("org.jetbrains") }
-    }
-}
-
 configurations.configureEach {
     exclude(group = "org.jetbrains.skiko")
     exclude(group = "org.jetbrains.compose.ui", module = "ui-skiko")
@@ -159,7 +153,7 @@ dependencies {
     composeBundle("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:${dep("viewmodel")}")
 }
 
-apply(from = rootProject.file("gradle/skiko-remap.gradle.kts"))
+apply(from = rootDir.resolve("gradle/skiko-remap.gradle.kts"))
 
 val bundleArtifacts = composeBundle.incoming.artifacts.resolvedArtifacts
 
