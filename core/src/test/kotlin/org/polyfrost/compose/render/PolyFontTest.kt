@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.polyfrost.compose.runtime.PolyComposeRuntime
+import kotlin.concurrent.thread
 
 class PolyFontTest {
     @Test
@@ -66,5 +68,19 @@ class PolyFontTest {
         assertThrows<IllegalArgumentException> { FontManager.register("synthetic", sfnt(*replaced("cmap", farSubtable))) }
         assertThrows<IllegalArgumentException> { FontManager.register("synthetic", sfnt(*replaced("hhea", ByteArray(36)))) }
         assertThrows<IllegalArgumentException> { FontManager.register("synthetic", sfnt(*replaced("loca", byteArrayOf(0, 9)))) }
+    }
+
+    @Test
+    fun compositionAndAnotherThreadCanBothRegisterFonts() {
+        val font = sfnt(*minimalFont)
+        val runtime = PolyComposeRuntime()
+        try {
+            runtime.setContent {
+                thread { FontManager.register("background", font) }.join()
+                FontManager.register("composed", font)
+            }
+        } finally {
+            runtime.dispose()
+        }
     }
 }

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed screens sometimes not opening when another thread registered a font at the same moment, such as CrashPatch's crash screen during startup on 1.8.9
+
 ## [3.3.0] - 2026-12-25
 
 ### Added
