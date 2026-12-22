@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fixed player heads staying on the default skin until a restart when Mojang's servers could not be reached for a few minutes
+
 ## [3.2.2]
 
 - Fixed `McPlayerFaces.layers` not loading downloaded player skins on 26.4

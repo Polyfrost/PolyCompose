@@ -111,10 +111,10 @@ object McPlayerFaces {
     private const val MAX_ENTRIES = 256
     private const val MAX_LAYER_SCALE = 8
     private const val TIMEOUT_MS = 8000
-    private const val MAX_ATTEMPTS = 6
     private const val MAX_CONCURRENT_FETCHES = 4
     private const val RETRY_BASE_MS = 15_000L
     private const val RETRY_MAX_MS = 10L * 60 * 1000
+    private const val RETRY_MAX_DOUBLINGS = 6
     private const val CLIENT_RECHECK_NS = 1_000_000_000L
     private const val UNREADABLE_RETRY_NS = 1_000_000_000L
     private const val ACTIVE_NS = 10_000_000_000L
@@ -455,13 +455,12 @@ object McPlayerFaces {
             return
         }
         LOG.debug("Failed to load the skin of {}", entry.id, outcome.exceptionOrNull())
-        entry.attempts++
-        if (entry.attempts >= MAX_ATTEMPTS) {
-            entry.settled = true
+        if (synchronized(entries) { entry.id !in entries }) {
             entry.fetching = false
             return
         }
-        val delay = (RETRY_BASE_MS shl (entry.attempts - 1)).coerceAtMost(RETRY_MAX_MS)
+        val delay = (RETRY_BASE_MS shl entry.attempts.coerceAtMost(RETRY_MAX_DOUBLINGS)).coerceAtMost(RETRY_MAX_MS)
+        entry.attempts++
         BackgroundTasks.schedule({ enqueueFetch(entry) }, delay, TimeUnit.MILLISECONDS)
     }
 
