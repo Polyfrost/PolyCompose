@@ -13,8 +13,8 @@ import androidx.compose.ui.unit.IntSize
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CoroutineExceptionHandler
 import org.apache.logging.log4j.LogManager
-import org.polyfrost.compose.backend.PolyCompose
 import org.polyfrost.compose.host.ComposeOptions
+import org.polyfrost.compose.minecraft.PolyComposeClient
 import org.polyfrost.compose.minecraft.platform.RenderThreadDispatcher
 
 private class SceneMotionScale(private val options: ComposeOptions) : MotionDurationScale {
@@ -66,7 +66,7 @@ internal class SceneHandle private constructor(
             invalidate: () -> Unit,
             onRecompose: () -> Unit,
         ): SceneHandle {
-            PolyCompose.install()
+            PolyComposeClient.onInitializeClient()
             val failure = AtomicReference<Throwable?>()
             val handler = CoroutineExceptionHandler { _, t -> failure.compareAndSet(null, t) }
             val recomposer = FrameRecomposer(RenderThreadDispatcher + handler + SceneMotionScale(options), onRecompose)
