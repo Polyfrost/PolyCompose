@@ -35,6 +35,4 @@ public class Mixin_OverlayPass {
         BlazeOverlays.render(graphics);
     }
 }
-//?} else {
-/*public class Mixin_OverlayPass {}
-*///?}
+//?}
