@@ -24,22 +24,30 @@ internal object ProfilerCommand {
     private fun run(action: String?, args: List<String>) {
         when (action) {
             null -> open()
+
             "on" -> {
                 ProfilerControl.setEnabled(true)
                 ProfilerChat.success("polycompose.profiler.on")
             }
+
             "off" -> {
                 ProfilerControl.setEnabled(false)
                 ProfilerChat.info("polycompose.profiler.off")
             }
+
             "capture" -> capture(args)
+
             "stop" -> if (!ProfilerControl.stopCapture()) ProfilerChat.error("polycompose.profiler.capture.none")
+
             "export" -> if (!ProfilerControl.exportLatest()) ProfilerChat.error("polycompose.profiler.export.empty")
+
             "spikes" -> spikes(args)
+
             "reset" -> {
                 ProfilerControl.reset()
                 ProfilerChat.info("polycompose.profiler.reset")
             }
+
             else -> usage()
         }
     }
