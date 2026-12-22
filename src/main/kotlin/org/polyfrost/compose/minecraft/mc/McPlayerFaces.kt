@@ -127,13 +127,12 @@ object McPlayerFaces {
     private class Entry(val id: UUID) {
         @Volatile var fetched: McSkinLayers? = null
         @Volatile var settled = false
+        var pushed = false
         @Volatile var fetching = false
         var attempts = 0
         var clientKey: String? = null
         var clientTexture: Any? = null
         var client: McSkinLayers? = null
-        var observed: McSkinLayers? = null
-        var observedDefault = false
         var clientCheckedAt = 0L
         @Volatile var lastUsed = 0L
     }
@@ -333,16 +332,15 @@ object McPlayerFaces {
     @JvmStatic
     fun updateSkin(id: UUID, texture: String, skin: PolyBitmap) {
         val layers = headOf(skin)?.let { buildLayers(texture, it, opaqueFace = true) } ?: return
-        RenderThread.schedule {
+        HostEvents.afterFrames(1) {
             val entry = synchronized(entries) { entries.getOrPut(id) { Entry(id) } }
             entry.fetched = layers
             entry.settled = true
+            entry.pushed = true
             entry.client = null
             entry.clientKey = null
             entry.clientTexture = null
             entry.clientCheckedAt = 0L
-            entry.observed = null
-            entry.observedDefault = false
             bump()
         }
     }
@@ -357,7 +355,6 @@ object McPlayerFaces {
                 entry.clientKey = null
                 entry.clientTexture = null
                 entry.clientCheckedAt = 0L
-                if (entry.observedDefault) entry.observed = null
             }
         }
         bump()
@@ -407,24 +404,22 @@ object McPlayerFaces {
         val key = location?.toString()
         val owner = location?.let(::textureOwner)
         if (key != null && key == entry.clientKey && owner === entry.clientTexture) return
+        val isDefault = key == defaultKey(entry.id)
         val read = when {
             location == null || download(location) != Download.DONE -> null
-            key == defaultKey(entry.id) -> replacedDefault(location)?.let { buildLayers(key, it, opaqueFace = true) } ?: defaultLayers(entry.id)
+            isDefault -> replacedDefault(location)?.let { buildLayers(key!!, it, opaqueFace = true) } ?: defaultLayers(entry.id)
             else -> runCatching { readHead(location) ?: McResources.image(location.namespace, location.path)?.let(::headOf) }.getOrNull()
                 ?.let { buildLayers(key!!, it, opaqueFace = true) }
         }
-        if (read != null) {
-            entry.observed = read
-            entry.observedDefault = key == defaultKey(entry.id)
-        } else if (location == null && entry.observedDefault) {
-            entry.observed = null
-            entry.observedDefault = false
+        if (!entry.pushed && read != null) {
+            entry.fetched = read.takeIf { !isDefault }
+            entry.settled = !isDefault
+            entry.attempts = 0
         }
         entry.clientKey = if (read != null) key else null
         entry.clientTexture = if (read != null) owner else null
-        val layers = read ?: entry.observed ?: if (entry.observedDefault) defaultLayers(entry.id) else null
-        if (layers === entry.client) return
-        entry.client = layers
+        if (read === entry.client) return
+        entry.client = read
         bump()
     }
 
@@ -470,12 +465,13 @@ object McPlayerFaces {
         }
         val layers = outcome.getOrNull()
         if (outcome.isSuccess) {
-            RenderThread.schedule {
+            HostEvents.afterFrames(1) {
+                if (!entry.settled) {
+                    entry.fetched = layers
+                    entry.settled = true
+                    if (layers != null) bump()
+                }
                 entry.fetching = false
-                if (entry.settled) return@schedule
-                entry.fetched = layers
-                entry.settled = true
-                if (layers != null) bump()
             }
             return
         }
