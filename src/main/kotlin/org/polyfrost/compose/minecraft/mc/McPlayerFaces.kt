@@ -762,7 +762,7 @@ fun McPlayerFace(
     ringWidth: Dp = 1.dp,
 ) {
     KeepFaceFresh(id)
-    FaceBox(McPlayerFaces.revision.let { McPlayerFaces.layers(id) }, style, modifier, size, flip, shape, ring, ringWidth)
+    FaceBox(McPlayerFaces.revision.let { McPlayerFaces.layers(id) }, style, size, flip, shape, ring, ringWidth, modifier)
 }
 
 /** [McPlayerFace] drawn from [layers] instead of an id */
@@ -777,19 +777,19 @@ fun McPlayerFace(
     ring: Color? = null,
     ringWidth: Dp = 1.dp,
 ) {
-    FaceBox(layers, style, modifier, size, flip, shape, ring, ringWidth)
+    FaceBox(layers, style, size, flip, shape, ring, ringWidth, modifier)
 }
 
 @Composable
 private fun FaceBox(
     layers: McSkinLayers?,
     style: McHeadStyle,
-    modifier: Modifier,
     size: Dp,
     flip: Boolean,
     shape: Shape,
     ring: Color?,
     ringWidth: Dp,
+    modifier: Modifier = Modifier,
 ) {
     val layered = style == McHeadStyle.LAYERED && layers?.hasHat == true
     val box = modifier.size(size)
@@ -869,6 +869,8 @@ fun NodeMcPlayerFace(
 
 /** [NodeMcPlayerFace] drawn from [layers] instead of an id */
 @Composable
+// public API; reordering the parameters would break positional callers
+@Suppress("ComposableParamOrder")
 fun NodeMcPlayerFace(
     layers: McSkinLayers,
     style: McHeadStyle,
