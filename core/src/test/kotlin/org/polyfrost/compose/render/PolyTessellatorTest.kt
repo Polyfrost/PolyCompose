@@ -1022,6 +1022,7 @@ class PolyTessellatorTest {
         val face = object : PolyGlyphPage.Face {
             override fun glyph(codepoint: Int) = 1
             override fun advance(glyph: Int) = 1f
+
             // like stb, a non-positive pixel size rasterizes nothing
             override fun raster(glyph: Int, pixelSize: Float) = if (pixelSize > 0f) PolyGlyphPage.Raster(0, -4, 2, 4, ByteArray(8) { -1 }) else null
         }
