@@ -4,6 +4,8 @@
 
 - Fixed heads staying on the default skin after leaving a server that had no skin for the player
 - API: Added `McPlayerFaces.updateSkin`, so a skin changed while the game runs shows on player heads
+- Clicking outside a text field on a Compose screen now unfocuses it
+- API: Screens can override `ComposeScreen.clearsFocusOnOutsideClick` to keep the focus instead
 
 ## [3.2.2]
 
