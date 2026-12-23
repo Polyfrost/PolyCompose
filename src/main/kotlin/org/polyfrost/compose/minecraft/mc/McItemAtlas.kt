@@ -26,6 +26,7 @@ import org.polyfrost.compose.minecraft.preview.McFrameHooks
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect
 import org.polyfrost.compose.minecraft.render.OffscreenTarget
 import org.polyfrost.compose.minecraft.render.TextureRenderer
+import org.polyfrost.compose.minecraft.render.gl.GlHost
 *///?}
 
 //? if > 1.8.9 && < 1.21.8 {
@@ -748,6 +749,11 @@ internal object McItemAtlas {
         atlasState.cleanTick = clientTick
 
         if (changed.isEmpty()) return false
+        // VulkanMod's clear ignores the scissor, so clearing one cell wipes them all
+        if (GlHost.vanillaPipeline && !rebuild) {
+            changed.clear()
+            changed.addAll(entries)
+        }
 
         if (rebuild) clearTarget(target)
         renderItemsIsolated(atlasState, target, layout, changed, guiSize, !rebuild)
@@ -901,6 +907,8 @@ internal object McItemAtlas {
                 //renderItems(atlasState, target, single, guiSize, guiSize, emptyList())
             } catch (throwable: Throwable) {
                 markFailed(entry, "rendering", throwable)
+                // clearing this cell would also wipe the icons drawn before it
+                if (GlHost.vanillaPipeline) return renderItemsIsolated(atlasState, target, layout, changed, guiSize, true)
                 clearCells(target, single, layout)
             }
         }
