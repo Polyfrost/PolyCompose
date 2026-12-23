@@ -26,6 +26,7 @@ import org.polyfrost.compose.profile.ProfileHost
 import org.polyfrost.compose.profile.ProfilePhase
 import org.polyfrost.compose.profile.measure
 import org.polyfrost.compose.profile.within
+import org.polyfrost.compose.render.BitmapTextureCache
 import org.polyfrost.compose.render.RenderContext
 import org.slf4j.LoggerFactory
 
@@ -180,6 +181,7 @@ object GlHost {
     private var glBeneath: ((RenderContext) -> Unit)? = null
     private var glUnderlay: GuiDraw? = null
     private var screenFrame: GlRenderer? = null
+    private var screenFramePaint: ((RenderContext) -> Unit)? = null
     private var beneathFrame: GlRenderer? = null
     private var glScreenProfile: ProfileHost? = null
 
@@ -340,6 +342,7 @@ object GlHost {
         if (paint == null) {
         //?}
             screenFrame = null
+            screenFramePaint = null
             beneathFrame = null
             backdropFresh = false
             GlEffects.takeGameFrameDemand()
@@ -497,7 +500,11 @@ object GlHost {
         val reuse = screenFrame?.takeUnless { glScreenDirty }
         glScreenDirty = false
         screenFrame = drawGl(fbo, reuse, screenFrame, true, paint)
+        screenFramePaint = paint
     }
+
+    internal fun pinScreenImages(paint: (RenderContext) -> Unit): BitmapTextureCache<GlTextures.Tex>.Pin? =
+        screenFrame?.takeIf { screenFramePaint === paint }?.pinImages()
 
     private inline fun isolated(block: () -> Unit) {
         if (vanillaPipeline) return block()

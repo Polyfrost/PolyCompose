@@ -109,7 +109,9 @@ import org.polyfrost.compose.profile.ProfilePhase
 import org.polyfrost.compose.profile.measure
 //?} else {
 /*import org.polyfrost.compose.minecraft.render.gl.GlHost
+import org.polyfrost.compose.minecraft.render.gl.GlTextures
 import org.polyfrost.compose.profile.within
+import org.polyfrost.compose.render.BitmapTextureCache
 *///?}
 
 //? if = 1.8.9 {
@@ -374,6 +376,7 @@ abstract class ComposeScreen(
         }
 
         if (!showing) {
+            unkeepImages()
             tapClean = false
             heldAtOpen.clear()
             heldAtOpen.addAll(heldKeysNow())
@@ -539,6 +542,7 @@ abstract class ComposeScreen(
 
     private fun disposeScene() {
         sceneDirty = true
+        unkeepImages()
         closeSceneQuietly()
     }
 
@@ -548,6 +552,30 @@ abstract class ComposeScreen(
             return
         }
         sceneDirty = true
+        keepImages()
+    }
+
+    //? if < 1.21.8
+    //private var keptImages: BitmapTextureCache<GlTextures.Tex>.Pin? = null
+
+    private fun keepImages() {
+        //? if >= 1.21.8 {
+        recording.keepImages()
+        //?} else {
+        /*val images = GlHost.pinScreenImages(paintFrame) ?: return
+        unkeepImages()
+        images.keep()
+        keptImages = images
+        *///?}
+    }
+
+    private fun unkeepImages() {
+        //? if >= 1.21.8 {
+        recording.unkeepImages()
+        //?} else {
+        /*keptImages?.release()
+        keptImages = null
+        *///?}
     }
 
     fun disposeRetainedScene() {

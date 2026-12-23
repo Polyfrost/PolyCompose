@@ -661,6 +661,8 @@ class GlRenderer private constructor(
         return false
     }
 
+    internal fun pinImages(): BitmapTextureCache<GlTextures.Tex>.Pin = GlTextures.pin(HashSet<PolyBitmap>().also { collectImages(batches, it) })
+
     private fun flushPending() = flush()
 
     private fun replay(lives: List<Live>, offset: Int, out: Segments) {
@@ -1103,6 +1105,8 @@ class GlRenderer private constructor(
 
         fun dirty(): Boolean = stale()
 
+        fun collectImages(out: MutableSet<PolyBitmap>) = collectImages(batches, out)
+
         private fun render(composite: GlProgram.Batch, transient: ArrayList<Group>?, sink: ArrayList<Group>) {
             lastUsed = frame
             transient?.add(this)
@@ -1335,6 +1339,16 @@ class GlRenderer private constructor(
 
     private companion object {
         private const val COALESCE_FRAMES = 60
+
+        fun collectImages(batches: List<GlProgram.Batch>, out: MutableSet<PolyBitmap>) {
+            for (i in batches.indices) {
+                when (val texture = batches[i].texture) {
+                    is GlTextures.Tex -> texture.bitmap?.let(out::add)
+                    is Group -> texture.collectImages(out)
+                }
+            }
+        }
+
         private var liveRenderer: GlRenderer? = null
 
         private val OBFUSCATION_FRAME = IntSupplier { (System.nanoTime() / 50_000_000L).toInt() }
@@ -2239,6 +2253,8 @@ internal object GlTextures {
     }
 
     fun bitmap(bitmap: PolyBitmap): Tex = bitmaps.get(bitmap)?.texture ?: adopt(bitmap) ?: Tex(bitmap, 0).also { bitmaps.add(bitmap, it) }
+
+    fun pin(images: Set<PolyBitmap>): BitmapTextureCache<Tex>.Pin = bitmaps.pin(images, true)
 
     private fun adopt(bitmap: PolyBitmap): Tex? {
         val e = bitmaps.adopt(bitmap) ?: return null

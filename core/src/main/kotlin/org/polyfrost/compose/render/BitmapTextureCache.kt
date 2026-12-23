@@ -15,12 +15,14 @@ public class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {
         public var released: Boolean = false
             internal set
         internal var retains = 0
+        internal var keeps = 0
     }
 
     @ApiStatus.Internal
     public inner class Pin internal constructor(private val entries: List<Entry<T>>, private val held: Boolean) {
         private val generations = IntArray(entries.size) { entries[it].generation }
         private var dropped = false
+        private var kept = false
 
         public fun touch() {
             for (i in entries.indices) entries[i].lastUsed = frame
@@ -34,7 +36,23 @@ public class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {
             return true
         }
 
+        public fun keep() {
+            if (kept || dropped) return
+            kept = true
+            for (i in entries.indices) entries[i].keeps++
+        }
+
+        public fun unkeep() {
+            if (!kept) return
+            kept = false
+            for (i in entries.indices) {
+                entries[i].keeps--
+                entries[i].lastUsed = frame
+            }
+        }
+
         public fun release() {
+            unkeep()
             if (!held || dropped) return
             dropped = true
             for (i in entries.indices) entries[i].retains--
@@ -94,7 +112,9 @@ public class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {
         val it = cache.values.iterator()
         while (it.hasNext()) {
             val e = it.next()
-            if (frame - e.lastUsed > releaseFrames) {
+            if (e.keeps > 0) {
+                next = min(next, frame + releaseFrames + 1)
+            } else if (frame - e.lastUsed > releaseFrames) {
                 it.remove()
                 forget(e)
                 close(e.texture)

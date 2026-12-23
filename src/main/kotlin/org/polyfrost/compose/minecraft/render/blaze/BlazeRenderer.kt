@@ -2712,6 +2712,10 @@ internal class Recording(private val coalesce: Boolean = true, private val coale
 
     fun stale(): Boolean = anyIndexed(textures) { it.isClosed }
 
+    fun keepImages() = pin.keep()
+
+    fun unkeepImages() = pin.unkeep()
+
     fun idle() {
         pin.touch()
         if (coalesce && ++stable == coalesceFrames) ops = BlazeRenderer.coalesce(raw)
