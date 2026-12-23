@@ -86,6 +86,7 @@ inject-interface net/minecraft/client/renderer/state/gui/GuiItemRenderState org/
 
 #? if >= 1.21.8 && !forgelike {
 inject-interface net/minecraft/client/gui/render/GuiRenderer org/polyfrost/compose/minecraft/render/blaze/KeptMeshScissor
+inject-interface net/minecraft/client/gui/render/GuiRenderer org/polyfrost/compose/minecraft/render/blaze/OffscreenGuiRender
 #?}
 
 #? if = 26.3 {

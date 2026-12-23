@@ -57,6 +57,32 @@ public class PolyComposeMixinPlugin extends PolyfrostConstraintsPlugin {
     }
 
     @Override
+    public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+        super.preApply(targetClassName, targetClass, mixinClassName, mixinInfo);
+        //? if >= 1.21.8
+        if (mixinClassName.equals("org.polyfrost.compose.minecraft.mixin.render.Mixin_GuiRendererKeptMeshes")) addOffscreenRender(targetClass);
+    }
+
+    //? if >= 1.21.8 {
+    private static final Set<String> GUI_RENDER_NAMES = Set.of("render", "method_70890");
+
+    private static void addOffscreenRender(ClassNode target) {
+        //? if >= 26.2 {
+        String desc = "()V";
+        //?} else
+        //String desc = "(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V";
+        for (MethodNode method : target.methods) {
+            if (!GUI_RENDER_NAMES.contains(method.name) || !method.desc.equals(desc)) continue;
+            MethodNode copy = new MethodNode(method.access, "polycompose$renderOffscreen", desc, method.signature, method.exceptions.toArray(new String[0]));
+            method.accept(copy);
+            target.methods.add(copy);
+            return;
+        }
+        throw new IllegalStateException("GuiRenderer.render not found");
+    }
+    //?}
+
+    @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
         super.postApply(targetClassName, targetClass, mixinClassName, mixinInfo);
         APPLIED.add(mixinClassName);

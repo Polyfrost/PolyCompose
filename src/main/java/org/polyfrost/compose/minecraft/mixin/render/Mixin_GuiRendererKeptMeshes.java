@@ -22,6 +22,7 @@ import org.polyfrost.compose.minecraft.render.blaze.BitmapTextures;
 import org.polyfrost.compose.minecraft.render.blaze.KeptMeshScissor;
 import org.polyfrost.compose.minecraft.render.blaze.KeptMeshes;
 import org.polyfrost.compose.minecraft.render.blaze.LiquidGlass;
+import org.polyfrost.compose.minecraft.render.blaze.OffscreenGuiRender;
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,7 +37,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 @Mixin(GuiRenderer.class)
-public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
+public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor, OffscreenGuiRender {
     @Shadow
     @Final
     private List<?> draws;
@@ -133,7 +134,7 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
         if (polycompose$renderDepth == 0) polycompose$detachedPrepare = true;
     }
 
-    @Inject(method = "render", at = @At("HEAD"))
+    @Inject(method = {"render", "polycompose$renderOffscreen"}, at = @At("HEAD"))
     private void polycompose$beginFrame(CallbackInfo ci) {
         if (polycompose$detachedPrepare) {
             polycompose$detachedPrepare = false;
@@ -142,7 +143,7 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
         polycompose$renderDepth++;
     }
 
-    @Inject(method = "render", at = @At("TAIL"))
+    @Inject(method = {"render", "polycompose$renderOffscreen"}, at = @At("TAIL"))
     private void polycompose$endFrame(CallbackInfo ci) {
         polycompose$renderDepth--;
         KeptMeshes.endFrame(!GnetumCompat.isFlushing());

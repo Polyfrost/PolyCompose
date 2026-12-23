@@ -73,7 +73,8 @@ import net.minecraft.client.renderer.state.gui.GuiRenderState
 //?} else
 //import net.minecraft.client.gui.render.state.GuiRenderState
 //? if < 26.2 {
-/*import net.minecraft.client.renderer.fog.FogRenderer
+/*import com.mojang.renderpearl.api.buffers.GpuBufferSlice
+import net.minecraft.client.renderer.fog.FogRenderer
 *///?}
 import net.minecraft.locale.Language
 import net.minecraft.util.ARGB
@@ -2065,9 +2066,9 @@ private fun renderGui(renderer: GuiRenderer, rt: RenderTarget, itemRenderSizePx:
     GuiTargetRedirect.itemRenderSizePx = itemRenderSizePx
     try {
         //? if >= 26.2 {
-        renderer.render()
+        renderer.`polycompose$renderOffscreen`()
         //?} else {
-        /*renderer.render(Minecraft.getInstance().gameRenderer.fogRenderer.getBuffer(FogRenderer.FogMode.NONE))
+        /*renderer.`polycompose$renderOffscreen`(Minecraft.getInstance().gameRenderer.fogRenderer.getBuffer(FogRenderer.FogMode.NONE))
         *///?}
     } finally {
         GuiTargetRedirect.itemRenderSizePx = previousSize
@@ -2101,6 +2102,13 @@ private fun compositeMesh(
     val verts = floatArrayOf(x0, y0, 0f, v0, x0, y1, 0f, v1, x1, y1, u1, v1, x1, y0, u1, v0)
     val setup = TextureSetup.singleTexture(view, sampler(true))
     return BlazeRenderer.Mesh(pipeline, setup, pose, verts, IntArray(4) { color }, bounds, false, scissor)
+}
+
+interface OffscreenGuiRender {
+    //? if >= 26.2 {
+    fun `polycompose$renderOffscreen`(): Unit = injected()
+    //?} else
+    //fun `polycompose$renderOffscreen`(fogBuffer: GpuBufferSlice): Unit = injected()
 }
 
 internal object OffscreenGuiRenderers {
