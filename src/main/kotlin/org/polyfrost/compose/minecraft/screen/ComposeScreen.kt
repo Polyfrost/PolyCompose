@@ -286,7 +286,7 @@ abstract class ComposeScreen(
     }
 
     private fun createScene(): SceneHandle {
-        val sceneContext = SceneContext({ showing }, ::scaledDensity)
+        val sceneContext = SceneContext({ showing }, { clearsFocusOnOutsideClick }, ::scaledDensity)
         val semantics = if (ControllerBridge.tracksSemantics) SceneSemantics() else null
         val handle = SceneHandle.create(semantics?.wrap(sceneContext) ?: sceneContext, options, frames.onInvalidation) { sceneDirty = true }
         sceneContextOrNull = sceneContext
@@ -310,6 +310,8 @@ abstract class ComposeScreen(
     private var controllerFocusVisible = false
 
     protected open val drawsControllerFocusRing: Boolean get() = true
+
+    protected open val clearsFocusOnOutsideClick: Boolean get() = true
 
     open val controllerGuide: ControllerGuide get() = ControllerGuide.BottomLeft
 

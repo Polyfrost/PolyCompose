@@ -36,6 +36,7 @@ Compose animations already ask for frames on their own, so most animated screens
 - `densityScale()` scales the whole screen up or down on top of the game's GUI scale.
 - `retainsScene` keeps the composition alive when the screen closes, so reopening it is instant and keeps its state. Call `disposeRetainedScene()` when you're done with it for good.
 - `drawsControllerFocusRing` turns off the ring drawn around the focused element when a controller is in use, for screens that draw their own focus styling.
+- `clearsFocusOnOutsideClick` decides whether clicking outside the focused element, such as a text field, takes its focus away. It's on by default and checked on every click.
 
 ## GUI scale
 
