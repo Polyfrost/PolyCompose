@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Clicking outside a text field on a Compose screen now unfocuses it
+- API: Screens can override `ComposeScreen.clearsFocusOnOutsideClick` to keep the focus instead
+
 ## [3.2.2]
 
 - Fixed `McPlayerFaces.layers` not loading downloaded player skins on 26.4

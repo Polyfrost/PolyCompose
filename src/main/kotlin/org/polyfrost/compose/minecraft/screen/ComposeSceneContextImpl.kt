@@ -272,9 +272,12 @@ internal open class ScenePlatformContext : PlatformContext by ComposeSceneContex
 @OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
 internal class SceneContext(
     private val isShowing: () -> Boolean,
+    private val clearsFocus: () -> Boolean,
     density: () -> Float,
 ) : ScenePlatformContext() {
     override val viewConfiguration: ViewConfiguration = ScaledViewConfiguration(density)
+
+    override val isClearFocusOnMouseDownEnabled: Boolean get() = clearsFocus()
 
     val prefetch = ScenePrefetchScheduler()
 
