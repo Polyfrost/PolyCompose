@@ -41,7 +41,9 @@ class GuiItemCut(@JvmField val pipeline: RenderPipeline, private val pose: Matri
 
     fun moved(gx: Float, gy: Float) = GuiItemCut(pipeline, Matrix3x2f().translation(gx, gy).mul(pose), verts, colors)
 
-    fun build(consumer: VertexConsumer, x0: Int, y0: Int, x1: Int, y1: Int, u0: Float, u1: Float, v0: Float, v1: Float, itemX: Int, itemY: Int) {
+    // z is unused, but mods built against 3.2.2 link to this signature
+    @Suppress("UnusedParameter")
+    fun build(consumer: VertexConsumer, x0: Int, y0: Int, x1: Int, y1: Int, u0: Float, u1: Float, v0: Float, v1: Float, itemX: Int, itemY: Int, z: Float) {
         val su = (u1 - u0) / (x1 - x0)
         val sv = (v1 - v0) / (y1 - y0)
         val ox = itemX - x0

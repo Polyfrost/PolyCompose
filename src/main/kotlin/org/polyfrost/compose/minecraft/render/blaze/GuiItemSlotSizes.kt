@@ -152,7 +152,7 @@ class GuiItemSlotSizes<H : Any>(private val create: (Int) -> H, private val rele
     }
 
     companion object {
-        fun sizeOf(item: GuiItemRenderState): Size<*>? = item.`polycompose$size`()
+        fun sizeOf(item: Any): Size<*>? = (item as GuiItemTintState).`polycompose$size`()
 
         private var ticks = 0L
         private var tickHook: AutoCloseable? = null
