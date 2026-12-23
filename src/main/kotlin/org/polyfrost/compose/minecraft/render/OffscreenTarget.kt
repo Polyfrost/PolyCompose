@@ -44,9 +44,9 @@ class OffscreenTarget(val depth: Boolean = true) {
                 if (depth) GpuFormat.D32_FLOAT else null,
             )
             //?} else if >= 26.2 {
-            /*val rt = TextureTarget(null, w, h, true, GpuFormat.RGBA8_UNORM)
+            /*val rt = TextureTarget(null, w, h, depth, GpuFormat.RGBA8_UNORM)
             *///?} else if >= 1.21.11 {
-            /*val rt = TextureTarget(null, w, h, true)
+            /*val rt = TextureTarget(null, w, h, depth)
             *///?} elif > 1.8.9 {
             /*val rt = TextureTarget(w, h, true, Minecraft.ON_OSX)
             *///?} else

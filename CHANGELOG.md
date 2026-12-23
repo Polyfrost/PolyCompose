@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Offscreen layer targets no longer allocate an unused depth texture on 1.21.11 to 26.2
 - Clicking outside a text field on a Compose screen now unfocuses it
 - Fixed the title screen panorama jumping on 1.8.9
 - API: Screens can override `ComposeScreen.clearsFocusOnOutsideClick` to keep the focus instead
