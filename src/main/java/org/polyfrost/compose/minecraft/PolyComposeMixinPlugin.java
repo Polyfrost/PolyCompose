@@ -15,10 +15,10 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
-import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
+import org.polyfrost.mixin.PolyfrostConstraintsPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
+public class PolyComposeMixinPlugin extends PolyfrostConstraintsPlugin {
     private static final Logger LOGGER = LogManager.getLogger("PolyCompose");
     private static final Set<String> APPLIED = ConcurrentHashMap.newKeySet();
     static final Set<String> EXPECTED_PSEUDO = ConcurrentHashMap.newKeySet();
@@ -36,29 +36,6 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         return false;
     }
 
-    @Override
-    public void onLoad(String mixinPackage) {
-    }
-
-    @Override
-    public @Nullable String getRefMapperConfig() {
-        return null;
-    }
-
-    @Override
-    public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return true;
-    }
-
-    @Override
-    public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {
-    }
-
-    @Override
-    public @Nullable List<String> getMixins() {
-        return null;
-    }
-
     public static void reportMissingPseudoTargets() {
         if (!PSEUDO_CHECKED.compareAndSet(false, true)) return;
         for (String name : EXPECTED_PSEUDO) {
@@ -68,11 +45,8 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
     }
 
     @Override
-    public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-    }
-
-    @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+        super.postApply(targetClassName, targetClass, mixinClassName, mixinInfo);
         APPLIED.add(mixinClassName);
         if (!isOptional()) return;
         try {
