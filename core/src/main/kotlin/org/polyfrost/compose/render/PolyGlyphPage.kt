@@ -496,7 +496,7 @@ public object PolyGlyphPage {
     @JvmStatic
     public fun fallback(cp: Int, next: Int): Face? {
         val r = rasterizer ?: return null
-        if (Character.isEmojiPresentation(cp) || (next == EMOJI_VARIATION && Character.isEmoji(cp))) {
+        if (EmojiProperties.isEmojiPresentation(cp) || (next == EMOJI_VARIATION && EmojiProperties.isEmoji(cp))) {
             r.emoji()?.let { if (it.glyph(cp) != 0) return it }
         }
         if (isCjk(cp)) r.face(SYSTEM_FONT)?.let { if (it.glyph(cp) != 0) return it }

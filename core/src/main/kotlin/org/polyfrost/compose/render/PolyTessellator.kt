@@ -1428,7 +1428,7 @@ public abstract class PolyTessellator : PolyRenderer {
     }
 
     private fun fallbackFace(r: PolyGlyphPage.Rasterizer, cp: Int, next: Int): PolyGlyphPage.Face? {
-        if (Character.isEmojiPresentation(cp) || (next == PolyGlyphPage.EMOJI_VARIATION && Character.isEmoji(cp))) {
+        if (EmojiProperties.isEmojiPresentation(cp) || (next == PolyGlyphPage.EMOJI_VARIATION && EmojiProperties.isEmoji(cp))) {
             r.emoji()?.let { if (it.glyph(cp) != 0) return it }
         }
         if (PolyGlyphPage.isCjk(cp)) face(r, PolyGlyphPage.SYSTEM_FONT)?.let { if (it.glyph(cp) != 0) return it }
