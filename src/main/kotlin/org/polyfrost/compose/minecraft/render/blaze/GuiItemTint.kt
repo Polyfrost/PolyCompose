@@ -60,24 +60,25 @@ class GuiItemCut(@JvmField val pipeline: RenderPipeline, private val pose: Matri
 // body for duck interface methods the class tweaker injects into vanilla classes; javac only finds default methods there
 internal fun injected(): Nothing = throw AssertionError("Implemented by a mixin")
 
+// the loader adds these interfaces even when their optional mixin didn't apply, so the defaults do nothing
 interface GuiItemTintState {
-    fun `polycompose$tint`(): Int = injected()
+    fun `polycompose$tint`(): Int = GuiItemTint.OPAQUE
 
-    fun `polycompose$warp`(): FloatArray? = injected()
+    fun `polycompose$warp`(): FloatArray? = null
 
-    fun `polycompose$reservePx`(): Float = injected()
+    fun `polycompose$reservePx`(): Float = 0f
 
-    fun `polycompose$cut`(): GuiItemCut? = injected()
+    fun `polycompose$cut`(): GuiItemCut? = null
 
-    fun `polycompose$size`(): GuiItemSlotSizes.Size<*>? = injected()
+    fun `polycompose$size`(): GuiItemSlotSizes.Size<*>? = null
 
-    fun `polycompose$setSize`(size: GuiItemSlotSizes.Size<*>): Unit = injected()
+    fun `polycompose$setSize`(size: GuiItemSlotSizes.Size<*>) = Unit
 }
 
 interface WarpedBlit {
-    fun `polycompose$setWarp`(warp: FloatArray?): Unit = injected()
+    fun `polycompose$setWarp`(warp: FloatArray?) = Unit
 
-    fun `polycompose$setCut`(cut: GuiItemCut?, itemX: Int, itemY: Int): Unit = injected()
+    fun `polycompose$setCut`(cut: GuiItemCut?, itemX: Int, itemY: Int) = Unit
 }
 
 object GuiItemWarp {

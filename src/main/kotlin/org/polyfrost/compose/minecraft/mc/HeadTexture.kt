@@ -9,7 +9,8 @@ import com.mojang.blaze3d.platform.NativeImage
 
 // A downloaded texture that keeps the head cut out of its image, since the image is gone once it's uploaded
 internal interface HeadTexture {
-    fun `polycompose$getHead`(): SkinHead? = throw AssertionError("Implemented by a mixin")
+    // the loader adds this interface even when the mixin didn't apply
+    fun `polycompose$getHead`(): SkinHead? = null
 
     companion object {
         //? if = 1.8.9 {
