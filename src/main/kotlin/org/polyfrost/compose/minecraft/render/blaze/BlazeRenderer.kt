@@ -1105,6 +1105,8 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
             return out
         }
 
+        fun recolored(color: Int) = Mesh(pipeline, textureSetup, pose, verts, IntArray(colors.size) { color }, bounds, keep, scissor, lightmap, backdrop)
+
         fun detached() = Mesh(pipeline, textureSetup, pose, verts, colors.copyOf(), bounds, keep, scissor, lightmap, backdrop)
 
         fun mergeKey(): Any? = if (keep) MergeKey(pipeline, textureSetup, pose, scissor, lightmap) else null
@@ -2565,8 +2567,27 @@ internal class LayerOp private constructor(
     private var fadedAlpha = Float.NaN
 
     private var handedOff = false
+    private var source: List<(GuiGraphicsExtractor) -> Unit>? = null
+    private var sourceEffect: LayerEffect? = null
 
     fun moved(dx: Int, dy: Int) = LayerOp(ops, alpha, guiScale, bounds.shifted(dx, dy), effect, mode)
+
+    private fun records(src: List<(GuiGraphicsExtractor) -> Unit>, scale: Float, b: ScreenRectangle, e: LayerEffect?, m: Int): Boolean {
+        val s = source ?: return false
+        if (handedOff || s.size != src.size || guiScale != scale || mode != m || bounds != b || !sameEffect(sourceEffect, e)) return false
+        for (i in s.indices) if (s[i] !== src[i]) return false
+        return true
+    }
+
+    private fun withAlpha(a: Float): LayerOp {
+        if (a == alpha) return this
+        return LayerOp(ops, a, guiScale, bounds, effect, mode).also {
+            it.source = source
+            it.sourceEffect = sourceEffect
+            handOff(it, 0, 0)
+            it.composite = it.composite?.recolored(ColorMath.alphaByte(a) * 0x01010101)
+        }
+    }
 
     fun handOff(next: LayerOp, dx: Int, dy: Int) {
         if (handedOff) return
@@ -2679,7 +2700,9 @@ internal class LayerOp private constructor(
     }
 
     companion object {
-        private const val MAX_POOLED = 4
+        private const val MIN_POOLED = 4
+        private const val MAX_POOLED = 16
+        private const val MAX_POOLED_PIXELS = 1L shl 23
         private val pool = ArrayList<OffscreenTarget>()
         private val active = ArrayList<LayerOp>()
         private var frame = 0L
@@ -2762,9 +2785,19 @@ internal class LayerOp private constructor(
             }
             val b = bounds?.intersection(screen) ?: return null
             if (b.width() <= 0 || b.height() <= 0) return null
+            for (i in active.indices) {
+                val live = active[i]
+                if (live.records(ops, guiScale, b, effect, mode)) return live.withAlpha(alpha)
+            }
             val dx = b.left(); val dy = b.top()
-            return LayerOp(ops.map { shiftOp(it, dx, dy) }, alpha, guiScale, b, effect?.local(dx * guiScale, dy * guiScale), mode)
+            return LayerOp(ops.map { shiftOp(it, dx, dy) }, alpha, guiScale, b, effect?.local(dx * guiScale, dy * guiScale), mode).also {
+                it.source = ArrayList(ops)
+                it.sourceEffect = effect
+            }
         }
+
+        private fun sameEffect(a: LayerEffect?, b: LayerEffect?): Boolean = a === b || a != null && b != null &&
+            a.chain === b.chain && a.x0 == b.x0 && a.y0 == b.y0 && a.x1 == b.x1 && a.y1 == b.y1 && a.radius == b.radius && a.scale == b.scale
 
         fun retire(old: List<(GuiGraphicsExtractor) -> Unit>, next: List<(GuiGraphicsExtractor) -> Unit>) {
             if (!anyIndexed(old) { it is LayerOp }) return
@@ -2780,7 +2813,15 @@ internal class LayerOp private constructor(
         }
 
         private fun recycle(target: OffscreenTarget) {
-            if (pool.size < MAX_POOLED) pool.add(target) else target.dispose()
+            if (pool.size < MIN_POOLED || (pool.size < MAX_POOLED && pooledPixels() + pixels(target) <= MAX_POOLED_PIXELS)) pool.add(target) else target.dispose()
+        }
+
+        private fun pixels(target: OffscreenTarget): Long = target.target?.let { it.width.toLong() * it.height } ?: 0L
+
+        private fun pooledPixels(): Long {
+            var n = 0L
+            for (i in pool.indices) n += pixels(pool[i])
+            return n
         }
 
         private fun acquire(w: Int, h: Int): OffscreenTarget {
