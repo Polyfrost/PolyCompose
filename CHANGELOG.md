@@ -4,6 +4,7 @@
 
 - Fixed heads staying on the default skin after leaving a server that had no skin for the player
 - API: Added `McPlayerFaces.updateSkin`, so a skin changed while the game runs shows on player heads
+- API: `SkinHeads.register` on 26.4 takes skin textures registered by mods, so player heads can show them
 - Clicking outside a text field on a Compose screen now unfocuses it
 - API: Screens can override `ComposeScreen.clearsFocusOnOutsideClick` to keep the focus instead
 

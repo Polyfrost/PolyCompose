@@ -127,7 +127,6 @@ object McPlayerFaces {
     private class Entry(val id: UUID) {
         @Volatile var fetched: McSkinLayers? = null
         @Volatile var settled = false
-        var pushed = false
         @Volatile var fetching = false
         var attempts = 0
         var clientKey: String? = null
@@ -338,7 +337,6 @@ object McPlayerFaces {
             val entry = synchronized(entries) { entries.getOrPut(id) { Entry(id) } }
             entry.fetched = layers
             entry.settled = true
-            entry.pushed = true
             entry.client = null
             entry.clientKey = null
             entry.clientTexture = null
@@ -415,7 +413,7 @@ object McPlayerFaces {
             else -> runCatching { readHead(location) ?: McResources.image(location.namespace, location.path)?.let(::headOf) }.getOrNull()
                 ?.let { buildLayers(key!!, it, opaqueFace = true) }
         }
-        if (read != null && !entry.pushed) {
+        if (read != null) {
             entry.observed = read
             entry.observedDefault = key == defaultKey(entry.id)
         } else if (location == null && entry.observedDefault) {
