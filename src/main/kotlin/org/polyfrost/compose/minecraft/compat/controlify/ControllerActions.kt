@@ -1,3 +1,4 @@
+// these deprecated shims forward to the host controller API and refer to each other
 @file:Suppress("DEPRECATION")
 
 package org.polyfrost.compose.minecraft.compat.controlify

@@ -1,3 +1,4 @@
+// hit tests through Compose's internal scene context and LayoutNode, which have no public API
 @file:Suppress("INVISIBLE_REFERENCE")
 @file:OptIn(InternalComposeUiApi::class)
 

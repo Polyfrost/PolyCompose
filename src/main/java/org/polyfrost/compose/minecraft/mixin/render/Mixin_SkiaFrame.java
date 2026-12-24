@@ -1,5 +1,6 @@
 package org.polyfrost.compose.minecraft.mixin.render;
 
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.polyfrost.compose.minecraft.render.gl.GlHost;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,6 +18,8 @@ import com.mojang.blaze3d.platform.Window;
 
 //~ if = 1.8.9 'Window' -> 'Minecraft'
 @Mixin(Window.class)
+//? if >= 26.1
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_SkiaFrame {
     //? if > 1.8.9 {
     @Shadow
@@ -26,12 +29,12 @@ public class Mixin_SkiaFrame {
     private int framebufferHeight;
 
     @Inject(method = "refreshFramebufferSize", at = @At("TAIL"))
-    void impl$onResize(CallbackInfo ci) {
+    void polycompose$onResize(CallbackInfo ci) {
         GlHost.INSTANCE.recreateSurface(this.framebufferWidth, this.framebufferHeight);
     }
     //?} else {
     /*@Inject(method = "resize", at = @At("TAIL"))
-    void impl$onResize(int width, int height, CallbackInfo ci) {
+    void polycompose$onResize(int width, int height, CallbackInfo ci) {
         GlHost.INSTANCE.recreateSurface(width, height);
     }
     *///?}
@@ -42,8 +45,8 @@ public class Mixin_SkiaFrame {
     //?} elif > 1.8.9 {
     /^@Inject(method = "updateDisplay()V", at = @At("HEAD"))
     ^///?} else
-    //@Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/pipeline/RenderTarget;draw(II)V"))
-    void impl$onDraw(CallbackInfo ci) {
+    //@Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;draw(II)V"))
+    void polycompose$onDraw(CallbackInfo ci) {
         //? if > 1.8.9 {
         GlHost.INSTANCE.drawAtPresent();
         //?} else

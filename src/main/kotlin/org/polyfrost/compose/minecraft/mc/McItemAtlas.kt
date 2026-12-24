@@ -5,11 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import com.mojang.blaze3d.pipeline.RenderTarget
 import net.minecraft.client.Minecraft
-//? if > 1.8.9 {
 import net.minecraft.world.item.ItemStack
-//?} else {
-/*import net.minecraft.item.ItemStack
-*///?}
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.render.RenderContext
 import org.slf4j.LoggerFactory
@@ -38,9 +34,11 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.item.ItemDisplayContext
 *///?}
 
+//? if < 1.21.8
+//import com.mojang.blaze3d.platform.Lighting
+
 //? if < 1.21.8 && > 1.8.9 {
-/*import com.mojang.blaze3d.platform.Lighting
-import java.util.IdentityHashMap
+/*import java.util.IdentityHashMap
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.client.renderer.texture.TextureAtlasSprite
@@ -69,10 +67,6 @@ import net.minecraft.world.item.Items
 
 //? if < 1.21.4 && > 1.8.9 {
 /*import net.minecraft.core.Direction
-*///?}
-
-//? if = 1.8.9 {
-/*import net.minecraft.client.render.platform.Lighting
 *///?}
 
 //? if >= 1.21.8
@@ -124,6 +118,7 @@ internal object McItemAtlas {
     private class IconEntry(@Volatile override var stack: ItemStack) : McItemIconHandle {
         val revisionState = mutableIntStateOf(0)
         var decorationKey = Long.MIN_VALUE
+
         @Volatile
         var closedFlag = false
         override var decorations: Boolean = true
@@ -185,7 +180,9 @@ internal object McItemAtlas {
 
     const val contentGeneration: Int = 0
 
-    fun isAtlas(@Suppress("UNUSED_PARAMETER") target: RenderTarget): Boolean = false
+    // stub for versions without the item atlas, with the same API as the real one
+    @Suppress("FunctionOnlyReturningConstant")
+    fun isAtlas(@Suppress("UNUSED_PARAMETER") target: RenderTarget): Boolean = false // unused in the stub
 
     fun open(stack: ItemStack): McItemIconHandle {
         val entry = IconEntry(stack)
@@ -357,7 +354,7 @@ internal object McItemAtlas {
         var resolvedUsesBlockLight = true
         *///?}
         //? if < 1.21.8 && > 1.8.9
-        //val resolutionRandom = RandomSource.create(42L)
+        //val resolutionRandom: RandomSource = RandomSource.create(42L)
 
         override val isClosed: Boolean
             get() = closedFlag
@@ -798,6 +795,7 @@ internal object McItemAtlas {
         }
     }
 
+    // one algorithm whose steps share many locals; splitting it would not make it clearer
     @Suppress("CyclomaticComplexMethod", "LongMethod")
     private fun resolveIconState(entry: IconEntry): Boolean {
         val stack = entry.stack
@@ -908,6 +906,7 @@ internal object McItemAtlas {
         }
     }
 
+    // one atlas render pass; its GL state changes belong together
     @Suppress("LongMethod")
     //? if > 1.8.9 {
     private fun renderItems(page: AtlasState, target: RenderTarget, entries: List<IconEntry>, guiWidth: Int, guiHeight: Int) {
@@ -1029,6 +1028,7 @@ internal object McItemAtlas {
         *///?}
     }
 
+    // one atlas clear pass; its GL state changes belong together
     @Suppress("LongMethod")
     private fun clearCells(target: RenderTarget, entries: List<IconEntry>, layout: AtlasLayout) {
         val guiSize = layout.iconsPerSide * CELL_SIZE

@@ -54,6 +54,7 @@ import org.polyfrost.compose.render.PolyGlyphPage
 import org.polyfrost.compose.render.PolyGradient
 import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.render.PolyTessellator
+import java.util.Locale
 
 class ImageBitmapCanvasTest {
     @Test
@@ -61,37 +62,43 @@ class ImageBitmapCanvasTest {
         PolyCompose.install()
         val source = McGlyphs.source
         try {
-            for (width in listOf(2, 258)) for (cropped in listOf(false, true)) {
-                for ((ink, tint, alpha) in listOf(
-                    Triple(-1, -1, 1f),
-                    Triple(-1, 0x80FF8000.toInt(), 0.5f),
-                    Triple(0x8040C080.toInt(), -1, 1f),
-                )) {
-                    val sheetWidth = if (cropped) width * 3 else width
-                    val x0 = if (cropped) width else 0
-                    val bitmap = PolyBitmap(sheetWidth, 2, ByteArray(sheetWidth * 2 * 4) { -1 })
-                    for (y in 0..1) for (x in 0 until width) {
-                        val color = if (x % 2 == 0) ink else 0x00FF00FF
-                        val at = (y * sheetWidth + x0 + x) * 4
-                        bitmap.pixels[at] = (color ushr 16).toByte()
-                        bitmap.pixels[at + 1] = (color ushr 8).toByte()
-                        bitmap.pixels[at + 2] = color.toByte()
-                        bitmap.pixels[at + 3] = (color ushr 24).toByte()
+            for (width in listOf(2, 258)) {
+                for (cropped in listOf(false, true)) {
+                    for ((ink, tint, alpha) in listOf(
+                        Triple(-1, -1, 1f),
+                        Triple(-1, 0x80FF8000.toInt(), 0.5f),
+                        Triple(0x8040C080.toInt(), -1, 1f),
+                    )) {
+                        val sheetWidth = if (cropped) width * 3 else width
+                        val x0 = if (cropped) width else 0
+                        val bitmap = PolyBitmap(sheetWidth, 2, ByteArray(sheetWidth * 2 * 4) { -1 })
+                        for (y in 0..1) {
+                            for (x in 0 until width) {
+                                val color = if (x % 2 == 0) ink else 0x00FF00FF
+                                val at = (y * sheetWidth + x0 + x) * 4
+                                bitmap.pixels[at] = (color ushr 16).toByte()
+                                bitmap.pixels[at + 1] = (color ushr 8).toByte()
+                                bitmap.pixels[at + 2] = color.toByte()
+                                bitmap.pixels[at + 3] = (color ushr 24).toByte()
+                            }
+                        }
+                        val glyph = McGlyph(
+                            bitmap, x0.toFloat() / sheetWidth, 0f, (x0 + width).toFloat() / sheetWidth, 1f,
+                            0f, width / 2f, 1f, width / 2f, 0.5f
+                        )
+                        McGlyphs.source = { glyph }
+                        val target = PolyImageBitmap(PolyBitmap(width / 2, 1, ByteArray(width / 2 * 4)))
+                        val renderer = (Canvas(target) as PolyCanvas).renderer
+                        renderer.saveLayerAlpha(alpha)
+                        renderer.mcText("a", 0f, 0f, tint, false, 1f)
+                        renderer.restore()
+                        var expected = ((ink ushr 24) * 0.5f * (tint ushr 24) / 255f * alpha + 0.5f).toInt() shl 24
+                        for (shift in listOf(0, 8, 16)) {
+                            expected = expected or ((((ink ushr shift and 0xFF) * (tint ushr shift and 0xFF) / 255f) + 0.5f).toInt() shl shift)
+                        }
+                        val actual = target.bitmap
+                        for (x in 0 until actual.width) assertNear(expected, actual.argb(x, 0), "x=$x, width=$width, cropped=$cropped, ink=$ink, tint=$tint, alpha=$alpha")
                     }
-                    val glyph = McGlyph(bitmap, x0.toFloat() / sheetWidth, 0f, (x0 + width).toFloat() / sheetWidth, 1f,
-                        0f, width / 2f, 1f, width / 2f, 0.5f)
-                    McGlyphs.source = { glyph }
-                    val target = PolyImageBitmap(PolyBitmap(width / 2, 1, ByteArray(width / 2 * 4)))
-                    val renderer = (Canvas(target) as PolyCanvas).renderer
-                    renderer.saveLayerAlpha(alpha)
-                    renderer.mcText("a", 0f, 0f, tint, false, 1f)
-                    renderer.restore()
-                    var expected = ((ink ushr 24) * 0.5f * (tint ushr 24) / 255f * alpha + 0.5f).toInt() shl 24
-                    for (shift in listOf(0, 8, 16)) {
-                        expected = expected or ((((ink ushr shift and 0xFF) * (tint ushr shift and 0xFF) / 255f) + 0.5f).toInt() shl shift)
-                    }
-                    val actual = target.bitmap
-                    for (x in 0 until actual.width) assertNear(expected, actual.argb(x, 0), "x=$x, width=$width, cropped=$cropped, ink=$ink, tint=$tint, alpha=$alpha")
                 }
             }
         } finally {
@@ -106,8 +113,10 @@ class ImageBitmapCanvasTest {
         try {
             for (size in listOf(8, 258)) {
                 val pixels = ByteArray(size * size * 4)
-                for (y in 2 until size - 2) for (x in 2 until size - 2) {
-                    pixels.fill(-1, (y * size + x) * 4, (y * size + x + 1) * 4)
+                for (y in 2 until size - 2) {
+                    for (x in 2 until size - 2) {
+                        pixels.fill(-1, (y * size + x) * 4, (y * size + x + 1) * 4)
+                    }
                 }
                 val isolated = PolyBitmap(size, size, pixels)
                 val sheetSize = size * 3
@@ -211,7 +220,7 @@ class ImageBitmapCanvasTest {
     private fun assertNear(expected: Int, actual: Int, at: String) {
         for (shift in intArrayOf(0, 8, 16, 24)) {
             val d = (actual ushr shift and 0xFF) - (expected ushr shift and 0xFF)
-            assertTrue(d in -2..2, "%08x at %s, expected %08x".format(actual, at, expected))
+            assertTrue(d in -2..2, "%08x at %s, expected %08x".format(Locale.ROOT, actual, at, expected))
         }
     }
 
@@ -227,7 +236,12 @@ class ImageBitmapCanvasTest {
     @Test
     fun pathsAreFilledAndStrokedWithGradients() {
         PolyCompose.install()
-        val triangle = Path().apply { moveTo(0f, 0f); lineTo(16f, 0f); lineTo(0f, 16f); close() }
+        val triangle = Path().apply {
+            moveTo(0f, 0f)
+            lineTo(16f, 0f)
+            lineTo(0f, 16f)
+            close()
+        }
         val fill = drawInto(ImageBitmap(16, 16)) { drawPath(triangle, Brush.horizontalGradient(listOf(Color.Red, Color.Blue))) }
         for (x in 1..10) assertNear(redToBlue((x + 0.5f) / 16f), fill.argb(x, 4), "($x, 4)")
         assertEquals(0, fill.argb(15, 15))
@@ -236,7 +250,10 @@ class ImageBitmapCanvasTest {
         for (x in 1..3) assertEquals(0xFFFF0000.toInt(), clamped.argb(x, 4), "before the gradient at $x")
         for (x in 8..10) assertEquals(0xFF0000FF.toInt(), clamped.argb(x, 4), "past the gradient at $x")
 
-        val line = Path().apply { moveTo(2f, 2f); lineTo(2f, 14f) }
+        val line = Path().apply {
+            moveTo(2f, 2f)
+            lineTo(2f, 14f)
+        }
         val stroke = drawInto(ImageBitmap(4, 16)) { drawPath(line, Brush.verticalGradient(listOf(Color.Red, Color.Blue)), style = Stroke(3f)) }
         for (y in 3..12) for (x in 1..2) assertNear(redToBlue((y + 0.5f) / 16f), stroke.argb(x, y), "($x, $y)")
         assertEquals(0, stroke.argb(1, 15))
@@ -251,11 +268,15 @@ class ImageBitmapCanvasTest {
             override fun raster(glyph: Int, pixelSize: Float) = PolyGlyphPage.Raster(0, -4, 2, 4, ByteArray(8) { -1 })
         }
         val old = PolyGlyphPage.rasterizer
-        PolyGlyphPage.rasterizer = object : PolyGlyphPage.Rasterizer { override fun face(name: String) = face }
+        PolyGlyphPage.rasterizer = object : PolyGlyphPage.Rasterizer {
+            override fun face(name: String) = face
+        }
         try {
             val out = drawInto(ImageBitmap(6, 8)) { drawPoly { it.renderer.text("a", 1f, 6f, 0xFFFF0000.toInt(), PolyFont("bitmap", 4f)) } }
-            for (y in 0 until 8) for (x in 0 until 6) {
-                assertEquals(if (x in 1..2 && y in 2..5) 0xFFFF0000.toInt() else 0, out.argb(x, y), "($x, $y)")
+            for (y in 0 until 8) {
+                for (x in 0 until 6) {
+                    assertEquals(if (x in 1..2 && y in 2..5) 0xFFFF0000.toInt() else 0, out.argb(x, y), "($x, $y)")
+                }
             }
         } finally {
             PolyGlyphPage.rasterizer = old
@@ -297,7 +318,14 @@ class ImageBitmapCanvasTest {
 
         scope.draw(Density(1f), LayoutDirection.Ltr, canvas, Size(8f, 8f)) {
             drawRect(Color.Black, blendMode = BlendMode.Clear)
-            drawPath(Path().apply { moveTo(0f, 4f); lineTo(8f, 4f) }, Color.Red, style = Stroke(2f))
+            drawPath(
+                Path().apply {
+                    moveTo(0f, 4f)
+                    lineTo(8f, 4f)
+                },
+                Color.Red,
+                style = Stroke(2f)
+            )
         }
         val second = image.bitmap
         assertNotSame(first, second, "textures are cached by bitmap identity")
@@ -324,7 +352,13 @@ class ImageBitmapCanvasTest {
     fun imageVectorIsRasterizedOnceAndTinted() {
         PolyCompose.install()
         val square = ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 12f, viewportHeight = 12f)
-            .path(fill = SolidColor(Color.Black)) { moveTo(2f, 2f); lineTo(10f, 2f); lineTo(10f, 10f); lineTo(2f, 10f); close() }
+            .path(fill = SolidColor(Color.Black)) {
+                moveTo(2f, 2f)
+                lineTo(10f, 2f)
+                lineTo(10f, 10f)
+                lineTo(2f, 10f)
+                close()
+            }
             .build()
         var tint by mutableStateOf(Color.Red)
         val rec = FrameRecomposer(Dispatchers.Unconfined) {}

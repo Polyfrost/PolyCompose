@@ -21,16 +21,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(GuiRenderState.class)
 public abstract class Mixin_GuiRenderStateStacking implements StackingGuiRenderState {
-    @Shadow private @Nullable ScreenRectangle lastElementBounds;
+    // vanilla reads this field; the mixin only writes it
+    @SuppressWarnings("UnusedVariable")
+    @Shadow
+    private @Nullable ScreenRectangle lastElementBounds;
 
-    @Shadow public abstract void up();
+    @Shadow
+    public abstract void up();
 
-    @Unique private int polycompose$stacked = -1;
-    @Unique private int polycompose$left;
-    @Unique private int polycompose$top;
-    @Unique private int polycompose$right;
-    @Unique private int polycompose$bottom;
-    @Unique private boolean polycompose$barrier;
+    @Unique
+    private int polycompose$stacked = -1;
+    @Unique
+    private int polycompose$left;
+    @Unique
+    private int polycompose$top;
+    @Unique
+    private int polycompose$right;
+    @Unique
+    private int polycompose$bottom;
+    @Unique
+    private boolean polycompose$barrier;
 
     @Override
     public void polycompose$setStacking(boolean stacking) {
@@ -39,13 +49,17 @@ public abstract class Mixin_GuiRenderStateStacking implements StackingGuiRenderS
 
     @Inject(method = "findAppropriateNode", at = @At("HEAD"), cancellable = true)
     private void polycompose$stack(ScreenArea area, CallbackInfoReturnable<Boolean> cir) {
-        if (polycompose$stacked < 0) return;
+        if (polycompose$stacked >= 0 && polycompose$tryStack(area)) cir.setReturnValue(true);
+    }
+
+    @Unique
+    private boolean polycompose$tryStack(ScreenArea area) {
         ScreenRectangle bounds = area.bounds();
-        if (bounds == null) return;
+        if (bounds == null) return false;
         boolean barrier = area instanceof BlazeRenderer.Mesh mesh && mesh.getGlass();
         if (polycompose$stacked++ == 0) {
             polycompose$reset(bounds, barrier);
-            return;
+            return false;
         }
         if (barrier || polycompose$barrier || polycompose$overlaps(bounds)) {
             up();
@@ -57,7 +71,7 @@ public abstract class Mixin_GuiRenderStateStacking implements StackingGuiRenderS
             polycompose$bottom = Math.max(polycompose$bottom, bounds.bottom());
         }
         lastElementBounds = bounds;
-        cir.setReturnValue(true);
+        return true;
     }
 
     @Unique

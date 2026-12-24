@@ -2,17 +2,12 @@ package org.polyfrost.compose.minecraft.render
 
 import org.polyfrost.compose.minecraft.platform.LoadedMods
 
-//? if >= 26.1 {
-import org.polyfrost.compose.minecraft.mixin.blaze3d.GlDeviceAccessor
-import org.polyfrost.compose.minecraft.mixin.blaze3d.GpuDeviceAccessor
-//?}
-
-//? if >= 1.21.5 && < 26.1 {
-/*import com.mojang.renderpearl.backend.opengl.GlDevice
-*///?}
+//? if >= 26.3
+import com.mojang.renderpearl.frontend.FrontendGpuDevice
 
 //? if >= 1.21.5 {
 import com.mojang.blaze3d.systems.RenderSystem
+import com.mojang.renderpearl.backend.opengl.GlDevice
 //?}
 
 object GpuBackend {
@@ -80,20 +75,20 @@ object GpuBackend {
     }
 
     private fun backendObject(): Any? {
-        //? if >= 26.1 {
-        return runCatching { (RenderSystem.getDevice() as GpuDeviceAccessor).`polycompose$getBackend`() }.getOrNull()
-        //?} else if >= 1.21.5 {
+        //? if >= 26.3 {
+        return runCatching { (RenderSystem.getDevice() as FrontendGpuDevice).backend }.getOrNull()
+        //?} else if >= 26.1 {
+        /*return runCatching { RenderSystem.getDevice().backend }.getOrNull()
+        *///?} else if >= 1.21.5 {
         /*return runCatching { RenderSystem.getDevice() }.getOrNull()
         *///?} else
         //return null
     }
 
     private fun isGl(backend: Any): Boolean {
-        //? if >= 26.1 {
-        return backend is GlDeviceAccessor
-        //?} else if >= 1.21.5 {
-        /*return backend is GlDevice
-        *///?} else
+        //? if >= 1.21.5 {
+        return backend is GlDevice
+        //?} else
         //return true
     }
 }

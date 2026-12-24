@@ -41,6 +41,8 @@ class GuiItemCut(@JvmField val pipeline: RenderPipeline, private val pose: Matri
 
     fun moved(gx: Float, gy: Float) = GuiItemCut(pipeline, Matrix3x2f().translation(gx, gy).mul(pose), verts, colors)
 
+    // z is unused, but mods built against 3.2.2 link to this signature
+    @Suppress("UnusedParameter")
     fun build(consumer: VertexConsumer, x0: Int, y0: Int, x1: Int, y1: Int, u0: Float, u1: Float, v0: Float, v1: Float, itemX: Int, itemY: Int, z: Float) {
         val su = (u1 - u0) / (x1 - x0)
         val sv = (v1 - v0) / (y1 - y0)
@@ -55,24 +57,28 @@ class GuiItemCut(@JvmField val pipeline: RenderPipeline, private val pose: Matri
     }
 }
 
+// body for duck interface methods the class tweaker injects into vanilla classes; javac only finds default methods there
+internal fun injected(): Nothing = throw AssertionError("Implemented by a mixin")
+
+// the loader adds these interfaces even when their optional mixin didn't apply, so the defaults do nothing
 interface GuiItemTintState {
-    fun `polycompose$tint`(): Int
+    fun `polycompose$tint`(): Int = GuiItemTint.OPAQUE
 
-    fun `polycompose$warp`(): FloatArray?
+    fun `polycompose$warp`(): FloatArray? = null
 
-    fun `polycompose$reservePx`(): Float
+    fun `polycompose$reservePx`(): Float = 0f
 
-    fun `polycompose$cut`(): GuiItemCut?
+    fun `polycompose$cut`(): GuiItemCut? = null
 
-    fun `polycompose$size`(): GuiItemSlotSizes.Size<*>?
+    fun `polycompose$size`(): GuiItemSlotSizes.Size<*>? = null
 
-    fun `polycompose$setSize`(size: GuiItemSlotSizes.Size<*>)
+    fun `polycompose$setSize`(size: GuiItemSlotSizes.Size<*>) = Unit
 }
 
 interface WarpedBlit {
-    fun `polycompose$setWarp`(warp: FloatArray?)
+    fun `polycompose$setWarp`(warp: FloatArray?) = Unit
 
-    fun `polycompose$setCut`(cut: GuiItemCut?, itemX: Int, itemY: Int)
+    fun `polycompose$setCut`(cut: GuiItemCut?, itemX: Int, itemY: Int) = Unit
 }
 
 object GuiItemWarp {
@@ -80,40 +86,83 @@ object GuiItemWarp {
     private val point = Vector2f()
 
     fun squareToQuad(quad: FloatArray): FloatArray? {
-        val x0 = quad[0]; val y0 = quad[1]
-        val x1 = quad[2]; val y1 = quad[3]
-        val x2 = quad[4]; val y2 = quad[5]
-        val x3 = quad[6]; val y3 = quad[7]
-        val dx1 = x1 - x2; val dx2 = x3 - x2; val dx3 = x0 - x1 + x2 - x3
-        val dy1 = y1 - y2; val dy2 = y3 - y2; val dy3 = y0 - y1 + y2 - y3
+        val x0 = quad[0]
+        val y0 = quad[1]
+        val x1 = quad[2]
+        val y1 = quad[3]
+        val x2 = quad[4]
+        val y2 = quad[5]
+        val x3 = quad[6]
+        val y3 = quad[7]
+        val dx1 = x1 - x2
+        val dx2 = x3 - x2
+        val dx3 = x0 - x1 + x2 - x3
+        val dy1 = y1 - y2
+        val dy2 = y3 - y2
+        val dy3 = y0 - y1 + y2 - y3
         val den = dx1 * dy2 - dx2 * dy1
         if (den == 0f || !den.isFinite()) return null
         val g = (dx3 * dy2 - dx2 * dy3) / den
         val h = (dx1 * dy3 - dx3 * dy1) / den
         val warp = floatArrayOf(
-            (x1 - x0 + g * x1) / 16f, (x3 - x0 + h * x3) / 16f, x0,
-            (y1 - y0 + g * y1) / 16f, (y3 - y0 + h * y3) / 16f, y0,
-            g / 16f, h / 16f,
+            (x1 - x0 + g * x1) / 16f,
+            (x3 - x0 + h * x3) / 16f,
+            x0,
+            (y1 - y0 + g * y1) / 16f,
+            (y3 - y0 + h * y3) / 16f,
+            y0,
+            g / 16f,
+            h / 16f,
         )
         return if (warp.all { it.isFinite() }) warp else null
     }
 
     @JvmStatic
+    // called for every warped item blit; bundling the arguments would allocate
+    @Suppress("LongParameterList")
     fun build(
-        consumer: VertexConsumer, pose: Matrix3x2fc, warp: FloatArray,
-        x0: Int, y0: Int, x1: Int, y1: Int, u0: Float, u1: Float, v0: Float, v1: Float, color: Int, z: Float,
+        consumer: VertexConsumer,
+        pose: Matrix3x2fc,
+        warp: FloatArray,
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+        u0: Float,
+        u1: Float,
+        v0: Float,
+        v1: Float,
+        color: Int,
+        z: Float,
     ) {
-        for (j in 0 until STEPS) for (i in 0 until STEPS) {
-            vertex(consumer, pose, warp, x0, y0, x1, y1, u0, u1, v0, v1, color, z, i, j)
-            vertex(consumer, pose, warp, x0, y0, x1, y1, u0, u1, v0, v1, color, z, i, j + 1)
-            vertex(consumer, pose, warp, x0, y0, x1, y1, u0, u1, v0, v1, color, z, i + 1, j + 1)
-            vertex(consumer, pose, warp, x0, y0, x1, y1, u0, u1, v0, v1, color, z, i + 1, j)
+        for (j in 0 until STEPS) {
+            for (i in 0 until STEPS) {
+                vertex(consumer, pose, warp, x0, y0, x1, y1, u0, u1, v0, v1, color, z, i, j)
+                vertex(consumer, pose, warp, x0, y0, x1, y1, u0, u1, v0, v1, color, z, i, j + 1)
+                vertex(consumer, pose, warp, x0, y0, x1, y1, u0, u1, v0, v1, color, z, i + 1, j + 1)
+                vertex(consumer, pose, warp, x0, y0, x1, y1, u0, u1, v0, v1, color, z, i + 1, j)
+            }
         }
     }
 
+    // per-vertex helper; bundling the arguments would allocate
+    @Suppress("LongParameterList")
     private fun vertex(
-        consumer: VertexConsumer, pose: Matrix3x2fc, w: FloatArray,
-        x0: Int, y0: Int, x1: Int, y1: Int, u0: Float, u1: Float, v0: Float, v1: Float, color: Int, z: Float, i: Int, j: Int,
+        consumer: VertexConsumer,
+        pose: Matrix3x2fc,
+        w: FloatArray,
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+        u0: Float,
+        u1: Float,
+        v0: Float,
+        v1: Float,
+        color: Int,
+        z: Float,
+        i: Int,
+        j: Int,
     ) {
         val fx = i.toFloat() / STEPS
         val fy = j.toFloat() / STEPS

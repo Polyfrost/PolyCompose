@@ -5,6 +5,7 @@ package org.polyfrost.compose.minecraft.mixin.render;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -12,6 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.render.state.GuiItemRenderState;
 import net.minecraft.client.gui.render.state.GuiRenderState;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemAtlasPasses;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemSlotSizes;
 import org.spongepowered.asm.mixin.Final;
@@ -25,6 +27,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GuiRenderer.class)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_GuiItemAtlasPasses {
     @Shadow
     @Final
@@ -36,16 +39,16 @@ public class Mixin_GuiItemAtlasPasses {
     private Map<Object, Object> atlasPositions;
 
     @Shadow
-    private GpuTexture itemsAtlas;
+    private @Nullable GpuTexture itemsAtlas;
 
     @Shadow
-    private GpuTextureView itemsAtlasView;
+    private @Nullable GpuTextureView itemsAtlasView;
 
     @Shadow
-    private GpuTexture itemsAtlasDepth;
+    private @Nullable GpuTexture itemsAtlasDepth;
 
     @Shadow
-    private GpuTextureView itemsAtlasDepthView;
+    private @Nullable GpuTextureView itemsAtlasDepthView;
 
     @Shadow
     private int itemAtlasX;
@@ -54,7 +57,7 @@ public class Mixin_GuiItemAtlasPasses {
     private int itemAtlasY;
 
     @Unique
-    private GuiItemAtlasPasses polycompose$passes;
+    private @Nullable GuiItemAtlasPasses polycompose$passes;
 
     @Shadow
     private void prepareItemElements() {
@@ -86,6 +89,7 @@ public class Mixin_GuiItemAtlasPasses {
         for (int index = 0; index < ready.size(); index++) {
             GuiItemSlotSizes.Size<GuiItemAtlasPasses.Fields> size = ready.get(index);
             GuiItemAtlasPasses.Fields fields = size.getHolder();
+            if (fields == null) continue;
             this.polycompose$swap(fields);
             GuiItemAtlasPasses.begin(this.renderState, size);
             try {

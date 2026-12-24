@@ -51,10 +51,10 @@ class McSpriteRegion @JvmOverloads constructor(
     }
 }
 
-internal sealed class GuiSpriteScaling {
-    object Stretch : GuiSpriteScaling()
+internal sealed interface GuiSpriteScaling {
+    object Stretch : GuiSpriteScaling
 
-    class Tile(val width: Int, val height: Int) : GuiSpriteScaling()
+    class Tile(val width: Int, val height: Int) : GuiSpriteScaling
 
     class NineSlice(
         val width: Int,
@@ -64,7 +64,7 @@ internal sealed class GuiSpriteScaling {
         val right: Int,
         val bottom: Int,
         val stretchInner: Boolean,
-    ) : GuiSpriteScaling()
+    ) : GuiSpriteScaling
 }
 
 //? if > 1.8.9 {
@@ -128,11 +128,13 @@ object McSprites {
         val color = PolyColor(tint)
         when (val scaling = entry.scaling) {
             GuiSpriteScaling.Stretch -> ctx.image(bitmap, x, y, w, h, 0f, 0f, 1f, 1f, color, filter)
+
             is GuiSpriteScaling.Tile -> {
                 val tw = scaling.width.toFloat()
                 val th = scaling.height.toFloat()
                 tiled(ctx, bitmap, color, filter, x, y, unit, 0f, 0f, w / unit, h / unit, 0f, 0f, tw, th, tw, th)
             }
+
             is GuiSpriteScaling.NineSlice -> nineSlice(ctx, bitmap, color, filter, x, y, unit, w / unit, h / unit, scaling)
         }
         return true
@@ -147,6 +149,7 @@ object McSprites {
     fun mobEffect(id: String): PolyBitmap? = atlasSprite("${McResources.namespace(id)}:mob_effect/${McResources.path(id)}")
 
     //? if > 1.8.9 {
+
     /** The game's atlas sprite for mob effect [id], or null when there is none. Draw it with [drawAtlasSprite]. */
     @JvmStatic
     fun mobEffectSprite(id: String): TextureAtlasSprite? {
@@ -289,6 +292,7 @@ object McSprites {
     }
     //?}
 
+    // hot draw helper; bundling the arguments into an object would allocate per call
     @Suppress("LongParameterList")
     private fun nineSlice(
         ctx: RenderContext,
@@ -324,6 +328,7 @@ object McSprites {
         segment(ctx, bitmap, color, filter, ox, oy, unit, inner, w - right, top, right, innerH, sw - right, top, right, innerV, sw, sh)
     }
 
+    // hot draw helper; bundling the arguments into an object would allocate per call
     @Suppress("LongParameterList")
     private fun segment(
         ctx: RenderContext,
@@ -353,6 +358,7 @@ object McSprites {
         }
     }
 
+    // hot draw helper; bundling the arguments into an object would allocate per call
     @Suppress("LongParameterList")
     private fun tiled(
         ctx: RenderContext,
@@ -391,6 +397,7 @@ object McSprites {
         }
     }
 
+    // hot draw helper; bundling the arguments into an object would allocate per call
     @Suppress("LongParameterList")
     private fun blit(
         ctx: RenderContext,

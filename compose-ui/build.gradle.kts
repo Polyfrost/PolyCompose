@@ -1,17 +1,19 @@
 plugins {
     `java-library`
     `maven-publish`
+    id("org.polyfrost.quality")
 }
 
-apply(from = rootProject.file("gradle/skiko-remap.gradle.kts"))
+apply(from = rootDir.resolve("gradle/skiko-remap.gradle.kts"))
 
-@Suppress("UNCHECKED_CAST")
-val skikoRemapped = extra["skikoRemappedAttribute"] as Attribute<Boolean>
+// read from the file rather than the root project, which keeps this project isolated
+val modProperties = rootDir.resolve("stonecutter.properties.toml").readLines().takeWhile { !it.startsWith("[") }
+    .mapNotNull { Regex("""^([\w.]+)\s*=\s*"(.*)"$""").find(it)?.destructured?.let { (key, value) -> key to value } }.toMap()
 
-fun dep(name: String): String = property("deps.$name") as String
+fun dep(name: String): String = modProperties.getValue("deps.$name")
 
-group = property("mod.group") as String
-version = property("mod.version") as String
+group = modProperties.getValue("mod.group")
+version = modProperties.getValue("mod.version")
 base.archivesName = "polycompose-compose-ui"
 
 val stockUi = "org.jetbrains.compose.ui:ui-desktop:${dep("compose")}"
@@ -30,7 +32,8 @@ configurations.configureEach {
 val stockUiJar: Configuration = configurations.create("stockUiJar") {
     isCanBeConsumed = false
     isTransitive = false
-    attributes.attribute(skikoRemapped, true)
+    // gradle/skiko-remap.gradle.kts registers the transform that produces this attribute
+    attributes.attribute(Attribute.of("org.polyfrost.compose.skiko-remapped", Boolean::class.javaObjectType), true)
 }
 
 dependencies {
@@ -51,9 +54,14 @@ for (block in Regex("<dependency>(.*?)</dependency>", RegexOption.DOT_MATCHES_AL
     dependencies.add(configuration, "$group:$artifact:$version")
 }
 
+interface Injected {
+    @get:Inject val archives: ArchiveOperations
+}
+
 tasks.jar {
+    val archives = objects.newInstance<Injected>().archives
     dependsOn(stockUiJar)
-    from(stockUiJar.elements.map { jars -> jars.map { zipTree(it) } }) {
+    from(stockUiJar.elements.map { jars -> jars.map { archives.zipTree(it) } }) {
         exclude("META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA", "META-INF/MANIFEST.MF")
     }
     manifest {
@@ -70,19 +78,11 @@ java {
     targetCompatibility = JavaVersion.VERSION_21
 }
 
+polyfrost {
+    publishing { mavenRepositories("releases", "snapshots") }
+}
+
 publishing {
-    repositories {
-        listOf("releases", "snapshots").forEach { type ->
-            maven("https://repo.polyfrost.org/$type") {
-                name = type
-                credentials {
-                    username = providers.gradleProperty("polyfrostRepoUsername").orNull
-                    password = providers.gradleProperty("polyfrostRepoToken").orNull
-                }
-                authentication { create<BasicAuthentication>("basic") }
-            }
-        }
-    }
     publications {
         create<MavenPublication>("mavenJava") {
             from(components["java"])
