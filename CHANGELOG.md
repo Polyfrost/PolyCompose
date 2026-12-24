@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Clicking outside a text field on a Compose screen now unfocuses it
+- Fixed the title screen panorama jumping on 1.8.9
 - API: Screens can override `ComposeScreen.clearsFocusOnOutsideClick` to keep the focus instead
 
 ## [3.2.2]
