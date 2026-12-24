@@ -14,7 +14,7 @@
   },
   "license": "LGPL-3.0",
   "environment": "client",
-  "accessWidener": "polycompose.classtweaker",
+  "accessWidener": "polycompose.ct",
   "entrypoints": {
     "client": [
       {

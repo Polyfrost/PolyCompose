@@ -41,5 +41,18 @@ plugins {
     id("org.polyfrost.mod.settings") version "0.1.+"
 }
 
+polyfrost {
+    versions(
+        "1.8.9-ornithe",
+        "1.21.1-fabric", "1.21.1-neoforge",
+        "1.21.11-fabric", "1.21.11-neoforge",
+        "26.1-fabric", "26.1-neoforge",
+        "26.2-fabric", "26.2-neoforge",
+        "26.3-fabric", "26.3-neoforge",
+        "26.4-fabric", "26.4-neoforge",
+    )
+    vcsVersion = "26.4-fabric"
+}
+
 include(":core")
 include(":compose-ui")

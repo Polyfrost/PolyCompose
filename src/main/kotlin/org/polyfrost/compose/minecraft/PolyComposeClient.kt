@@ -1,5 +1,6 @@
 package org.polyfrost.compose.minecraft
 
+//? if !forgelike
 import net.fabricmc.api.ClientModInitializer
 import org.polyfrost.compose.backend.PolyCompose
 import org.polyfrost.compose.host.BackStack
@@ -11,10 +12,16 @@ import org.polyfrost.compose.minecraft.screen.ScreenNavigator
 import org.polyfrost.compose.minecraft.warmup.Warmup
 import org.polyfrost.compose.render.FontManager
 
+//? if !forgelike {
 object PolyComposeClient : ClientModInitializer {
+//?} else
+//object PolyComposeClient {
     private const val INTER = "assets/polycompose/fonts/inter"
 
-    override fun onInitializeClient() {
+    //? if !forgelike
+    override fun onInitializeClient() = start()
+
+    internal fun start() {
         ComposeClasspathCheck.verify()
         PolyCompose.install()
         registerFonts()
