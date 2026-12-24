@@ -416,7 +416,7 @@ object McPlayerFaces {
         if (read != null) {
             entry.observed = read
             entry.observedDefault = key == defaultKey(entry.id)
-        } else if (location == null && entry.observedDefault) {
+        } else if (location == null && (entry.observedDefault || entry.fetched != null && entry.id == localPlayerId())) {
             entry.observed = null
             entry.observedDefault = false
         }
