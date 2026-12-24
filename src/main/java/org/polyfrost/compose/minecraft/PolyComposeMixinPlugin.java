@@ -68,7 +68,9 @@ public class PolyComposeMixinPlugin implements IMixinConfigPlugin {
         //? if > 1.8.9 && < 1.21.9
         //mixins.add("profile.KeyMappingAccessor");
         //? if = 1.8.9
-        //mixins.add("render.HttpTextureAccessor");
+        //mixins.add("render.DynamicTextureAccessor");
+        //? if < 1.21.4
+        //mixins.add("render.Mixin_HttpTextureHead");
         //? if >= 1.21.10
         mixins.add("render.Mixin_FramePresentHooks");
         //? if >= 26.1 {

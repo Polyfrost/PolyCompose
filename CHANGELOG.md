@@ -8,6 +8,7 @@
 - API: `SkinHeads.register` on 26.4 takes skin textures registered by mods, so player heads can show them
 - Clicking outside a text field on a Compose screen now unfocuses it
 - Fixed the title screen panorama jumping on 1.8.9
+- Improved player head loading performance on 1.8.9 and 1.21.1
 - API: Screens can override `ComposeScreen.clearsFocusOnOutsideClick` to keep the focus instead
 
 ## [3.2.2]

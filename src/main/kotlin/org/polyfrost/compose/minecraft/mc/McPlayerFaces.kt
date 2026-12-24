@@ -45,22 +45,15 @@ import org.polyfrost.compose.render.outerBorder
 import org.polyfrost.compose.render.snappedRect
 import org.slf4j.LoggerFactory
 
-//? if >= 1.21.4 {
+//? if > 1.8.9 {
 import com.mojang.blaze3d.platform.NativeImage
+import net.minecraft.client.resources.DefaultPlayerSkin
+//?} else {
+/*import java.awt.image.BufferedImage
+import org.polyfrost.compose.minecraft.mixin.render.DynamicTextureAccessor
+*///?}
 //? if < 26.4
 //import net.minecraft.client.renderer.texture.DynamicTexture
-//?} else {
-/*import com.mojang.blaze3d.platform.GlStateManager
-import org.lwjgl.BufferUtils
-import org.lwjgl.opengl.GL11
-*///?}
-
-//? if > 1.8.9
-import net.minecraft.client.resources.DefaultPlayerSkin
-//? if = 1.8.9 {
-/*import net.minecraft.client.renderer.texture.DynamicTexture
-import org.polyfrost.compose.minecraft.mixin.render.HttpTextureAccessor
-*///?}
 
 enum class McHeadStyle {
     FACE,
@@ -236,15 +229,10 @@ object McPlayerFaces {
         }
         if (!render) return McSkinLayersResult.Pending
         val location = parse(texture) ?: return McSkinLayersResult.Unreadable
-        val result = when (download(location)) {
-            Download.PENDING -> McSkinLayersResult.Pending
-            Download.FAILED -> McSkinLayersResult.Unreadable
-            Download.DONE -> {
-                val head = readHead(location) ?: McResources.image(location.namespace, location.path)?.let(::headOf)
-                head?.let { buildLayers(texture, it, opaqueFace = false) }?.let(McSkinLayersResult::Loaded)
-                    ?: if (awaitingUpload(location)) McSkinLayersResult.Pending else McSkinLayersResult.Unreadable
-            }
-        }
+        val awaiting = awaitingDownload(location)
+        val head = readHead(location) ?: McResources.image(location.namespace, location.path)?.let(::headOf)
+        val result = head?.let { buildLayers(texture, it, opaqueFace = false) }?.let(McSkinLayersResult::Loaded)
+            ?: if (awaiting) McSkinLayersResult.Pending else McSkinLayersResult.Unreadable
         val owner = if (result is McSkinLayersResult.Loaded) textureOwner(location) else null
         synchronized(textures) { textures[texture] = TextureLayers(result, now, location, owner) }
         return result
@@ -408,7 +396,7 @@ object McPlayerFaces {
         val owner = location?.let(::textureOwner)
         if (key != null && key == entry.clientKey && owner === entry.clientTexture) return
         val read = when {
-            location == null || download(location) != Download.DONE -> null
+            location == null -> null
             key == defaultKey(entry.id) -> replacedDefault(location)?.let { buildLayers(key, it, opaqueFace = true) } ?: defaultLayers(entry.id)
             else -> runCatching { readHead(location) ?: McResources.image(location.namespace, location.path)?.let(::headOf) }.getOrNull()
                 ?.let { buildLayers(key!!, it, opaqueFace = true) }
@@ -566,76 +554,61 @@ object McPlayerFaces {
         //return McResources.DEFAULT_NAMESPACE to if ((id.hashCode() and 1) == 1) "textures/entity/alex.png" else "textures/entity/steve.png"
     }
 
-    private enum class Download { DONE, PENDING, FAILED }
-
-    private fun download(location: Identifier): Download {
-        //? if = 1.8.9 {
-        /*val texture = Minecraft.getInstance().textureManager.getTexture(location) as? HttpTexture ?: return Download.DONE
-        val access = texture as HttpTextureAccessor
-        fun uploaded(): Boolean {
-            val previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D)
-            try {
-                texture.getGlId()
-            } finally {
-                bindTexture(previous)
-            }
-            return access.`polycompose$isUploaded`()
-        }
-        if (uploaded()) return Download.DONE
-        val downloader = access.`polycompose$getDownloader`()
-        if (downloader == null || downloader.isAlive) return Download.PENDING
-        return if (uploaded()) Download.DONE else Download.FAILED
-        *///?} else
-        return Download.DONE
-    }
-
     private fun textureOwner(location: Identifier): Any? = runCatching { Minecraft.getInstance().textureManager.getTexture(location) }.getOrNull()
 
-    private fun replacedDefault(location: Identifier): SkinHead? {
-        //? if >= 1.21.4 {
-        return runCatching { readHead(location) }.getOrNull()
-        //?} else
-        //return null
-    }
+    private fun replacedDefault(location: Identifier): SkinHead? = runCatching { readHead(location) }.getOrNull()
 
-    private fun awaitingUpload(location: Identifier): Boolean {
-        //? if >= 1.21.4 {
+    private fun awaitingDownload(location: Identifier): Boolean {
+        //? if < 1.21.4 {
+        /*val texture = textureOwner(location)
+        return texture is HeadTexture && texture.`polycompose$getHead`() == null
+        *///?} else
         return false
-        //?} elif > 1.8.9 {
-        /*val texture = Minecraft.getInstance().textureManager.getTexture(location) ?: return false
-        return glWidth(texture.id) <= 0
-        *///?} else {
-        /*val texture = Minecraft.getInstance().textureManager.getTexture(location) ?: return true
-        return glWidth(texture.glId) <= 0
-        *///?}
     }
 
     private fun readHead(location: Identifier): SkinHead? {
         //? if >= 26.4 {
         return SkinHeads.get(location)
-        //?} elif >= 1.21.4 {
-        /*val texture = Minecraft.getInstance().textureManager.getTexture(location) as? DynamicTexture ?: return null
+        //?} else {
+        /*val texture = Minecraft.getInstance().textureManager.getTexture(location)
+        //? if < 1.21.4
+        //if (texture is HeadTexture) return texture.`polycompose$getHead`()
+        if (texture !is DynamicTexture) return null
+        //? if > 1.8.9 {
         val image: NativeImage? = texture.pixels
-        if (image == null) return null
-        return fromNative(image)?.let(::headOf)
-        *///?} elif > 1.8.9 {
-        /*val texture = Minecraft.getInstance().textureManager.getTexture(location) ?: return null
-        return glRead(texture.id)?.let(::headOf)
-        *///?} else {
-        /*val texture = Minecraft.getInstance().textureManager.getTexture(location) ?: return null
-        return glRead(texture.glId)?.let(::headOf)
+        return image?.let(::fromNative)?.let(::headOf)
+        //?} else {
+        /^val size = texture as DynamicTextureAccessor
+        val width = size.`polycompose$getWidth`()
+        val pixels = texture.pixels
+        return bitmapOf(width, size.`polycompose$getHeight`()) { x, y -> pixels[y * width + x] }?.let(::headOf)
+        ^///?}
         *///?}
     }
 
-    //? if >= 1.21.4 {
-    internal fun fromNative(image: NativeImage): PolyBitmap? {
-        val w = image.width
-        val h = image.height
+    //? if > 1.8.9 {
+    internal fun fromNative(image: NativeImage): PolyBitmap? = bitmapOf(image.width, image.height) { x, y ->
+        //? if >= 1.21.4 {
+        image.getPixel(x, y)
+        //?} else {
+        /*val abgr = image.getPixelRGBA(x, y)
+        (abgr and 0xFF00FF00.toInt()) or ((abgr and 0xFF) shl 16) or ((abgr ushr 16) and 0xFF)
+        *///?}
+    }
+    //?} else {
+    /*internal fun fromBuffered(image: BufferedImage): PolyBitmap? {
+        val width = image.width
+        val pixels = image.getRGB(0, 0, width, image.height, null, 0, width)
+        return bitmapOf(width, image.height) { x, y -> pixels[y * width + x] }
+    }
+    *///?}
+
+    private inline fun bitmapOf(w: Int, h: Int, argbAt: (Int, Int) -> Int): PolyBitmap? {
         if (w <= 0 || h <= 0 || w > MAX_SKIN_SIDE || h > MAX_SKIN_SIDE) return null
         val out = ByteArray(w * h * 4)
         for (y in 0 until h) {
             for (x in 0 until w) {
-                val argb = image.getPixel(x, y)
+                val argb = argbAt(x, y)
                 val i = (y * w + x) * 4
                 out[i] = (argb ushr 16).toByte()
                 out[i + 1] = (argb ushr 8).toByte()
@@ -645,43 +618,6 @@ object McPlayerFaces {
         }
         return PolyBitmap(w, h, out)
     }
-    //?} else {
-    /*private fun glRead(id: Int): PolyBitmap? {
-        if (id <= 0) return null
-        val previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D)
-        bindTexture(id)
-        try {
-            val w = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH)
-            val h = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT)
-            if (w <= 0 || h <= 0 || w > MAX_SKIN_SIDE || h > MAX_SKIN_SIDE) return null
-            val buffer = BufferUtils.createByteBuffer(w * h * 4)
-            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer)
-            val out = ByteArray(w * h * 4)
-            buffer.get(out)
-            return PolyBitmap(w, h, out)
-        } finally {
-            bindTexture(previous)
-        }
-    }
-
-    private fun glWidth(id: Int): Int {
-        if (id <= 0) return 0
-        val previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D)
-        bindTexture(id)
-        try {
-            return GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH)
-        } finally {
-            bindTexture(previous)
-        }
-    }
-
-    private fun bindTexture(id: Int) {
-        //? if > 1.8.9 {
-        GlStateManager._bindTexture(id)
-        //?} else
-        //GlStateManager.bindTexture(id)
-    }
-    *///?}
 
     internal fun headOf(skin: PolyBitmap): SkinHead? {
         val scale = skin.width / 64

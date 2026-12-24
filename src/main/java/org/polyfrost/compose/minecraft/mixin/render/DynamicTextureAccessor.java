@@ -5,12 +5,12 @@ package org.polyfrost.compose.minecraft.mixin.render;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(HttpTexture.class)
-public interface HttpTextureAccessor {
-    @Accessor("uploaded")
-    boolean polycompose$isUploaded();
+@Mixin(DynamicTexture.class)
+public interface DynamicTextureAccessor {
+    @Accessor("width")
+    int polycompose$getWidth();
 
-    @Accessor("downloader")
-    Thread polycompose$getDownloader();
+    @Accessor("height")
+    int polycompose$getHeight();
 }
 *///?}
