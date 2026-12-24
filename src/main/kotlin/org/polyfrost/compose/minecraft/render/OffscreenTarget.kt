@@ -48,9 +48,9 @@ class OffscreenTarget(val depth: Boolean = true) {
             *///?} else if >= 1.21.11 {
             /*val rt = TextureTarget(null, w, h, depth)
             *///?} elif > 1.8.9 {
-            /*val rt = TextureTarget(w, h, true, Minecraft.ON_OSX)
+            /*val rt = TextureTarget(w, h, depth, Minecraft.ON_OSX)
             *///?} else
-            //val rt = RenderTarget(w, h, true)
+            //val rt = RenderTarget(w, h, depth)
             target = rt
             //? if < 1.21.5 {
             /*rt.setClearColor(0f, 0f, 0f, 0f)
