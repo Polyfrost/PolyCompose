@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- NeoForge support for 1.21.1, 1.21.11 and 26.1-26.4
+- 1.20.1 support on Fabric and Forge
+
 ## [3.3.0] - 2026-12-25
 
 ### Added
