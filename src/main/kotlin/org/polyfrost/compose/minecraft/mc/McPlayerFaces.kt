@@ -331,6 +331,23 @@ object McPlayerFaces {
     }
 
     @JvmStatic
+    fun updateSkin(id: UUID, texture: String, skin: PolyBitmap) {
+        val layers = headOf(skin)?.let { buildLayers(texture, it, opaqueFace = true) } ?: return
+        HostEvents.afterFrames(1) {
+            val entry = synchronized(entries) { entries.getOrPut(id) { Entry(id) } }
+            entry.fetched = layers
+            entry.settled = true
+            entry.client = null
+            entry.clientKey = null
+            entry.clientTexture = null
+            entry.clientCheckedAt = 0L
+            entry.observed = null
+            entry.observedDefault = false
+            bump()
+        }
+    }
+
+    @JvmStatic
     fun invalidate() {
         synchronized(defaults) { defaults.clear() }
         synchronized(textures) { textures.clear() }
@@ -399,6 +416,9 @@ object McPlayerFaces {
         if (read != null) {
             entry.observed = read
             entry.observedDefault = key == defaultKey(entry.id)
+        } else if (location == null && (entry.observedDefault || entry.fetched != null && entry.id == localPlayerId())) {
+            entry.observed = null
+            entry.observedDefault = false
         }
         entry.clientKey = if (read != null) key else null
         entry.clientTexture = if (read != null) owner else null
@@ -439,6 +459,10 @@ object McPlayerFaces {
     }
 
     private fun fetch(entry: Entry) {
+        if (entry.settled) {
+            entry.fetching = false
+            return
+        }
         val outcome = runCatching { download(entry.id) }
         if (outcome.exceptionOrNull() === FetchDisabled) {
             entry.fetching = false
@@ -447,10 +471,12 @@ object McPlayerFaces {
         val layers = outcome.getOrNull()
         if (outcome.isSuccess) {
             RenderThread.schedule {
-                entry.fetched = layers
-                entry.settled = true
+                if (!entry.settled) {
+                    entry.fetched = layers
+                    entry.settled = true
+                    if (layers != null) bump()
+                }
                 entry.fetching = false
-                if (layers != null) bump()
             }
             return
         }
