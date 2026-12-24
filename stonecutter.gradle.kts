@@ -63,7 +63,8 @@ stonecutter parameters {
             replace("com.mojang.blaze3d.platform.GlStateManager", "net.minecraft.client.render.platform.GlStateManager")
             replace("net.minecraft.client.gui.components.DebugScreenOverlay", "net.minecraft.client.gui.overlay.DebugOverlay")
             replace("net.minecraft.client.renderer.texture.AbstractTexture", "net.minecraft.client.render.texture.Texture")
-            replace("net.minecraft.client.renderer.texture.DynamicTexture", "net.minecraft.client.render.texture.HttpTexture")
+            replace("net.minecraft.client.renderer.texture.DynamicTexture", "net.minecraft.client.render.texture.DynamicTexture")
+            replace("net.minecraft.client.renderer.texture.HttpTexture", "net.minecraft.client.render.texture.HttpTexture")
             replace(
                 "net.minecraft.server.packs.resources.ResourceManager",
                 "net.ornithemc.osl.resource.loader.api.resource.manager.ResourceManager",

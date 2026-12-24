@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class Mixin_SkinPixels {
     @Inject(method = "registerTextureInManager", at = @At("HEAD"))
     private void polycompose$keepPixels(ClientAsset.Texture texture, NativeImage image, CallbackInfoReturnable<CompletableFuture<ClientAsset.Texture>> cir) {
-        SkinHeads.register(texture.texturePath(), image);
+        if (texture.texturePath().getPath().startsWith("skins/")) SkinHeads.register(texture.texturePath(), image);
     }
 }
 //?}
