@@ -64,6 +64,7 @@ import org.polyfrost.compose.minecraft.compat.controlify.KeyboardPreview
 import org.polyfrost.compose.minecraft.compat.controlify.SceneFocus
 import org.polyfrost.compose.minecraft.compat.controlify.SceneSemantics
 import org.polyfrost.compose.minecraft.compat.controlify.SpatialNavigation
+import org.polyfrost.compose.minecraft.platform.GameKeyRouter
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.platform.HostUriHandler
 import org.polyfrost.compose.minecraft.platform.SystemClipboard
@@ -117,7 +118,6 @@ import org.lwjgl.input.Mouse
 import org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode
 import org.polyfrost.compose.minecraft.legacy.KeyCodes
 import org.polyfrost.compose.minecraft.legacy.LegacyInputDrain
-import org.polyfrost.compose.minecraft.platform.GameKeyRouter
 import org.polyfrost.compose.minecraft.legacy.LegacyPanoramaTracker
 import org.polyfrost.compose.minecraft.render.gl.GlRenderer
 import org.polyfrost.compose.minecraft.render.gl.StoredGLState
@@ -1806,11 +1806,18 @@ private fun querySceneDensity(): Float {
 }
 
 internal object RawScroll {
-    @JvmField
     var x = 0.0
+        private set
 
-    @JvmField
     var y = 0.0
+        private set
+
+    @JvmStatic
+    fun consume(x: Double, y: Double): Boolean {
+        this.x = x
+        this.y = y
+        return GameKeyRouter.consumeScroll(x, y)
+    }
 }
 
 object RawKeys {

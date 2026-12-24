@@ -51,20 +51,7 @@ public class Mixin_HostMouse {
     //? if > 1.8.9 {
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void polycompose$routeScroll(long window, double x, double y, CallbackInfo ci) {
-        if (!GameKeyRouter.getScrollAfterOthers()) polycompose$scroll(window, x, y, ci);
-    }
-
-    @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true, order = 1100)
-    private void polycompose$routeScrollAfterOthers(long window, double x, double y, CallbackInfo ci) {
-        if (GameKeyRouter.getScrollAfterOthers()) polycompose$scroll(window, x, y, ci);
-    }
-
-    @Unique
-    private static void polycompose$scroll(long window, double x, double y, CallbackInfo ci) {
-        if (window != McWindow.handle()) return;
-        RawScroll.x = x;
-        RawScroll.y = y;
-        if (polycompose$scrollConsumed(x, y)) ci.cancel();
+        if (!GameKeyRouter.getScrollAfterOthers() && window == McWindow.handle() && RawScroll.consume(x, y)) ci.cancel();
     }
 
     @Unique
@@ -91,17 +78,12 @@ public class Mixin_HostMouse {
     @Unique
     private static boolean polycompose$legacyConsumed(MouseSdl.Event event) {
         if (event.button >= 0) return polycompose$buttonConsumed(KeyCodes.mouseFromLegacy(event.button), event.state);
-        return event.wheelDelta != 0.0 && polycompose$scrollConsumed(0.0, event.wheelDelta);
+        return event.wheelDelta != 0.0 && GameKeyRouter.consumeScroll(0.0, event.wheelDelta);
     }
     *///?}
 
     @Unique
     private static boolean polycompose$buttonConsumed(int button, boolean pressed) {
         return GameKeyRouter.consumeButton(button, pressed);
-    }
-
-    @Unique
-    private static boolean polycompose$scrollConsumed(double x, double y) {
-        return GameKeyRouter.consumeScroll(x, y);
     }
 }
