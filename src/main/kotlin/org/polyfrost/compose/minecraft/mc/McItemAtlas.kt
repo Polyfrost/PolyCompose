@@ -57,9 +57,14 @@ import org.lwjgl.opengl.GL11
 /*import net.minecraft.client.renderer.ItemBlockRenderTypes
 import net.minecraft.client.resources.model.BakedModel
 import net.minecraft.client.resources.model.ModelResourceLocation
-import net.minecraft.resources.Identifier
 import net.minecraft.world.item.Items
 *///?}
+
+//? if < 1.21.4 && >= 1.21
+//import net.minecraft.resources.Identifier
+
+//? if < 1.20.5 && > 1.8.9
+//import org.joml.Matrix4f
 
 //? if < 1.21.8 && > 1.8.9 {
 /*import net.minecraft.util.RandomSource
@@ -633,6 +638,7 @@ internal object McItemAtlas {
 
     private fun sameVariant(a: ItemStack, b: ItemStack): Boolean {
         //? if > 1.8.9 {
+        //~ if < 1.20.5 'isSameItemSameComponents' -> 'isSameItemSameTags'
         return ItemStack.isSameItemSameComponents(a, b)
         //?} else
         //return ItemStack.matchesItem(a, b) && ItemStack.matchesNbt(a, b)
@@ -795,6 +801,15 @@ internal object McItemAtlas {
         }
     }
 
+    //? if > 1.8.9 && < 1.21.4 {
+    /*private fun inventoryModel(name: String): ModelResourceLocation {
+        //? if >= 1.21 {
+        return ModelResourceLocation.inventory(Identifier.withDefaultNamespace(name))
+        //?} else
+        //return ModelResourceLocation.vanilla(name, "inventory")
+    }
+    *///?}
+
     // one algorithm whose steps share many locals; splitting it would not make it clearer
     @Suppress("CyclomaticComplexMethod", "LongMethod")
     private fun resolveIconState(entry: IconEntry): Boolean {
@@ -807,10 +822,10 @@ internal object McItemAtlas {
         val resolvedModel = renderer.getModel(stack, client.level, client.player, 0)
         val guiModel = when {
             stack.`is`(Items.TRIDENT) -> renderer.itemModelShaper.modelManager.getModel(
-                ModelResourceLocation.inventory(Identifier.withDefaultNamespace("trident")),
+                inventoryModel("trident"),
             )
             stack.`is`(Items.SPYGLASS) -> renderer.itemModelShaper.modelManager.getModel(
-                ModelResourceLocation.inventory(Identifier.withDefaultNamespace("spyglass")),
+                inventoryModel("spyglass"),
             )
             else -> resolvedModel
         }
@@ -819,6 +834,7 @@ internal object McItemAtlas {
         var animated = stack.hasFoil()
         var tinted = false
         val special = guiModel.isCustomRenderer
+        //~ if < 1.20.5 'stack.components' -> 'stack.tag'
         if (special) scratch.int(stack.components.hashCode())
         scratch.ref(guiModel)
         val random = entry.resolutionRandom
@@ -850,6 +866,7 @@ internal object McItemAtlas {
             quadCount++
         }
         scratch.int(quadCount)
+        //~ if < 1.20.5 'stack.components' -> 'stack.tag'
         if (tinted) scratch.int(stack.components.hashCode())
         scratch.ref(guiModel.transforms.getTransform(ItemDisplayContext.GUI))
         scratch.ref(ItemBlockRenderTypes.getRenderType(stack, true))
@@ -938,7 +955,10 @@ internal object McItemAtlas {
                         pose.pushPose()
                         pose.translate(entry.x + 8f, entry.y + 8f, 150f)
                         try {
+                            //? if >= 1.20.5 {
                             pose.scale(16f, -16f, 16f)
+                            //?} else
+                            //pose.mulPoseMatrix(Matrix4f().scaling(16f, -16f, 16f))
                             val model = checkNotNull(entry.resolvedGuiModel)
                             val flat = !entry.resolvedUsesBlockLight
                             if (flat) Lighting.setupForFlatItems()

@@ -20,17 +20,14 @@ import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.host.ComposeHost
 import org.polyfrost.compose.host.HostCallbacks
+import org.polyfrost.compose.minecraft.mc.McResources
 import org.polyfrost.compose.minecraft.platform.BackgroundTasks
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.platform.HostJson
 import org.polyfrost.compose.minecraft.platform.RenderThread
 import org.slf4j.LoggerFactory
-//? if > 1.8.9 {
-import net.minecraft.resources.Identifier
-//?} else {
-/*import net.ornithemc.osl.core.api.util.NamespacedIdentifiers
-import org.polyfrost.compose.minecraft.compat.ArgentumGlyphs
-*///?}
+//? if = 1.8.9
+//import org.polyfrost.compose.minecraft.compat.ArgentumGlyphs
 
 internal object McResourceFont {
     private val LOGGER = LoggerFactory.getLogger("PolyCompose/McResourceFont")
@@ -239,7 +236,11 @@ internal object McResourceFont {
     private fun fontOptions(): Int {
         //? if > 1.8.9 {
         val options = Minecraft.getInstance().options
-        return (if (options.forceUnicodeFont().get()) OPTION_UNIFORM else 0) or (if (options.japaneseGlyphVariants().get()) OPTION_JP else 0)
+        val uniform = if (options.forceUnicodeFont().get()) OPTION_UNIFORM else 0
+        //? if >= 1.20.5 {
+        return uniform or (if (options.japaneseGlyphVariants().get()) OPTION_JP else 0)
+        //?} else
+        //return uniform
         //?} else {
         /*return if (Minecraft.getInstance().font?.unicode == true) OPTION_UNIFORM else 0
         *///?}
@@ -552,6 +553,5 @@ internal object McResourceFont {
         runCatching { rm.getResource(id(ref, folder)).getOrNull()?.open()?.use { it.readAllBytes() } }.getOrNull()
 
     private fun id(ref: String, folder: String, suffix: String = "") =
-        //~ if = 1.8.9 'Identifier.fromNamespaceAndPath' -> 'NamespacedIdentifiers.from'
-        Identifier.fromNamespaceAndPath(ref.substringBefore(':', "minecraft"), folder + ref.substringAfter(':') + suffix)
+        McResources.location(ref.substringBefore(':', "minecraft"), folder + ref.substringAfter(':') + suffix)
 }

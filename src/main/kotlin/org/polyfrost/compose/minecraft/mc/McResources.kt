@@ -18,11 +18,18 @@ internal object McResources {
 
     fun path(id: String): String = id.substringAfter(':')
 
+    fun location(namespace: String, path: String) =
+        //? if = 1.8.9 {
+        /*NamespacedIdentifiers.from(namespace, path)
+        *///?} elif < 1.21 && fabric {
+        /*Identifier(namespace, path)
+        *///?} else
+        Identifier.fromNamespaceAndPath(namespace, path)
+
     fun read(namespace: String, path: String): ByteArray? = runCatching {
         //~ if = 1.8.9 'Minecraft.getInstance().resourceManager' -> 'ResourceManager.client()'
         val manager = Minecraft.getInstance().resourceManager
-        //~ if = 1.8.9 'Identifier.fromNamespaceAndPath' -> 'NamespacedIdentifiers.from'
-        manager.getResource(Identifier.fromNamespaceAndPath(namespace, path)).getOrNull()?.open()?.use { it.readAllBytes() }
+        manager.getResource(location(namespace, path)).getOrNull()?.open()?.use { it.readAllBytes() }
     }.getOrNull()
 
     fun image(namespace: String, path: String): PolyBitmap? = read(namespace, path)?.let(PolyBitmap::decode)

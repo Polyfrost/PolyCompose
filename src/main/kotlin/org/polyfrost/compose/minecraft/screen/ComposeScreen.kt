@@ -135,6 +135,10 @@ abstract class ComposeScreen(
     //? if = 1.8.9 {
     /*private var panorama: TitleScreen? = null
     private val panoramaGlState = StoredGLState()
+    *///?} elif < 1.20.5 {
+    /*init {
+        TitlePanorama.capture(McScreens.current())
+    }
     *///?}
 
     enum class RenderMode {
@@ -478,7 +482,9 @@ abstract class ComposeScreen(
     //? if > 1.8.9 {
     //? if >= 26.4 {
     override fun extractBackground(ctx: GuiGraphicsExtractor) {
-    //?} else {
+    //?} elif < 1.20.5 {
+    /*override fun renderBackground(ctx: GuiGraphicsExtractor) {
+    *///?} else {
     /*//~ if >= 26.1 'renderBackground' -> 'extractBackground'
     override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
     *///?}
@@ -487,7 +493,9 @@ abstract class ComposeScreen(
         if (client.level == null && drawsPanorama()) {
             //? if >= 26.4 {
             extractPanorama(ctx)
-            //?} else {
+            //?} elif < 1.20.5 {
+            /*TitlePanorama.draw(ctx, width, height, client.deltaFrameTime)
+            *///?} else {
             /*//~ if >= 26.1 'renderPanorama' -> 'extractPanorama'
             extractPanorama(ctx, tickDelta)
             *///?}
@@ -718,8 +726,10 @@ abstract class ComposeScreen(
         }
         *///?}
 
-        //? if < 1.21.8 && > 1.8.9
+        //? if < 1.21.8 && >= 1.20.5
         //renderBackground(ctx, mouseX, mouseY, tickDelta)
+        //? if < 1.20.5 && > 1.8.9
+        //renderBackground(ctx)
 
         if (!rebuildPoisonedScene()) return
         val metricsChanged = syncSceneMetrics()
@@ -1088,13 +1098,19 @@ abstract class ComposeScreen(
         //super.mouseReleased(x, y, button)
     }
 
-    //? if > 1.8.9 {
+    //? if >= 1.20.5 {
     override fun mouseScrolled(x: Double, y: Double, scrollX: Double, scrollY: Double): Boolean {
         tapClean = false
         sendScrollEvent(scrollX, scrollY)
         return super.mouseScrolled(x, y, scrollX, scrollY)
     }
-    //?} else {
+    //?} elif > 1.8.9 {
+    /*override fun mouseScrolled(x: Double, y: Double, scrollY: Double): Boolean {
+        tapClean = false
+        sendScrollEvent(0.0, scrollY)
+        return super.mouseScrolled(x, y, scrollY)
+    }
+    *///?} else {
     /*private fun mouseScrolled(scrollY: Double) {
         tapClean = false
         sendScrollEvent(0.0, scrollY)

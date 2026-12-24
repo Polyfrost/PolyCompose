@@ -119,8 +119,10 @@ internal object McItemDecorations {
         val player = mc.player ?: return 0f
         //? if >= 1.21.4 {
         return player.cooldowns.getCooldownPercent(stack, mc.deltaTracker.getGameTimeDeltaPartialTick(true))
-        //?} else
-        //return player.cooldowns.getCooldownPercent(stack.item, mc.timer.getGameTimeDeltaPartialTick(true))
+        //?} elif >= 1.21 {
+        /*return player.cooldowns.getCooldownPercent(stack.item, mc.timer.getGameTimeDeltaPartialTick(true))
+        *///?} else
+        //return player.cooldowns.getCooldownPercent(stack.item, mc.frameTime)
         //?} else
         //return 0f
     }

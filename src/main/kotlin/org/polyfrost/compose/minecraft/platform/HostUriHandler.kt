@@ -47,6 +47,7 @@ internal object HostUriHandler : UriHandler {
     private fun open(uri: URI) {
         //? if > 1.8.9 {
         val parent = McScreens.current() ?: return
+        //~ if < 1.20.5 'parent, uri, false' -> 'uri.toString(), parent, false'
         val show = { ConfirmLinkScreen.confirmLinkNow(parent, uri, false) }
         val screen = parent as? ComposeScreen
         if (screen != null) screen.openCovered(show) else show()

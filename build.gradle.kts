@@ -32,7 +32,7 @@ group = polyfrost.prop("mod.group")
 
 polyfrost {
     fabricApi = false
-    javaSource = 21
+    if (mcVersion != "1.20.1") javaSource = 21
     jarName = "{id}-{mc}-{loaderId}"
     jarVersion = "{version}"
     jarLicense = false
@@ -288,6 +288,11 @@ tasks.withType<KotlinCompile>().configureEach {
         )
         if (isForgeLike) freeCompilerArgs.add("-Xwarning-level=DEPRECATION:disabled")
     }
+}
+
+if (loader == "forge") {
+    configurations.named("reobfApiElements") { extendsFrom(configurations.compileOnlyApi.get()) }
+    tasks.compileJava { options.compilerArgs.add("-AMSG_MIXIN_SOFT_TARGET_IS_PUBLIC=note") }
 }
 
 tasks.processResources {

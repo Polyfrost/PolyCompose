@@ -44,6 +44,7 @@ plugins {
 polyfrost {
     versions(
         "1.8.9-ornithe",
+        "1.20.1-fabric", "1.20.1-forge",
         "1.21.1-fabric", "1.21.1-neoforge",
         "1.21.11-fabric", "1.21.11-neoforge",
         "26.1-fabric", "26.1-neoforge",

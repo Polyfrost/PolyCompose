@@ -42,16 +42,13 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-//? if = 1.21.1 {
+//? if < 1.21.4 && > 1.8.9 {
 /*import com.mojang.blaze3d.platform.GlStateManager
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.texture.TextureAtlasSprite
 import org.polyfrost.compose.minecraft.mc.AtlasSpriteRenderer
 import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.blaze3d.vertex.BufferUploader
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import com.mojang.blaze3d.vertex.Tesselator
-import com.mojang.blaze3d.vertex.VertexFormat
 import com.mojang.blaze3d.vertex.VertexSorting
 import net.minecraft.client.renderer.GameRenderer
 import org.joml.Matrix4f
@@ -63,7 +60,7 @@ class GlRenderer private constructor(
     private val screenW: Int,
     private val screenH: Int,
 ) : PolyTessellator(),
-    //? if = 1.21.1
+    //? if < 1.21.4 && > 1.8.9
     //AtlasSpriteRenderer,
     TextureRenderer,
     CapturingRenderer {
@@ -530,7 +527,7 @@ class GlRenderer private constructor(
         quadPx(x0, y0, x0 + w * state.sx, y0 + h * state.sy, u0, v0, u1, v1, (a shl 24) or (a shl 16) or (a shl 8) or a)
     }
 
-    //? if = 1.21.1 {
+    //? if < 1.21.4 && > 1.8.9 {
     /*override fun atlasSprite(sprite: TextureAtlasSprite, x: Float, y: Float, w: Float, h: Float, alpha: Float): Boolean {
         beginDraw()
         val a = ColorMath.alphaByte(alpha * state.alpha)
@@ -630,7 +627,7 @@ class GlRenderer private constructor(
         }
     }
 
-    //? if = 1.21.1 {
+    //? if < 1.21.4 && > 1.8.9 {
     /*fun drawVanilla(w: Int, h: Int, topDown: Boolean) {
         flush()
         val segs = ownSegments()
@@ -1454,7 +1451,7 @@ internal object GlLiveArrays {
     }
 }
 
-//? if = 1.21.1 {
+//? if < 1.21.4 && > 1.8.9 {
 /*internal object VanillaProgram {
     fun draw(batches: List<GlProgram.Batch>, w: Int, h: Int, topDown: Boolean, live: List<GlProgram.Segment>) {
         RenderSystem.backupProjectionMatrix()
@@ -1495,12 +1492,12 @@ internal object GlLiveArrays {
         val src = if (b.premultiplied) GlStateManager.SourceFactor.ONE else GlStateManager.SourceFactor.SRC_ALPHA
         RenderSystem.blendFuncSeparate(src, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA)
         RenderSystem.setShaderTexture(0, GlTextures.id(b.texture))
-        val buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR)
+        val buf = Quads.begin(DefaultVertexFormat.POSITION_TEX_COLOR)
         for (i in b.colors.indices) {
             val o = i * 4
-            buf.addVertex(b.verts[o], b.verts[o + 1], 0f).setUv(b.verts[o + 2], b.verts[o + 3]).setColor(b.colors[i])
+            Quads.colored(buf, b.verts[o], b.verts[o + 1], b.verts[o + 2], b.verts[o + 3], b.colors[i])
         }
-        BufferUploader.drawWithShader(buf.buildOrThrow())
+        Quads.draw(buf)
     }
 }
 *///?}
@@ -2380,7 +2377,7 @@ internal object GlTextures {
         val skipPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS)
         val skipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS)
         try {
-            //? if = 1.21.1
+            //? if < 1.21.4 && > 1.8.9
             //if (GlHost.vanillaPipeline) return run { unpackDefaults(rowLength); upload() }
             unpackDefaults(rowLength)
             upload()
@@ -2411,45 +2408,45 @@ internal object GlTextures {
     }
 
     private fun genTexture(): Int {
-        //? if = 1.21.1
+        //? if < 1.21.4 && > 1.8.9
         //if (GlHost.vanillaPipeline) return GlStateManager._genTexture()
         return GL11.glGenTextures()
     }
 
     private fun bind(id: Int) {
-        //? if = 1.21.1
+        //? if < 1.21.4 && > 1.8.9
         //if (GlHost.vanillaPipeline) return GlStateManager._bindTexture(id)
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, id)
     }
 
     private fun texParameter(name: Int, value: Int) {
-        //? if = 1.21.1
+        //? if < 1.21.4 && > 1.8.9
         //if (GlHost.vanillaPipeline) return GlStateManager._texParameter(GL11.GL_TEXTURE_2D, name, value)
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, name, value)
     }
 
     private fun pixelStore(name: Int, value: Int) {
-        //? if = 1.21.1
+        //? if < 1.21.4 && > 1.8.9
         //if (GlHost.vanillaPipeline) return GlStateManager._pixelStore(name, value)
         GL11.glPixelStorei(name, value)
     }
 
     private fun texImage(w: Int, h: Int, px: IntBuffer) {
         RenderCounters.upload(w.toLong() * h * 4)
-        //? if = 1.21.1
+        //? if < 1.21.4 && > 1.8.9
         //if (GlHost.vanillaPipeline) return GlStateManager._texImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, w, h, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, px)
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, w, h, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, px)
     }
 
     private fun texSubImage(y: Int, w: Int, h: Int, px: IntBuffer) {
         RenderCounters.upload(w.toLong() * h * 4)
-        //? if = 1.21.1
+        //? if < 1.21.4 && > 1.8.9
         //if (GlHost.vanillaPipeline) return GlStateManager._texSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, y, w, h, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, MemoryUtil.memAddress(px))
         GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, y, w, h, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, px)
     }
 
     private fun deleteTexture(id: Int) {
-        //? if = 1.21.1
+        //? if < 1.21.4 && > 1.8.9
         //if (GlHost.vanillaPipeline) return GlStateManager._deleteTexture(id)
         GL11.glDeleteTextures(id)
     }
