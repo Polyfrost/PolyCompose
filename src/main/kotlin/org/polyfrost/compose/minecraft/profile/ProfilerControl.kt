@@ -11,8 +11,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicReference
-import net.fabricmc.loader.api.FabricLoader
 import org.polyfrost.compose.minecraft.platform.BackgroundTasks
+import org.polyfrost.compose.minecraft.platform.Loader
 import org.polyfrost.compose.minecraft.platform.RenderThread
 import org.polyfrost.compose.profile.FrameProfiler
 import org.polyfrost.compose.profile.ProfileCapture
@@ -42,10 +42,10 @@ internal object ProfilerControl {
     private val settingsLock = Any()
 
     val profilesDir: Path
-        get() = FabricLoader.getInstance().gameDir.resolve("polycompose").resolve("profiles")
+        get() = Loader.gameDir.resolve("polycompose").resolve("profiles")
 
     private val settingsFile: Path
-        get() = FabricLoader.getInstance().configDir.resolve("polycompose-profiler.json")
+        get() = Loader.configDir.resolve("polycompose-profiler.json")
 
     fun install() {
         val fromProperty = FrameProfiler.enabled
