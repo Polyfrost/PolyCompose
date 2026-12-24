@@ -245,10 +245,6 @@ tasks.withType<KotlinCompile>().configureEach {
     }
 }
 
-loom {
-    uncompressNestedJars = true
-}
-
 tasks.processResources {
     if (isOrnithe) {
         val archives = objects.newInstance<Injected>().archives
