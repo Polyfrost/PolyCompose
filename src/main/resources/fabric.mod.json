@@ -15,9 +15,6 @@
   "license": "LGPL-3.0",
   "environment": "client",
   "accessWidener": "polycompose.classtweaker",
-  "languageAdapters": {
-    "polycompose_controlify": "org.polyfrost.compose.minecraft.compat.ControlifyEntrypointAdapter"
-  },
   "entrypoints": {
     "client": [
       {

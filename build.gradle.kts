@@ -1,4 +1,3 @@
-import net.fabricmc.loom.api.LoomGradleExtensionAPI
 import net.fabricmc.loom.api.fabricapi.FabricApiExtension
 import net.fabricmc.loom.build.nesting.NestableJarGenerationTask
 import net.fabricmc.loom.task.NestJarsAction
@@ -52,13 +51,7 @@ polyfrost {
             depends("osl-localization", ">=0.1.1")
         }
         onlyOn("fabric") {
-            field("custom.modmenu", "languageAdapters")
-            if (controlifyVersion != null) {
-                entrypoint("controlify", "org.polyfrost.compose.minecraft.compat.controlify.PolyComposeControlify", adapter = "polycompose_controlify")
-            }
-            if (controlify4Version != null) {
-                entrypoint("controlify", "org.polyfrost.compose.minecraft.compat.controlify.v4.PolyComposeControlify", adapter = "polycompose_controlify")
-            }
+            field("custom.modmenu")
         }
     }
     publishing {
@@ -73,11 +66,6 @@ polyfrost {
             curseforge { requires("fabric-api") }
         }
     }
-}
-
-// Fabric Loader creates language adapters early, and in dev it only finds the class if it knows the compiled classes belong to the mod
-extensions.configure<LoomGradleExtensionAPI> {
-    mods.register("polycompose") { sourceSet(sourceSets.main.get()) }
 }
 
 configurations.configureEach {
@@ -272,6 +260,8 @@ tasks.processResources {
             filter { it.replace("minecraft:core/screenquad", "minecraft:core/screentriangle") }
         }
     }
+    if (controlifyVersion == null) exclude("META-INF/services/dev.isxander.controlify.api.entrypoint.ControlifyEntrypoint")
+    if (controlify4Version == null) exclude("META-INF/services/dev.isxander.controlify.api.ControlifyEntrypoint")
     if (sc.eval(mcVersion, "< 1.21.8")) {
         exclude("assets/polycompose/post_effect/**")
         exclude("assets/polycompose/shaders/core/**", "assets/polycompose/shaders/post/**")
