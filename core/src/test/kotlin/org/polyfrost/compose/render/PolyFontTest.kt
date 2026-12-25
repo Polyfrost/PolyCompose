@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.polyfrost.compose.runtime.PolyComposeRuntime
-import kotlin.concurrent.thread
+import java.util.concurrent.CompletableFuture
 
 class PolyFontTest {
     @Test
@@ -76,7 +76,7 @@ class PolyFontTest {
         val runtime = PolyComposeRuntime()
         try {
             runtime.setContent {
-                thread { FontManager.register("background", font) }.join()
+                CompletableFuture.runAsync { FontManager.register("background", font) }.join()
                 FontManager.register("composed", font)
             }
         } finally {
