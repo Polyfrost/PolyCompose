@@ -59,11 +59,14 @@ import org.lwjgl.system.MemoryUtil
 *///?}
 
 class GlRenderer private constructor(
-    private val inLive: Boolean, private val screenW: Int, private val screenH: Int,
+    private val inLive: Boolean,
+    private val screenW: Int,
+    private val screenH: Int,
 ) : PolyTessellator(),
     //? if = 1.21.1
     //AtlasSpriteRenderer,
-    TextureRenderer, CapturingRenderer {
+    TextureRenderer,
+    CapturingRenderer {
     private constructor(inLive: Boolean) : this(inLive, McWindow.viewportWidth(), McWindow.viewportHeight())
 
     constructor() : this(false)
@@ -73,7 +76,12 @@ class GlRenderer private constructor(
     private val batches = ArrayList<GlProgram.Batch>()
 
     private class Live(
-        val at: Int, val state: State, val blend: Int, val draw: (PolyRenderer) -> Unit, val key: IntSupplier? = null, val box: FloatArray? = null,
+        val at: Int,
+        val state: State,
+        val blend: Int,
+        val draw: (PolyRenderer) -> Unit,
+        val key: IntSupplier? = null,
+        val box: FloatArray? = null,
         private val memo: Memo = Memo(),
     ) {
         class Memo {
@@ -104,9 +112,11 @@ class GlRenderer private constructor(
             val out = memo.out
             if (out != null && value == memo.key) {
                 var alive = true
-                for (i in out.indices) if (!GlTextures.alive(out[i].texture)) {
-                    alive = false
-                    break
+                for (i in out.indices) {
+                    if (!GlTextures.alive(out[i].texture)) {
+                        alive = false
+                        break
+                    }
                 }
                 if (alive) return out
             }
@@ -201,7 +211,9 @@ class GlRenderer private constructor(
 
     override fun writeStateKey() {
         super.writeStateKey()
-        keyAdd(screenW.toFloat()); keyAdd(screenH.toFloat()); keyAdd(guiW.toFloat())
+        keyAdd(screenW.toFloat())
+        keyAdd(screenH.toFloat())
+        keyAdd(guiW.toFloat())
     }
 
     fun matches(): Boolean =
@@ -225,16 +237,22 @@ class GlRenderer private constructor(
 
     fun drawnBounds(out: IntArray, w: Int, h: Int): Boolean {
         flush()
-        for (i in lives.indices) if (lives[i].box == null) {
-            out[0] = 0; out[1] = 0; out[2] = w; out[3] = h
-            return true
+        for (i in lives.indices) {
+            if (lives[i].box == null) {
+                out[0] = 0
+                out[1] = 0
+                out[2] = w
+                out[3] = h
+                return true
+            }
         }
         val box = floatArrayOf(Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE)
         for (k in batches.indices) {
             val b = batches[k]
             val v = b.verts
             for (i in b.colors.indices) {
-                val vx = v[i * 4]; val vy = v[i * 4 + 1]
+                val vx = v[i * 4]
+                val vy = v[i * 4 + 1]
                 if (vx < box[0]) box[0] = vx
                 if (vy < box[1]) box[1] = vy
                 if (vx > box[2]) box[2] = vx
@@ -243,11 +261,16 @@ class GlRenderer private constructor(
         }
         for (k in lives.indices) {
             val b = lives[k].box ?: continue
-            box[0] = min(box[0], b[0]); box[1] = min(box[1], b[1]); box[2] = max(box[2], b[2]); box[3] = max(box[3], b[3])
+            box[0] = min(box[0], b[0])
+            box[1] = min(box[1], b[1])
+            box[2] = max(box[2], b[2])
+            box[3] = max(box[3], b[3])
         }
         if (box[0] > box[2] || box[1] > box[3]) return false
-        out[0] = max(floor(box[0]).toInt(), 0); out[1] = max(floor(box[1]).toInt(), 0)
-        out[2] = min(ceil(box[2]).toInt(), w); out[3] = min(ceil(box[3]).toInt(), h)
+        out[0] = max(floor(box[0]).toInt(), 0)
+        out[1] = max(floor(box[1]).toInt(), 0)
+        out[2] = min(ceil(box[2]).toInt(), w)
+        out[3] = min(ceil(box[3]).toInt(), h)
         return out[2] > out[0] && out[3] > out[1]
     }
 
@@ -322,7 +345,10 @@ class GlRenderer private constructor(
         val out = floatArrayOf(Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE)
         for (l in lives) {
             val b = l.box ?: return null
-            out[0] = min(out[0], b[0]); out[1] = min(out[1], b[1]); out[2] = max(out[2], b[2]); out[3] = max(out[3], b[3])
+            out[0] = min(out[0], b[0])
+            out[1] = min(out[1], b[1])
+            out[2] = max(out[2], b[2])
+            out[3] = max(out[3], b[3])
         }
         return out
     }
@@ -330,7 +356,10 @@ class GlRenderer private constructor(
     private fun extend(box: FloatArray, m: FloatArray?, px: Float, py: Float) {
         val rx = if (m == null) px else m[0] * px + m[1] * py + m[4]
         val ry = if (m == null) py else m[2] * px + m[3] * py + m[5]
-        box[0] = min(box[0], rx); box[1] = min(box[1], ry); box[2] = max(box[2], rx); box[3] = max(box[3], ry)
+        box[0] = min(box[0], rx)
+        box[1] = min(box[1], ry)
+        box[2] = max(box[2], rx)
+        box[3] = max(box[3], ry)
     }
 
     override fun fade(mark: Any, alpha: Float): Boolean {
@@ -403,8 +432,12 @@ class GlRenderer private constructor(
         for (k in start until batches.size) {
             val b = batches[k]
             for (i in b.colors.indices) {
-                val vx = b.verts[i * 4]; val vy = b.verts[i * 4 + 1]
-                box[0] = min(box[0], vx); box[1] = min(box[1], vy); box[2] = max(box[2], vx); box[3] = max(box[3], vy)
+                val vx = b.verts[i * 4]
+                val vy = b.verts[i * 4 + 1]
+                box[0] = min(box[0], vx)
+                box[1] = min(box[1], vy)
+                box[2] = max(box[2], vx)
+                box[3] = max(box[3], vy)
             }
         }
     }
@@ -457,24 +490,32 @@ class GlRenderer private constructor(
         val baked = ArrayList(tail)
         tail.clear()
         val box = floatArrayOf(Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE)
-        for (b in baked) for (i in b.colors.indices) {
-            val vx = b.verts[i * 4]; val vy = b.verts[i * 4 + 1]
-            box[0] = min(box[0], vx); box[1] = min(box[1], vy); box[2] = max(box[2], vx); box[3] = max(box[3], vy)
-        }
-        lives.add(Live(batches.size, state.copy(), blendMode, { r ->
-            val alpha = (r as GlRenderer).state.alpha
-            val c = mulAlpha(color.asInt, alpha)
-            if (c ushr 24 != 0) {
-                val sc = (c and -0x1000000) or ((c and 0xFCFCFC) shr 2)
-                val out = r.batches
-                for (k in baked.indices) {
-                    val b = baked[k]
-                    val src = b.colors
-                    val dst = IntArray(src.size) { i -> if (src[i] and 0xFFFFFF == 0xFFFFFF) c else sc }
-                    out.add(GlProgram.Batch(b.texture, b.premultiplied, b.nearest, b.verts, dst, b.blend))
-                }
+        for (b in baked) {
+            for (i in b.colors.indices) {
+                val vx = b.verts[i * 4]
+                val vy = b.verts[i * 4 + 1]
+                box[0] = min(box[0], vx)
+                box[1] = min(box[1], vy)
+                box[2] = max(box[2], vx)
+                box[3] = max(box[3], vy)
             }
-        }, color, box))
+        }
+        lives.add(
+            Live(batches.size, state.copy(), blendMode, { r ->
+                val alpha = (r as GlRenderer).state.alpha
+                val c = mulAlpha(color.asInt, alpha)
+                if (c ushr 24 != 0) {
+                    val sc = (c and -0x1000000) or ((c and 0xFCFCFC) shr 2)
+                    val out = r.batches
+                    for (k in baked.indices) {
+                        val b = baked[k]
+                        val src = b.colors
+                        val dst = IntArray(src.size) { i -> if (src[i] and 0xFFFFFF == 0xFFFFFF) c else sc }
+                        out.add(GlProgram.Batch(b.texture, b.premultiplied, b.nearest, b.verts, dst, b.blend))
+                    }
+                }
+            }, color, box)
+        )
     }
 
     override fun texture(target: RenderTarget, x: Float, y: Float, w: Float, h: Float, u0: Float, v0: Float, u1: Float, v1: Float, alpha: Float) {
@@ -791,10 +832,22 @@ class GlRenderer private constructor(
                     val u1 = x1 / fw
                     val v0 = y0 / fh
                     val v1 = y1 / fh
-                    verts[o++] = x0; verts[o++] = y0; verts[o++] = u0; verts[o++] = v0
-                    verts[o++] = x0; verts[o++] = y1; verts[o++] = u0; verts[o++] = v1
-                    verts[o++] = x1; verts[o++] = y1; verts[o++] = u1; verts[o++] = v1
-                    verts[o++] = x1; verts[o++] = y0; verts[o++] = u1; verts[o++] = v0
+                    verts[o++] = x0
+                    verts[o++] = y0
+                    verts[o++] = u0
+                    verts[o++] = v0
+                    verts[o++] = x0
+                    verts[o++] = y1
+                    verts[o++] = u0
+                    verts[o++] = v1
+                    verts[o++] = x1
+                    verts[o++] = y1
+                    verts[o++] = u1
+                    verts[o++] = v1
+                    verts[o++] = x1
+                    verts[o++] = y0
+                    verts[o++] = u1
+                    verts[o++] = v0
                 }
                 return listOf(GlProgram.Batch(GlTextures.external(target.tex), true, false, verts, IntArray(runs * 4) { -1 }))
             }
@@ -869,10 +922,12 @@ class GlRenderer private constructor(
             if (++stable == COALESCE_FRAMES) coalesce()
             val current = batches
             if (current === raw) return
-            for (i in current.indices) if (!GlTextures.alive(current[i].texture)) {
-                batches = raw
-                lives = rawLives
-                return
+            for (i in current.indices) {
+                if (!GlTextures.alive(current[i].texture)) {
+                    batches = raw
+                    lives = rawLives
+                    return
+                }
             }
         }
 
@@ -957,8 +1012,15 @@ class GlRenderer private constructor(
             fun samplesAtlas(first: Layer, second: Layer): Boolean = first.samplesAtlas() || second.samplesAtlas()
 
             fun draw(
-                fbo: Int, w: Int, h: Int, topDown: Boolean, clear: Boolean, first: Layer, second: Layer,
-                behind: Int = fbo, coverage: Coverage? = null,
+                fbo: Int,
+                w: Int,
+                h: Int,
+                topDown: Boolean,
+                clear: Boolean,
+                first: Layer,
+                second: Layer,
+                behind: Int = fbo,
+                coverage: Coverage? = null,
             ) {
                 try {
                     first.appendTo(all)
@@ -981,9 +1043,18 @@ class GlRenderer private constructor(
     }
 
     internal class Group private constructor(
-        private val batches: List<GlProgram.Batch>, private val live: (() -> List<GlProgram.Segment>)?, private val changed: () -> Boolean,
-        alpha: Float, private var x: Int, private var y: Int, private var w: Int, private var h: Int, private val effect: GlEffects.Spec?,
-        private val fit: Boolean, private val screenW: Int, private val screenH: Int,
+        private val batches: List<GlProgram.Batch>,
+        private val live: (() -> List<GlProgram.Segment>)?,
+        private val changed: () -> Boolean,
+        alpha: Float,
+        private var x: Int,
+        private var y: Int,
+        private var w: Int,
+        private var h: Int,
+        private val effect: GlEffects.Spec?,
+        private val fit: Boolean,
+        private val screenW: Int,
+        private val screenH: Int,
     ) {
         private var target: IntArray? = null
         private var output: GlEffects.Target? = null
@@ -1002,7 +1073,9 @@ class GlRenderer private constructor(
             val l = x + (effect?.offsetX ?: 0f)
             val t = y + (effect?.offsetY ?: 0f)
             GlProgram.Batch(
-                this, true, true,
+                this,
+                true,
+                true,
                 floatArrayOf(l, t, 0f, 0f, l, t + h, 0f, 1f, l + w, t + h, 1f, 1f, l + w, t, 1f, 0f),
                 IntArray(4) { ColorMath.alphaByte(alpha) * 0x01010101 },
             )
@@ -1049,19 +1122,29 @@ class GlRenderer private constructor(
             val v1 = h.toFloat() / (o?.h ?: t[3])
             val v = composite.verts
             if (moved || v[10] != u1 || v[11] != v1) {
-                v[7] = v1; v[10] = u1; v[11] = v1; v[14] = u1
+                v[7] = v1
+                v[10] = u1
+                v[11] = v1
+                v[14] = u1
                 GlProgram.invalidate(composite)
             }
             rendered = true
         }
 
         private fun refit(segs: List<GlProgram.Segment>, v: FloatArray): Boolean {
-            var x0 = Float.MAX_VALUE; var y0 = Float.MAX_VALUE; var x1 = -Float.MAX_VALUE; var y1 = -Float.MAX_VALUE
+            var x0 = Float.MAX_VALUE
+            var y0 = Float.MAX_VALUE
+            var x1 = -Float.MAX_VALUE
+            var y1 = -Float.MAX_VALUE
             for (k in batches.indices) {
                 val batch = batches[k]
                 for (i in batch.colors.indices) {
-                    val vx = batch.verts[i * 4]; val vy = batch.verts[i * 4 + 1]
-                    x0 = min(x0, vx); y0 = min(y0, vy); x1 = max(x1, vx); y1 = max(y1, vy)
+                    val vx = batch.verts[i * 4]
+                    val vy = batch.verts[i * 4 + 1]
+                    x0 = min(x0, vx)
+                    y0 = min(y0, vy)
+                    x1 = max(x1, vx)
+                    y1 = max(y1, vy)
                 }
             }
             for (j in segs.indices) {
@@ -1069,21 +1152,48 @@ class GlRenderer private constructor(
                 for (k in sb.indices) {
                     val batch = sb[k]
                     for (i in batch.colors.indices) {
-                        val vx = batch.verts[i * 4]; val vy = batch.verts[i * 4 + 1]
-                        x0 = min(x0, vx); y0 = min(y0, vy); x1 = max(x1, vx); y1 = max(y1, vy)
+                        val vx = batch.verts[i * 4]
+                        val vy = batch.verts[i * 4 + 1]
+                        x0 = min(x0, vx)
+                        y0 = min(y0, vy)
+                        x1 = max(x1, vx)
+                        y1 = max(y1, vy)
                     }
                 }
             }
-            var l = 0; var t = 0; var r = 1; var b = 1
+            var l = 0
+            var t = 0
+            var r = 1
+            var b = 1
             if (x0 <= x1) {
-                l = max(floor(x0).toInt(), 0); t = max(floor(y0).toInt(), 0)
-                r = min(ceil(x1).toInt(), screenW); b = min(ceil(y1).toInt(), screenH)
-                if (r <= l || b <= t) { l = 0; t = 0; r = 1; b = 1 }
+                l = max(floor(x0).toInt(), 0)
+                t = max(floor(y0).toInt(), 0)
+                r = min(ceil(x1).toInt(), screenW)
+                b = min(ceil(y1).toInt(), screenH)
+                if (r <= l || b <= t) {
+                    l = 0
+                    t = 0
+                    r = 1
+                    b = 1
+                }
             }
             if (l == x && t == y && r - l == w && b - t == h) return false
-            x = l; y = t; w = r - l; h = b - t
-            val fl = l.toFloat(); val ft = t.toFloat(); val fr = r.toFloat(); val fb = b.toFloat()
-            v[0] = fl; v[1] = ft; v[4] = fl; v[5] = fb; v[8] = fr; v[9] = fb; v[12] = fr; v[13] = ft
+            x = l
+            y = t
+            w = r - l
+            h = b - t
+            val fl = l.toFloat()
+            val ft = t.toFloat()
+            val fr = r.toFloat()
+            val fb = b.toFloat()
+            v[0] = fl
+            v[1] = ft
+            v[4] = fl
+            v[5] = fb
+            v[8] = fr
+            v[9] = fb
+            v[12] = fr
+            v[13] = ft
             return true
         }
 
@@ -1110,28 +1220,47 @@ class GlRenderer private constructor(
             }
 
             fun of(
-                batches: List<GlProgram.Batch>, live: (() -> List<GlProgram.Segment>)?, changed: () -> Boolean, box: FloatArray?,
-                alpha: Float, screenW: Int, screenH: Int, effect: GlEffects.Spec?,
+                batches: List<GlProgram.Batch>,
+                live: (() -> List<GlProgram.Segment>)?,
+                changed: () -> Boolean,
+                box: FloatArray?,
+                alpha: Float,
+                screenW: Int,
+                screenH: Int,
+                effect: GlEffects.Spec?,
             ): Group? {
-                var l = 0; var t = 0; var r = screenW; var b = screenH
+                var l = 0
+                var t = 0
+                var r = screenW
+                var b = screenH
                 if (live == null || box != null) {
-                    var x0 = box?.get(0) ?: Float.MAX_VALUE; var y0 = box?.get(1) ?: Float.MAX_VALUE
-                    var x1 = box?.get(2) ?: -Float.MAX_VALUE; var y1 = box?.get(3) ?: -Float.MAX_VALUE
+                    var x0 = box?.get(0) ?: Float.MAX_VALUE
+                    var y0 = box?.get(1) ?: Float.MAX_VALUE
+                    var x1 = box?.get(2) ?: -Float.MAX_VALUE
+                    var y1 = box?.get(3) ?: -Float.MAX_VALUE
                     for (k in batches.indices) {
                         val batch = batches[k]
                         for (i in batch.colors.indices) {
-                            val vx = batch.verts[i * 4]; val vy = batch.verts[i * 4 + 1]
-                            x0 = min(x0, vx); y0 = min(y0, vy); x1 = max(x1, vx); y1 = max(y1, vy)
+                            val vx = batch.verts[i * 4]
+                            val vy = batch.verts[i * 4 + 1]
+                            x0 = min(x0, vx)
+                            y0 = min(y0, vy)
+                            x1 = max(x1, vx)
+                            y1 = max(y1, vy)
                         }
                     }
                     if (x0 > x1) return null
                     if (effect != null) {
                         val pad = effect.pad
-                        x0 = min(x0, effect.x0) - pad; y0 = min(y0, effect.y0) - pad
-                        x1 = max(x1, effect.x1) + pad; y1 = max(y1, effect.y1) + pad
+                        x0 = min(x0, effect.x0) - pad
+                        y0 = min(y0, effect.y0) - pad
+                        x1 = max(x1, effect.x1) + pad
+                        y1 = max(y1, effect.y1) + pad
                     }
-                    l = max(floor(x0).toInt(), 0); t = max(floor(y0).toInt(), 0)
-                    r = min(ceil(x1).toInt(), screenW); b = min(ceil(y1).toInt(), screenH)
+                    l = max(floor(x0).toInt(), 0)
+                    t = max(floor(y0).toInt(), 0)
+                    r = min(ceil(x1).toInt(), screenW)
+                    b = min(ceil(y1).toInt(), screenH)
                 }
                 if (r <= l || b <= t) return null
                 return Group(batches, live, changed, alpha, l, t, r - l, b - t, effect, live != null && box == null && effect == null, screenW, screenH)
@@ -1171,7 +1300,8 @@ class GlRenderer private constructor(
                 }
                 if (fit >= 0) return pool.removeAt(fit)
                 val t = pool.removeLastOrNull() ?: intArrayOf(GlFbo.gen(), GL11.glGenTextures(), 0, 0)
-                t[2] = PolyTessellator.layerTargetSize(0, w); t[3] = PolyTessellator.layerTargetSize(0, h)
+                t[2] = PolyTessellator.layerTargetSize(0, w)
+                t[3] = PolyTessellator.layerTargetSize(0, h)
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, t[1])
                 GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST)
                 GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST)
@@ -1208,8 +1338,17 @@ class GlRenderer private constructor(
         private val transientGroups = ArrayList<Group>()
 
         fun drawBatches(
-            fbo: Int, w: Int, h: Int, topDown: Boolean, clear: Boolean, batches: List<GlProgram.Batch>, segments: List<GlProgram.Segment>, kept: Boolean, arena: Boolean,
-            vbo: GlProgram.Vbo? = null, behind: Int = fbo,
+            fbo: Int,
+            w: Int,
+            h: Int,
+            topDown: Boolean,
+            clear: Boolean,
+            batches: List<GlProgram.Batch>,
+            segments: List<GlProgram.Segment>,
+            kept: Boolean,
+            arena: Boolean,
+            vbo: GlProgram.Vbo? = null,
+            behind: Int = fbo,
         ) {
             val transient = transientGroups
             transient.clear()
@@ -1368,11 +1507,17 @@ internal object GlLiveArrays {
 
 internal object GlProgram {
     class Batch(
-        val texture: Any, val premultiplied: Boolean, val nearest: Boolean, val verts: FloatArray, val colors: IntArray,
+        val texture: Any,
+        val premultiplied: Boolean,
+        val nearest: Boolean,
+        val verts: FloatArray,
+        val colors: IntArray,
         val blend: Int = PolyRenderer.BLEND_SRC_OVER,
     ) {
         @JvmField var arenaAt = 0
+
         @JvmField var arenaGen = -1
+
         @JvmField var seen = -1L
 
         fun sameKey(o: Batch) = texture === o.texture && premultiplied == o.premultiplied && nearest == o.nearest && blend == o.blend
@@ -1388,20 +1533,27 @@ internal object GlProgram {
             return Batch(texture, premultiplied, nearest, v, colors, blend)
         }
 
-        fun faded(alpha: Float) = Batch(texture, premultiplied, nearest, verts, blend = blend, colors = IntArray(colors.size) { i ->
-            val c = colors[i]
-            if (premultiplied) {
-                var out = 0
-                var shift = 0
-                while (shift < 32) {
-                    out = out or ((((c ushr shift) and 0xFF) * alpha).roundToInt().coerceIn(0, 255) shl shift)
-                    shift += 8
+        fun faded(alpha: Float) = Batch(
+            texture,
+            premultiplied,
+            nearest,
+            verts,
+            blend = blend,
+            colors = IntArray(colors.size) { i ->
+                val c = colors[i]
+                if (premultiplied) {
+                    var out = 0
+                    var shift = 0
+                    while (shift < 32) {
+                        out = out or ((((c ushr shift) and 0xFF) * alpha).roundToInt().coerceIn(0, 255) shl shift)
+                        shift += 8
+                    }
+                    out
+                } else {
+                    (((c ushr 24) * alpha).roundToInt().coerceIn(0, 255) shl 24) or (c and 0xFFFFFF)
                 }
-                out
-            } else {
-                (((c ushr 24) * alpha).roundToInt().coerceIn(0, 255) shl 24) or (c and 0xFFFFFF)
             }
-        })
+        )
 
         companion object {
             fun merge(list: List<Batch>): Batch {
@@ -1583,8 +1735,17 @@ internal object GlProgram {
     }
 
     fun draw(
-        batches: List<Batch>, w: Int, h: Int, topDown: Boolean, live: List<Segment> = emptyList(), kept: Boolean = false, ox: Float = 0f, oy: Float = 0f, glass: Int = -1,
-        target: Vbo? = null, behind: Int = glass,
+        batches: List<Batch>,
+        w: Int,
+        h: Int,
+        topDown: Boolean,
+        live: List<Segment> = emptyList(),
+        kept: Boolean = false,
+        ox: Float = 0f,
+        oy: Float = 0f,
+        glass: Int = -1,
+        target: Vbo? = null,
+        behind: Int = glass,
     ) {
         if (program == 0) init()
         val staticVerts = vertexCount(batches)
@@ -2036,6 +2197,7 @@ internal object GlTextures {
         val mode = if (nearest) GL11.GL_NEAREST else GL11.GL_LINEAR
         when (key) {
             is GlRenderer.Group -> return nearest && key.restsNearest
+
             is Tex -> {
                 val tex = resolved as Tex? ?: current(key, key.bitmap ?: return false)
                 if (tex.filter != mode) {
@@ -2044,6 +2206,7 @@ internal object GlTextures {
                 }
                 return true
             }
+
             is PolyGlyphPage.Page -> {
                 val tex = resolved as PageTex? ?: pages[key] ?: return false
                 if (tex.filter != mode) {
@@ -2052,6 +2215,7 @@ internal object GlTextures {
                 }
                 return true
             }
+
             else -> return false
         }
     }
@@ -2097,7 +2261,9 @@ internal object GlTextures {
 
     fun id(key: Any): Int = when (key) {
         is PolyGlyphPage.Page -> glyphPage(key)
+
         is GlRenderer.Group -> key.tex
+
         is Tex -> {
             val bitmap = key.bitmap
             if (bitmap == null) key.id else {
@@ -2107,6 +2273,7 @@ internal object GlTextures {
                 textureId(tex, bitmap)
             }
         }
+
         else -> 0
     }
 

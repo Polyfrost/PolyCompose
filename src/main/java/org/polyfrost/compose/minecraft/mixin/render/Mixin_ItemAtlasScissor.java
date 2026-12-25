@@ -2,6 +2,7 @@ package org.polyfrost.compose.minecraft.mixin.render;
 
 //? if > 1.8.9 {
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,6 +26,7 @@ import net.minecraft.client.gui.GuiGraphics;
 
 //~ if < 1.21.8 'GuiRenderer' -> 'GuiGraphics'
 @Mixin(GuiRenderer.class)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_ItemAtlasScissor {
     //? if >= 26.4 {
     @Inject(method = "tryEnableScissor", at = @At("HEAD"), cancellable = true, order = 900)

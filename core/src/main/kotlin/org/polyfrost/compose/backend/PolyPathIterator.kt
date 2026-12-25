@@ -34,6 +34,7 @@ internal class PolyPathIterator(
                 outPoints[offset + 1] = c[1]
                 PathSegment.Type.Move
             }
+
             step < n || step < steps(contour) - 1 -> {
                 c.copyInto(outPoints, offset, 2 * step - 2, 2 * step)
                 val end = 2 * (step % n)
@@ -41,6 +42,7 @@ internal class PolyPathIterator(
                 outPoints[offset + 3] = c[end + 1]
                 PathSegment.Type.Line
             }
+
             else -> PathSegment.Type.Close
         }
         if (++step == steps(contour)) {

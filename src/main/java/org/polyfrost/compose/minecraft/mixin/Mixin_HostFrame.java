@@ -1,5 +1,6 @@
 package org.polyfrost.compose.minecraft.mixin;
 
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.client.Minecraft;
 import org.polyfrost.compose.minecraft.platform.HostEvents;
 import org.spongepowered.asm.mixin.Mixin;
@@ -8,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Minecraft.class)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_HostFrame {
 
     //? if > 1.8.9 {

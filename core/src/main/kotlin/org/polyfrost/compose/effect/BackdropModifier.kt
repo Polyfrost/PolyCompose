@@ -5,8 +5,8 @@ package org.polyfrost.compose.effect
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
@@ -230,8 +230,7 @@ internal class ResolvedBackdrop private constructor(
                     BackdropSample.current = previous
                 }
             }
-        }
-        else r.backdropEffect(x, y, w, h, radius, base, alpha)
+        } else r.backdropEffect(x, y, w, h, radius, base, alpha)
         r.restore()
     }
 
@@ -321,12 +320,14 @@ internal class ResolvedBackdrop private constructor(
             val b = outline.bounds
             when (outline) {
                 is Outline.Rectangle -> Unit
+
                 is Outline.Rounded -> {
                     val rr = outline.roundRect
                     val c = rr.topLeftCornerRadius
                     if (c.x == c.y && rr.topRightCornerRadius == c && rr.bottomRightCornerRadius == c && rr.bottomLeftCornerRadius == c) radius = c.x
                     else if (liquidIndex < 0) clip = Path().apply { addRoundRect(rr) }
                 }
+
                 is Outline.Generic -> clip = outline.path
             }
             val layer = backdrop.source is BackdropSource.Layer

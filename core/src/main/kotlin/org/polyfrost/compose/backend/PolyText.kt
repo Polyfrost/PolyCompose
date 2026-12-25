@@ -61,14 +61,14 @@ import com.ibm.icu.lang.UCharacter
 import com.ibm.icu.text.ArabicShaping
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.mc.McGlyphs
-import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.BlurPlacement
+import org.polyfrost.compose.render.ChromaBrush
 import org.polyfrost.compose.render.FilterQuality
+import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyFade
 import org.polyfrost.compose.render.PolyFont
 import org.polyfrost.compose.render.PolyGlyphPage
 import org.polyfrost.compose.render.PolyImageFill
-import org.polyfrost.compose.render.ChromaBrush
 import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.render.PolyTessellator
 import org.polyfrost.compose.render.placeBlur
@@ -120,7 +120,11 @@ internal object Icu {
     // fixed length keeps offsets aligned with the logical text, leaving a space for each ligature that's replaced by a placeholder
     fun shape(text: String): String {
         if (shaping == null || text.none { it in '\u0600'..'\u08FF' }) return text
-        val shaped = try { shaping.shape(text) } catch (_: Exception) { return text }
+        val shaped = try {
+            shaping.shape(text)
+        } catch (_: Exception) {
+            return text
+        }
         if (shaped.length != text.length || ' ' !in shaped) return shaped
         val out = shaped.toCharArray()
         for (i in out.indices) if (out[i] == ' ' && text[i] != ' ') out[i] = LIGATURE_PLACEHOLDER
@@ -171,17 +175,27 @@ public object PolyText : PlatformText {
     }
 
     override fun createParagraph(
-        text: String, style: TextStyle, annotations: List<AnnotatedString.Range<out AnnotatedString.Annotation>>,
-        placeholders: List<AnnotatedString.Range<Placeholder>>, maxLines: Int, overflow: TextOverflow, constraints: Constraints,
-        density: Density, fontFamilyResolver: FontFamily.Resolver,
+        text: String,
+        style: TextStyle,
+        annotations: List<AnnotatedString.Range<out AnnotatedString.Annotation>>,
+        placeholders: List<AnnotatedString.Range<Placeholder>>,
+        maxLines: Int,
+        overflow: TextOverflow,
+        constraints: Constraints,
+        density: Density,
+        fontFamilyResolver: FontFamily.Resolver,
     ): PlatformParagraph = createParagraph(createParagraphIntrinsics(text, style, annotations, placeholders, density, fontFamilyResolver), maxLines, overflow, constraints)
 
     override fun createParagraph(paragraphIntrinsics: ParagraphIntrinsics, maxLines: Int, overflow: TextOverflow, constraints: Constraints): PlatformParagraph =
         PolyParagraph(paragraphIntrinsics as PolyIntrinsics, maxLines, overflow, if (constraints.hasBoundedWidth) constraints.maxWidth.toFloat() else Float.POSITIVE_INFINITY)
 
     override fun createParagraphIntrinsics(
-        text: String, style: TextStyle, annotations: List<AnnotatedString.Range<out AnnotatedString.Annotation>>,
-        placeholders: List<AnnotatedString.Range<Placeholder>>, density: Density, fontFamilyResolver: FontFamily.Resolver,
+        text: String,
+        style: TextStyle,
+        annotations: List<AnnotatedString.Range<out AnnotatedString.Annotation>>,
+        placeholders: List<AnnotatedString.Range<Placeholder>>,
+        density: Density,
+        fontFamilyResolver: FontFamily.Resolver,
     ): ParagraphIntrinsics = Intrinsics.of(text, style, annotations, placeholders, density, fontFamilyResolver)
 
     override fun createFontFamilyResolver(): FontFamily.Resolver = createPlatformFontFamilyResolver(typefaces)
@@ -213,10 +227,21 @@ public object PolyText : PlatformText {
 }
 
 internal class TextRun(
-    val start: Int, val end: Int, val font: PolyFont, val style: SpanStyle,
-    val spanColor: Color = Color.Unspecified, val spanDecoration: TextDecoration? = null, val spanShadow: Shadow? = null, val skew: Float = 0f,
-    val scaleX: Float = 1f, val letter: Float = 0f, val bold: Float = 0f, val placeholder: Placeholder? = null,
-    val spanBrush: Brush? = null, val brushAlpha: Float = Float.NaN, val shift: Float = 0f,
+    val start: Int,
+    val end: Int,
+    val font: PolyFont,
+    val style: SpanStyle,
+    val spanColor: Color = Color.Unspecified,
+    val spanDecoration: TextDecoration? = null,
+    val spanShadow: Shadow? = null,
+    val skew: Float = 0f,
+    val scaleX: Float = 1f,
+    val letter: Float = 0f,
+    val bold: Float = 0f,
+    val placeholder: Placeholder? = null,
+    val spanBrush: Brush? = null,
+    val brushAlpha: Float = Float.NaN,
+    val shift: Float = 0f,
 ) {
     val metrics get() = font.metrics
     val tracking get() = letter + bold
@@ -234,8 +259,12 @@ private fun fakeBoldWidth(size: Float): Float {
 }
 
 internal class PolyIntrinsics(
-    val text: String, val style: TextStyle, annotations: List<AnnotatedString.Range<out AnnotatedString.Annotation>>,
-    val placeholders: List<AnnotatedString.Range<Placeholder>>, val density: Density, resolver: FontFamily.Resolver,
+    val text: String,
+    val style: TextStyle,
+    annotations: List<AnnotatedString.Range<out AnnotatedString.Annotation>>,
+    val placeholders: List<AnnotatedString.Range<Placeholder>>,
+    val density: Density,
+    resolver: FontFamily.Resolver,
 ) : ParagraphIntrinsics {
     // an em paragraph size has no parent to resolve against, so it's relative to the 14 sp default
     val baseSize = style.fontSize.let { if (!it.isSpecified) 14f else if (it.isEm) it.value * 14f else with(density) { it.toPx() } }
@@ -244,6 +273,7 @@ internal class PolyIntrinsics(
     val runs: List<TextRun>
     val glyphs = Icu.shape(text)
     val advances = FloatArray(text.length)
+
     // prefix sums keep width lookups O(1) for line breaking and bidi hit testing
     private val prefix = DoubleArray(text.length + 1)
     val lineHeightPx: Float
@@ -260,8 +290,14 @@ internal class PolyIntrinsics(
             if (text.isEmpty()) intArrayOf(0) else intArrayOf(0, text.length)
         } else {
             val cuts = sortedSetOf(0, text.length)
-            for (s in spans) { cuts += s.start; cuts += s.end }
-            for (p in placeholders) { cuts += p.start.coerceIn(0, text.length); cuts += p.end.coerceIn(0, text.length) }
+            for (s in spans) {
+                cuts += s.start
+                cuts += s.end
+            }
+            for (p in placeholders) {
+                cuts += p.start.coerceIn(0, text.length)
+                cuts += p.end.coerceIn(0, text.length)
+            }
             cuts.toIntArray()
         }
         val fontCache = HashMap<Pair<String, Float>, PolyFont>()
@@ -276,21 +312,23 @@ internal class PolyIntrinsics(
             var spanShadow: Shadow? = null
             var spanBrush: Brush? = null
             var brushAlpha = Float.NaN
-            for (sp in spans) if (sp.start <= a && sp.end >= b) {
-                val item = sp.item
-                s = s.merge(item)
-                val brush = item.brush
-                if (brush != null) {
-                    if (spanBrush == null || !item.alpha.isNaN()) brushAlpha = item.alpha
-                    spanBrush = brush
-                    spanColor = Color.Unspecified
-                } else if (item.color.isSpecified) {
-                    spanColor = item.color
-                    spanBrush = null
-                    brushAlpha = Float.NaN
+            for (sp in spans) {
+                if (sp.start <= a && sp.end >= b) {
+                    val item = sp.item
+                    s = s.merge(item)
+                    val brush = item.brush
+                    if (brush != null) {
+                        if (spanBrush == null || !item.alpha.isNaN()) brushAlpha = item.alpha
+                        spanBrush = brush
+                        spanColor = Color.Unspecified
+                    } else if (item.color.isSpecified) {
+                        spanColor = item.color
+                        spanBrush = null
+                        brushAlpha = Float.NaN
+                    }
+                    item.textDecoration?.let { spanDecoration = it }
+                    item.shadow?.let { spanShadow = it }
                 }
-                item.textDecoration?.let { spanDecoration = it }
-                item.shadow?.let { spanShadow = it }
             }
             val loaded = resolver.resolve(s.fontFamily, s.fontWeight ?: FontWeight.Normal, s.fontStyle ?: FontStyle.Normal, s.fontSynthesis ?: FontSynthesis.All).value
             val name = faceName(loaded)
@@ -412,8 +450,14 @@ internal class PolyIntrinsics(
     fun width(start: Int, end: Int): Float = if (end <= start) 0f else (prefix[end] - prefix[start]).toFloat()
 
     override val maxIntrinsicWidth: Float by lazy {
-        var best = 0f; var cur = 0f
-        for (i in text.indices) { if (text[i] == '\n') { best = max(best, cur + firstIndent); cur = 0f } else cur += advances[i] }
+        var best = 0f
+        var cur = 0f
+        for (i in text.indices) {
+            if (text[i] == '\n') {
+                best = max(best, cur + firstIndent)
+                cur = 0f
+            } else cur += advances[i]
+        }
         max(best, cur + firstIndent)
     }
 
@@ -439,8 +483,13 @@ private object Intrinsics {
     private const val MAX_CACHED = 256
 
     private class Key(
-        val text: String, val style: TextStyle, val annotations: List<AnnotatedString.Range<out AnnotatedString.Annotation>>,
-        val placeholders: List<AnnotatedString.Range<Placeholder>>, val density: Density, val resolver: FontFamily.Resolver, val fonts: Int,
+        val text: String,
+        val style: TextStyle,
+        val annotations: List<AnnotatedString.Range<out AnnotatedString.Annotation>>,
+        val placeholders: List<AnnotatedString.Range<Placeholder>>,
+        val density: Density,
+        val resolver: FontFamily.Resolver,
+        val fonts: Int,
     ) {
         private val hash = ((text.hashCode() * 31 + style.hashCode()) * 31 + annotations.hashCode()) * 31 + placeholders.hashCode()
 
@@ -455,8 +504,12 @@ private object Intrinsics {
     }
 
     fun of(
-        text: String, style: TextStyle, annotations: List<AnnotatedString.Range<out AnnotatedString.Annotation>>,
-        placeholders: List<AnnotatedString.Range<Placeholder>>, density: Density, resolver: FontFamily.Resolver,
+        text: String,
+        style: TextStyle,
+        annotations: List<AnnotatedString.Range<out AnnotatedString.Annotation>>,
+        placeholders: List<AnnotatedString.Range<Placeholder>>,
+        density: Density,
+        resolver: FontFamily.Resolver,
     ): PolyIntrinsics {
         val fixed = Density(density.density, density.fontScale)
         val key = Key(text, style, annotations, placeholders, fixed, resolver, FontManager.revision)
@@ -472,11 +525,24 @@ private object SharedShadowBakes {
     private const val MAX_ENTRIES = 32
 
     class Key(
-        val intr: PolyIntrinsics, val maxLines: Int, val overflow: TextOverflow, val maxWidth: Float, val color: Color, val blur: Float, val runs: BitSet,
-        val scale: Float, val revision: Int,
+        val intr: PolyIntrinsics,
+        val maxLines: Int,
+        val overflow: TextOverflow,
+        val maxWidth: Float,
+        val color: Color,
+        val blur: Float,
+        val runs: BitSet,
+        val scale: Float,
+        val revision: Int,
     ) {
-        private val hash = ((((((System.identityHashCode(intr) * 31 + maxLines) * 31 + overflow.hashCode()) * 31 + maxWidth.toRawBits()) * 31 +
-            color.hashCode()) * 31 + blur.toRawBits()) * 31 + runs.hashCode()) * 31 + scale.toRawBits()
+        private val hash = (
+            (
+                (
+                    (((System.identityHashCode(intr) * 31 + maxLines) * 31 + overflow.hashCode()) * 31 + maxWidth.toRawBits()) * 31 +
+                        color.hashCode()
+                    ) * 31 + blur.toRawBits()
+                ) * 31 + runs.hashCode()
+            ) * 31 + scale.toRawBits()
 
         override fun hashCode(): Int = hash
 
@@ -509,6 +575,7 @@ private object SharedShadowBakes {
 
 private object Advances {
     private val cache = ConcurrentHashMap<PolyFont, ConcurrentHashMap<Int, Float>>()
+
     @Volatile private var fonts = -1
     private const val MAX_FONTS = 128
 
@@ -563,10 +630,26 @@ private fun tessellatorOf(r: PolyRenderer): PolyTessellator? {
 }
 
 internal class Line(
-    val start: Int, val end: Int, val visibleEnd: Int, val top: Float, val bottom: Float, val baseline: Float, val left: Float, val width: Float, val ellipsis: Boolean,
-    val rtl: Boolean = false, val runs: IntArray? = null, val runX: FloatArray? = null, val segs: Array<Seg>? = null,
-    val gapStart: Int = -1, val gapEnd: Int = -1, val gapW: Float = 0f, val extra: Float = 0f, val justifyFrom: Int = start,
-    val ascent: Float = 0f, val descent: Float = 0f,
+    val start: Int,
+    val end: Int,
+    val visibleEnd: Int,
+    val top: Float,
+    val bottom: Float,
+    val baseline: Float,
+    val left: Float,
+    val width: Float,
+    val ellipsis: Boolean,
+    val rtl: Boolean = false,
+    val runs: IntArray? = null,
+    val runX: FloatArray? = null,
+    val segs: Array<Seg>? = null,
+    val gapStart: Int = -1,
+    val gapEnd: Int = -1,
+    val gapW: Float = 0f,
+    val extra: Float = 0f,
+    val justifyFrom: Int = start,
+    val ascent: Float = 0f,
+    val descent: Float = 0f,
 )
 
 internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, overflow: TextOverflow, private val maxWidth: Float) : PlatformParagraph {
@@ -615,7 +698,10 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
             val extents = placeholderExtents(s, vEnd, gap, metrics)
             var above = extents?.get(0) ?: metrics[0]
             var lineH = if (extents == null) metrics[0] + metrics[1] else extents[0] + extents[1]
-            shiftExtents(s, vEnd, above, lineH - above)?.let { above = it[0]; lineH = it[0] + it[1] }
+            shiftExtents(s, vEnd, above, lineH - above)?.let {
+                above = it[0]
+                lineH = it[0] + it[1]
+            }
             nextTop = top + lineH
             if (lv != null && (para == null || s > paraEnd)) {
                 paraStart = text.lastIndexOf('\n', s - 1) + 1
@@ -759,13 +845,17 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
             val h = intr.placeholderSize(p.item.height, intr.runAt(p.start))
             when (p.item.placeholderVerticalAlign) {
                 PlaceholderVerticalAlign.AboveBaseline -> above = max(above, h)
+
                 PlaceholderVerticalAlign.TextTop -> below = max(below, h - ascent)
+
                 PlaceholderVerticalAlign.TextBottom -> above = max(above, h - descent)
+
                 PlaceholderVerticalAlign.TextCenter -> {
                     val center = (descent - ascent) / 2f
                     above = max(above, h / 2f - center)
                     below = max(below, h / 2f + center)
                 }
+
                 else -> if (h > boxed) {
                     boxed = h
                     boxAlign = p.item.placeholderVerticalAlign
@@ -776,8 +866,13 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
         val short = boxed - (above + below)
         if (short > 0f) when (boxAlign) {
             PlaceholderVerticalAlign.Top -> below += short
+
             PlaceholderVerticalAlign.Bottom -> above += short
-            else -> { above += short / 2f; below += short / 2f }
+
+            else -> {
+                above += short / 2f
+                below += short / 2f
+            }
         }
         return floatArrayOf(above, below)
     }
@@ -887,7 +982,11 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
         var lineW = 0f
         var pos = it.first()
         var next = it.next()
-        fun trimmedEnd(s: Int, e: Int): Int { var v = e; while (v > s && text[v - 1].isWhitespace()) v--; return v }
+        fun trimmedEnd(s: Int, e: Int): Int {
+            var v = e
+            while (v > s && text[v - 1].isWhitespace()) v--
+            return v
+        }
         while (next != BreakIterator.DONE) {
             val segW = intr.width(pos, trimmedEnd(pos, next))
             val segFull = intr.width(pos, next)
@@ -1000,14 +1099,14 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
     }
 
     private fun edge(l: Line, k: Int, offset: Int): Float {
-        val runs = l.runs!!
-        val x = l.runX!![k / 3]
+        val runs = checkNotNull(l.runs)
+        val x = checkNotNull(l.runX)[k / 3]
         return if (runs[k + 2] and 1 == 0) x + intr.width(runs[k], offset) else x + intr.width(offset, runs[k + 1])
     }
 
     private fun bidiX(l: Line, offset: Int, primary: Boolean): Float {
-        val runs = l.runs!!
-        val runX = l.runX!!
+        val runs = checkNotNull(l.runs)
+        val runX = checkNotNull(l.runX)
         if (runs.isEmpty()) return if (l.rtl) l.left + l.width else l.left
         val visLeft = runX[0]
         val visRight = runX[runX.size - 1] + intr.width(runs[runs.size - 3], runs[runs.size - 2])
@@ -1063,7 +1162,10 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
             for (o in l.start..hi) {
                 if (o > l.start && o < text.length && Character.isLowSurrogate(text[o]) && Character.isHighSurrogate(text[o - 1])) continue
                 val d = abs(bidiX(l, o, true) - position.x)
-                if (d < bestD) { bestD = d; best = o }
+                if (d < bestD) {
+                    bestD = d
+                    best = o
+                }
             }
             return best
         }
@@ -1159,7 +1261,10 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
         var k = arrayStart
         for (i in range.min until range.max) {
             val b = getBoundingBox(i)
-            array[k++] = b.left; array[k++] = b.top; array[k++] = b.right; array[k++] = b.bottom
+            array[k++] = b.left
+            array[k++] = b.top
+            array[k++] = b.right
+            array[k++] = b.bottom
         }
     }
 
@@ -1278,7 +1383,13 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
     }
 
     private fun draw(
-        canvas: Canvas, color: Color?, alpha: Float, shadow: Shadow?, decoration: TextDecoration?, fade: PolyFade? = null, fill: PolyImageFill? = null,
+        canvas: Canvas,
+        color: Color?,
+        alpha: Float,
+        shadow: Shadow?,
+        decoration: TextDecoration?,
+        fade: PolyFade? = null,
+        fill: PolyImageFill? = null,
         style: TextPaint? = null,
     ) {
         FontManager.observedRevision.intValue
@@ -1312,7 +1423,15 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
     }
 
     private fun paintLines(
-        r: PolyRenderer, color: Color?, alpha: Float, shadow: Shadow?, decoration: TextDecoration?, pass: Int, stroke: Stroke?, forced: Int? = null, outer: PolyImageFill? = null,
+        r: PolyRenderer,
+        color: Color?,
+        alpha: Float,
+        shadow: Shadow?,
+        decoration: TextDecoration?,
+        pass: Int,
+        stroke: Stroke?,
+        forced: Int? = null,
+        outer: PolyImageFill? = null,
     ) {
         val plain = if (forced == null) r else TextPass(r, null, forced)
         if (stroke == null) return drawLines(plain, color, alpha, shadow, decoration, pass, outer)
@@ -1334,7 +1453,14 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
     }
 
     private fun drawLines(
-        r: PolyRenderer, color: Color?, alpha: Float, shadow: Shadow?, decoration: TextDecoration?, pass: Int, outer: PolyImageFill? = null, bake: Shadow? = null,
+        r: PolyRenderer,
+        color: Color?,
+        alpha: Float,
+        shadow: Shadow?,
+        decoration: TextDecoration?,
+        pass: Int,
+        outer: PolyImageFill? = null,
+        bake: Shadow? = null,
     ) {
         if (pass != PASS_OVER && bake == null) drawBlurredShadows(r, shadow)
         for (index in lines.indices) {
@@ -1358,9 +1484,22 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
         }
     }
 
+    // hot text path; bundling the arguments would allocate per call
+    @Suppress("LongParameterList")
     private fun drawRange(
-        r: PolyRenderer, l: Line, slot: Int, from: Int, to: Int, x0: Float, color: Color?, alpha: Float, shadow: Shadow?, decoration: TextDecoration?, pass: Int,
-        outer: PolyImageFill?, bake: Shadow?,
+        r: PolyRenderer,
+        l: Line,
+        slot: Int,
+        from: Int,
+        to: Int,
+        x0: Float,
+        color: Color?,
+        alpha: Float,
+        shadow: Shadow?,
+        decoration: TextDecoration?,
+        pass: Int,
+        outer: PolyImageFill?,
+        bake: Shadow?,
     ): Float {
         var x = x0
         val runs = intr.runs
@@ -1571,7 +1710,10 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
         var i = 0
         var hasEmoji = false
         while (i < str.length) {
-            if (emojiEnd(str, i, face) >= 0) { hasEmoji = true; break }
+            if (emojiEnd(str, i, face) >= 0) {
+                hasEmoji = true
+                break
+            }
             i += Character.charCount(str.codePointAt(i))
         }
         if (!hasEmoji) return r.text(str, x, baseline, color, run.font, tracking, skew)
@@ -1597,8 +1739,19 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
     }
 
     private fun drawRun(
-        r: PolyRenderer, l: Line, run: TextRun, str: String, x: Float, w: Float, color: Color?, alpha: Float, shadow: Shadow?, decoration: TextDecoration?, pass: Int,
-        outer: PolyImageFill? = null, bake: Shadow? = null,
+        r: PolyRenderer,
+        l: Line,
+        run: TextRun,
+        str: String,
+        x: Float,
+        w: Float,
+        color: Color?,
+        alpha: Float,
+        shadow: Shadow?,
+        decoration: TextDecoration?,
+        pass: Int,
+        outer: PolyImageFill? = null,
+        bake: Shadow? = null,
     ) {
         if (run.placeholder != null) return
         val baseline = l.baseline + run.shift
@@ -1617,7 +1770,9 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
             val o = McFonts.scale(run.font)
             when {
                 mcShadow && mc -> if (pass == PASS_UNDER) runText(r, run, str, x + o, baseline + o, McFonts.shadowArgb(c), false)
+
                 mcShadow -> runText(r, run, str, x + o, baseline + o, McFonts.shadowArgb(c), false)
+
                 sh != null && sh != Shadow.None && sh.color.alpha > 0f && blurredShadow(run, shadow) == null ->
                     runText(r, run, str, x + sh.offset.x, baseline + sh.offset.y, sh.color.toArgb(), false)
             }

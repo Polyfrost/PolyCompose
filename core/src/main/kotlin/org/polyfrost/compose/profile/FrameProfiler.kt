@@ -1,7 +1,7 @@
 package org.polyfrost.compose.profile
 
-import java.util.Locale
 import org.apache.logging.log4j.LogManager
+import java.util.Locale
 
 public object FrameProfiler {
     private val LOGGER = LogManager.getLogger("PolyCompose/Profiler")

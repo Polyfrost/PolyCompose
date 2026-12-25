@@ -28,6 +28,7 @@ public object McFontQueue {
         lines * measureTextHeight(scale) - scale
 
     private val advances = FloatArray(0x590) { Float.NaN }
+
     @Volatile private var advancesFor: PolyGlyphPage.Rasterizer? = null
 
     private fun bundledWidth(text: String, scale: Float, literal: Boolean): Float {

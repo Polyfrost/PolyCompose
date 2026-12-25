@@ -3,6 +3,8 @@ package org.polyfrost.compose.minecraft.mixin.compat;
 //? if controlify3 {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.moulberry.mixinconstraints.annotations.IfModLoaded;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.compose.minecraft.compat.controlify.ControllerBridge;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,6 +13,8 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Pseudo
 @Mixin(targets = "dev.isxander.controlify.screenop.ScreenProcessor", remap = false)
+@MixinEnvironment("mixins.polycompose.optional.json")
+@IfModLoaded("controlify")
 public class Mixin_ControlifyBack {
     @WrapOperation(
             method = "handleButtons",

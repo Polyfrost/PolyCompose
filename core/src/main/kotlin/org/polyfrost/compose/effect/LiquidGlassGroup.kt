@@ -30,6 +30,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 @Composable
+// public API; reordering the parameters would break positional callers
+@Suppress("ComposableParamOrder")
 public fun LiquidGlassGroup(spacing: Dp = 0.dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val group = remember { LiquidGroup() }
     group.spacing = with(LocalDensity.current) { spacing.toPx() }

@@ -89,7 +89,7 @@ import net.minecraft.client.input.MouseButtonEvent
 //?}
 
 //? if sdl {
-import org.lwjgl.sdl.SDLVideo.*
+import org.lwjgl.sdl.SDLVideo.SDL_GetWindowDisplayScale
 //?} else {
 /*import org.lwjgl.glfw.GLFW
 *///?}
@@ -144,9 +144,13 @@ abstract class ComposeScreen(
     }
 
     @Composable
+    // public API name that every screen overrides
+    @Suppress("ComposableNaming")
     abstract fun compose()
 
     @Composable
+    // open API method; renaming it would break subclasses
+    @Suppress("ComposableNaming")
     protected open fun decorate(content: @Composable () -> Unit) {
         options.Decorate(this, content)
     }
@@ -157,6 +161,8 @@ abstract class ComposeScreen(
 
     private val uiOversample = mutableFloatStateOf(1f)
 
+    // reassigned by the 1.8.9 detached drawing path
+    @Suppress("VarCouldBeVal")
     private var detachedAt = 0L
 
     private val tickActivity = TickActivity {
@@ -286,7 +292,7 @@ abstract class ComposeScreen(
     }
 
     private fun createScene(): SceneHandle {
-        val sceneContext = SceneContext({ showing }, ::scaledDensity)
+        val sceneContext = SceneContext({ showing }, { clearsFocusOnOutsideClick }, ::scaledDensity)
         val semantics = if (ControllerBridge.tracksSemantics) SceneSemantics() else null
         val handle = SceneHandle.create(semantics?.wrap(sceneContext) ?: sceneContext, options, frames.onInvalidation) { sceneDirty = true }
         sceneContextOrNull = sceneContext
@@ -310,6 +316,8 @@ abstract class ComposeScreen(
     private var controllerFocusVisible = false
 
     protected open val drawsControllerFocusRing: Boolean get() = true
+
+    protected open val clearsFocusOnOutsideClick: Boolean get() = true
 
     open val controllerGuide: ControllerGuide get() = ControllerGuide.BottomLeft
 
@@ -385,6 +393,7 @@ abstract class ComposeScreen(
     private fun setContentOn(scene: ComposeScene) {
         val probe = checkNotNull(sceneContextOrNull).pointerProbe
         scene.setContent {
+            // LocalClipboardManager is still provided for code that reads the deprecated local
             @Suppress("DEPRECATION")
             CompositionLocalProvider(
                 probe.provided(),
@@ -415,8 +424,9 @@ abstract class ComposeScreen(
         val probe = sceneContextOrNull?.pointerProbe ?: return false
         return try {
             probe.hits(pointerPosition())
+        } catch (t: VirtualMachineError) {
+            throw t
         } catch (t: Throwable) {
-            if (t is VirtualMachineError) throw t
             LOGGER.debug("Pointer hit test failed", t)
             false
         }
@@ -438,7 +448,8 @@ abstract class ComposeScreen(
     override fun resize(
         //? if < 1.21.11
         //minecraft: Minecraft,
-        width: Int, height: Int
+        width: Int,
+        height: Int
     ) {
         this.width = width
         this.height = height
@@ -779,7 +790,8 @@ abstract class ComposeScreen(
         if (sceneRebuilds >= MAX_SCENE_REBUILDS) {
             LOGGER.error(
                 "Compose scene for {} failed {} times without a good frame in between; closing it.",
-                this::class.java.simpleName, sceneRebuilds,
+                this::class.java.simpleName,
+                sceneRebuilds,
             )
             closeSceneQuietly()
             closeWithMessage(options.messages.renderError)
@@ -1205,6 +1217,7 @@ abstract class ComposeScreen(
     }
 
     fun Int.ctrlDown() = this and InputConstants.MOD_CONTROL != 0
+
     //? if >= 1.21.9 || = 1.8.9 {
     fun Int.shiftDown() = this and InputConstants.MOD_SHIFT != 0
     fun Int.altDown() = this and InputConstants.MOD_ALT != 0
@@ -1255,8 +1268,14 @@ abstract class ComposeScreen(
     private val sentKeys = HashMap<Int, Int>()
 
     private val navigationKeys = intArrayOf(
-        InputConstants.KEY_TAB, InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT,
-        InputConstants.KEY_SPACE, InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER,
+        InputConstants.KEY_TAB,
+        InputConstants.KEY_UP,
+        InputConstants.KEY_DOWN,
+        InputConstants.KEY_LEFT,
+        InputConstants.KEY_RIGHT,
+        InputConstants.KEY_SPACE,
+        InputConstants.KEY_RETURN,
+        InputConstants.KEY_NUMPADENTER,
     )
     private val consumedButtons = HashSet<Int>()
 
@@ -1607,7 +1626,7 @@ abstract class ComposeScreen(
         focusTrail.removeAll { !semantics.isAlive(it.owner) }
         val newest = focusTrail.lastOrNull() ?: return
         val restored = withScene {
-            focusTrail.asReversed().any { semantics.focusAt(it.owner, it.bounds) } ||
+            focusTrail.asReversed().any { entry -> semantics.focusAt(entry.owner, entry.bounds) } ||
                 semantics.focusNearest(newest.owner, newest.bounds)
         } == true
         if (restored) {
@@ -1632,13 +1651,16 @@ abstract class ComposeScreen(
             } else {
                 when (controllerSemantics?.moveSpatially(direction)) {
                     SpatialNavigation.MOVED -> true
+
                     SpatialNavigation.SCROLLED -> {
                         pendingSpatial = direction
                         pendingTicks = PENDING_SPATIAL_TICKS
                         pendingFrom = controllerSemantics?.focusedNode()
                         true
                     }
+
                     SpatialNavigation.BLOCKED -> false
+
                     else -> focus?.moveFocus(direction) == true
                 }
             }

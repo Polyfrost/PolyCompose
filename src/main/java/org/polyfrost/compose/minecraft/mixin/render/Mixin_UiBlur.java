@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.PostChain;
 import org.polyfrost.compose.minecraft.render.blaze.UiBlur;
@@ -15,9 +16,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GameRenderer.class)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_UiBlur {
     //? if >= 26.2 {
-    @Unique private static final String GUI_RENDER = "Lnet/minecraft/client/gui/render/GuiRenderer;render()V";
+    @Unique
+    private static final String GUI_RENDER = "Lnet/minecraft/client/gui/render/GuiRenderer;render()V";
     //?} else
     //@Unique private static final String GUI_RENDER = "Lnet/minecraft/client/gui/render/GuiRenderer;render(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V";
 

@@ -24,12 +24,6 @@
         "adapter": "kotlin",
         "value": "org.polyfrost.compose.minecraft.PolyComposeClient"
       }
-    ],
-    "controlify": [
-      {
-        "adapter": "polycompose_controlify",
-        "value": "org.polyfrost.compose.minecraft.compat.controlify.PolyComposeControlify"
-      }
     ]
   },
   "mixins": [
@@ -39,7 +33,7 @@
   "provides": ["compose-multiplatform"],
   "depends": {
     "fabricloader": ">=${loader_version}",
-    "minecraft": "${fabric_mc_version}",
+    "minecraft": "${minecraft_version_range}",
     "java": ">=${java_version}",
     "fabric-language-kotlin": ">=${flk_version}"
   },

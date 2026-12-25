@@ -63,7 +63,9 @@ class ComposeBackendTest {
         private var tx = 0f
         private var ty = 0f
         private val stack = ArrayDeque<Pair<Float, Float>>()
-        private fun log(s: String) { calls += s }
+        private fun log(s: String) {
+            calls += s
+        }
         override fun rect(x: Float, y: Float, w: Float, h: Float, color: Int, radius: Float) = log("rect ${x + tx},${y + ty} ${w}x$h #${Integer.toHexString(color)} r=$radius")
         override fun rectWithHole(x: Float, y: Float, w: Float, h: Float, holeX: Float, holeY: Float, holeW: Float, holeH: Float, holeRadius: Float, color: Int) = log("hole")
         override fun rectGradient(x: Float, y: Float, w: Float, h: Float, gradient: PolyGradient, radius: Float) = log("gradient ${x + tx},${y + ty} ${w}x$h")
@@ -78,10 +80,19 @@ class ComposeBackendTest {
         override fun mcTextOutline(text: String, x: Float, y: Float, color: Int, outlineColor: Int, scale: Float) = log("mcTextOutline")
         override fun image(bitmap: PolyBitmap, x: Float, y: Float, w: Float, h: Float, u0: Float, v0: Float, u1: Float, v1: Float, tint: Int, filterQuality: FilterQuality) = log("image")
         override fun live(draw: (PolyRenderer) -> Unit) = draw(this)
-        override fun save() { stack.addLast(tx to ty) }
-        override fun restore() { val (x, y) = stack.removeLast(); tx = x; ty = y }
+        override fun save() {
+            stack.addLast(tx to ty)
+        }
+        override fun restore() {
+            val (x, y) = stack.removeLast()
+            tx = x
+            ty = y
+        }
         override fun saveLayerAlpha(alpha: Float) = save()
-        override fun translate(dx: Float, dy: Float) { tx += dx; ty += dy }
+        override fun translate(dx: Float, dy: Float) {
+            tx += dx
+            ty += dy
+        }
         override fun scale(sx: Float, sy: Float) {}
         override fun clipRect(x: Float, y: Float, w: Float, h: Float) = log("clip ${x + tx},${y + ty} ${w}x$h")
         override fun clipRRect(x: Float, y: Float, w: Float, h: Float, radius: Float) = log("clipR ${x + tx},${y + ty} ${w}x$h r=$radius")
@@ -94,21 +105,42 @@ class ComposeBackendTest {
         private var tx = 0f
         private var ty = 0f
         private val stack = ArrayDeque<Pair<Float, Float>>()
-        override fun rect(x: Float, y: Float, w: Float, h: Float, color: Int, radius: Float) { calls += "rect ${x + tx},${y + ty} #${Integer.toHexString(color)}" }
-        override fun save() { stack.addLast(tx to ty) }
-        override fun restore() { val (x, y) = stack.removeLast(); tx = x; ty = y }
-        override fun saveLayerAlpha(alpha: Float) { calls += "layer $alpha"; save() }
-        override fun translate(dx: Float, dy: Float) { tx += dx; ty += dy }
+        override fun rect(x: Float, y: Float, w: Float, h: Float, color: Int, radius: Float) {
+            calls += "rect ${x + tx},${y + ty} #${Integer.toHexString(color)}"
+        }
+        override fun save() {
+            stack.addLast(tx to ty)
+        }
+        override fun restore() {
+            val (x, y) = stack.removeLast()
+            tx = x
+            ty = y
+        }
+        override fun saveLayerAlpha(alpha: Float) {
+            calls += "layer $alpha"
+            save()
+        }
+        override fun translate(dx: Float, dy: Float) {
+            tx += dx
+            ty += dy
+        }
         override fun mark(): Any = calls.size
         override fun since(mark: Any): Any = ArrayList(calls.subList(mark as Int, calls.size))
         override fun valid(captured: Any) = true
-        override fun append(captured: Any) { @Suppress("UNCHECKED_CAST") (captured as List<String>).forEach { calls += "cached $it" } }
+        override fun append(captured: Any) {
+            (captured as List<*>).forEach { calls += "cached $it" }
+        }
         override fun stateKey(): Any = tx to ty
         override fun sameState(key: Any) = key == stateKey()
         override fun saveState(): Any = Triple(tx, ty, ArrayList(stack))
         override fun restoreState(saved: Any) {
-            @Suppress("UNCHECKED_CAST") val (x, y, s) = saved as Triple<Float, Float, List<Pair<Float, Float>>>
-            tx = x; ty = y; stack.clear(); stack.addAll(s)
+            // saveState returns exactly this type
+            @Suppress("UNCHECKED_CAST")
+            val state = saved as Triple<Float, Float, List<Pair<Float, Float>>>
+            tx = state.first
+            ty = state.second
+            stack.clear()
+            stack.addAll(state.third)
         }
     }
 
@@ -130,9 +162,14 @@ class ComposeBackendTest {
         val scene = CanvasLayersComposeScene(frameRecomposer = rec, density = Density(1f), size = IntSize(400, 300))
         var polyRuns = 0
         scene.setContent {
-            Box(Modifier.padding(10.dp).graphicsLayer {}.size(50.dp).background(Color.Red).drawBehind {
-                drawPoly { polyRuns++; it.renderer.rect(5f, 5f, 1f, 1f, 0xFF00FF00.toInt(), 0f) }
-            })
+            Box(
+                Modifier.padding(10.dp).graphicsLayer {}.size(50.dp).background(Color.Red).drawBehind {
+                    drawPoly {
+                        polyRuns++
+                        it.renderer.rect(5f, 5f, 1f, 1f, 0xFF00FF00.toInt(), 0f)
+                    }
+                }
+            )
         }
         val frames = List(2) { CapturingLogRenderer().also { r -> with(scope) { scene.render(rec, PolyCanvas(r), System.nanoTime()) } }.calls }
         scene.close()
@@ -271,7 +308,9 @@ class ComposeBackendTest {
     fun translucentTextColorAppliesOnce() {
         var argb = 0
         val r = object : PolyRenderer by LogRenderer() {
-            override fun text(text: String, x: Float, y: Float, color: Int, font: PolyFont, letterSpacing: Float, skewX: Float) { argb = color }
+            override fun text(text: String, x: Float, y: Float, color: Int, font: PolyFont, letterSpacing: Float, skewX: Float) {
+                argb = color
+            }
         }
         paragraph("a", TextStyle(color = Color.Black.copy(alpha = 0.5f))).paint(PolyCanvas(r), Color.Unspecified, null, null)
         assertEquals(0x80, argb ushr 24)
@@ -282,7 +321,9 @@ class ComposeBackendTest {
         fun skewOf(style: TextStyle): Float {
             var skew = Float.NaN
             val r = object : PolyRenderer by LogRenderer() {
-                override fun text(text: String, x: Float, y: Float, color: Int, font: PolyFont, letterSpacing: Float, skewX: Float) { skew = skewX }
+                override fun text(text: String, x: Float, y: Float, color: Int, font: PolyFont, letterSpacing: Float, skewX: Float) {
+                    skew = skewX
+                }
             }
             paragraph("a", style).paint(PolyCanvas(r), Color.Unspecified, null, null)
             return skew

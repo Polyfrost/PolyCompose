@@ -1,8 +1,8 @@
 package org.polyfrost.compose.render
 
+import org.jetbrains.annotations.ApiStatus
 import java.util.IdentityHashMap
 import kotlin.math.min
-import org.jetbrains.annotations.ApiStatus
 
 @ApiStatus.Internal
 public class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {

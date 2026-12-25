@@ -635,7 +635,7 @@ public object ProfileExport {
             var pos = n + width
             n = pos
             var y = value
-            for (i in 0 until width) {
+            repeat(width) {
                 buf[--pos] = '0' + (y % 10L).toInt()
                 y /= 10L
             }

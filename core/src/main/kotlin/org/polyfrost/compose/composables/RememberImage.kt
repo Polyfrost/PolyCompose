@@ -7,10 +7,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.CompletionException
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -18,8 +14,14 @@ import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.ImageLoader
 import org.polyfrost.compose.render.ImageSource
 import org.polyfrost.compose.render.PolyBitmap
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 @Stable
+// public API; a sealed interface would break binary compatibility
+@Suppress("AbstractClassCanBeInterface")
 public sealed class ImageState {
     public object Loading : ImageState()
 
@@ -46,7 +48,7 @@ public fun rememberImage(source: ImageSource): ImageState {
                 ImageState.Loaded(ImageLoader.loadAsync(source).awaitImage())
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) {
+            } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) { // any decoder failure becomes ImageState.Failed
                 ImageState.Failed(failure)
             }
             state.value = result

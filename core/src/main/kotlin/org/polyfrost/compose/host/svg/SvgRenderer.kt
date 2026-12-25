@@ -13,10 +13,10 @@ import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.io.StringReader
 import java.util.Base64
-import javax.xml.XMLConstants
-import javax.xml.parsers.DocumentBuilder
 import javax.imageio.ImageIO
 import javax.imageio.stream.MemoryCacheImageInputStream
+import javax.xml.XMLConstants
+import javax.xml.parsers.DocumentBuilder
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -53,18 +53,21 @@ internal class SvgStyle(
     fun copy() = SvgStyle(fill, fillOpacity, fillEvenOdd, clipEvenOdd, stroke, strokeOpacity, strokeWidth, cap, join, miterLimit, dashArray, dashOffset, color, visible, linearFilters, fontSize, anchor, family)
 }
 
-internal abstract class SvgPaint {
-    abstract fun eval(x: Float, y: Float, out: FloatArray)
+internal interface SvgPaint {
+    fun eval(x: Float, y: Float, out: FloatArray)
 }
 
-private class SolidPaint(argb: Int, opacity: Float) : SvgPaint() {
+private class SolidPaint(argb: Int, opacity: Float) : SvgPaint {
     private val a = (argb ushr 24) / 255f * opacity
     private val r = (argb shr 16 and 0xFF) / 255f * a
     private val g = (argb shr 8 and 0xFF) / 255f * a
     private val b = (argb and 0xFF) / 255f * a
 
     override fun eval(x: Float, y: Float, out: FloatArray) {
-        out[0] = r; out[1] = g; out[2] = b; out[3] = a
+        out[0] = r
+        out[1] = g
+        out[2] = b
+        out[3] = a
     }
 }
 
@@ -75,13 +78,21 @@ private class GradientPaint(
     private val spread: Int,
     private val opacity: Float,
     private val t: (Float, Float) -> Float,
-) : SvgPaint() {
+) : SvgPaint {
     override fun eval(x: Float, y: Float, out: FloatArray) {
         var v = t(inv[0] * x + inv[2] * y + inv[4], inv[1] * x + inv[3] * y + inv[5])
-        if (v.isNaN()) { out.fill(0f); return }
+        if (v.isNaN()) {
+            out.fill(0f)
+            return
+        }
         v = when (spread) {
-            1 -> { val m = abs(v) % 2f; if (m > 1f) 2f - m else m }
+            1 -> {
+                val m = abs(v) % 2f
+                if (m > 1f) 2f - m else m
+            }
+
             2 -> v - floor(v)
+
             else -> v
         }
         val n = offsets.size
@@ -92,24 +103,34 @@ private class GradientPaint(
             i == n -> (n - 1) * 4
             else -> -1
         }
-        val r: Float; val g: Float; val b: Float; val a: Float
+        val r: Float
+        val g: Float
+        val b: Float
+        val a: Float
         if (o >= 0) {
-            r = colors[o]; g = colors[o + 1]; b = colors[o + 2]; a = colors[o + 3]
+            r = colors[o]
+            g = colors[o + 1]
+            b = colors[o + 2]
+            a = colors[o + 3]
         } else {
             val span = offsets[i] - offsets[i - 1]
             val f = if (span > 0f) (v - offsets[i - 1]) / span else 1f
-            val p = (i - 1) * 4; val q = i * 4
+            val p = (i - 1) * 4
+            val q = i * 4
             r = colors[p] + (colors[q] - colors[p]) * f
             g = colors[p + 1] + (colors[q + 1] - colors[p + 1]) * f
             b = colors[p + 2] + (colors[q + 2] - colors[p + 2]) * f
             a = colors[p + 3] + (colors[q + 3] - colors[p + 3]) * f
         }
         val pa = a * opacity
-        out[0] = r * pa; out[1] = g * pa; out[2] = b * pa; out[3] = pa
+        out[0] = r * pa
+        out[1] = g * pa
+        out[2] = b * pa
+        out[3] = pa
     }
 }
 
-private class TilePaint(private val inv: FloatArray, private val tile: FloatArray, private val tw: Int, private val th: Int, private val opacity: Float) : SvgPaint() {
+private class TilePaint(private val inv: FloatArray, private val tile: FloatArray, private val tw: Int, private val th: Int, private val opacity: Float) : SvgPaint {
     override fun eval(x: Float, y: Float, out: FloatArray) {
         val u = inv[0] * x + inv[2] * y + inv[4] - 0.5f
         val v = inv[1] * x + inv[3] * y + inv[5] - 0.5f
@@ -236,7 +257,10 @@ internal class SvgDoc(val root: Element) {
             return t.substring(s, i)
         }
         while (i < t.length) {
-            if (t[i].isWhitespace()) { i++; continue }
+            if (t[i].isWhitespace()) {
+                i++
+                continue
+            }
             if (t[i] == '>') {
                 if (parts.isEmpty()) return null
                 pendingChild = true
@@ -250,8 +274,20 @@ internal class SvgDoc(val root: Element) {
             if (t[i] == '*') i++ else if (t[i].isLetter() || t[i] == '_') tag = ident()
             while (i < t.length && !t[i].isWhitespace() && t[i] != '>') {
                 when (t[i]) {
-                    '.' -> { i++; val n = ident(); if (n.isEmpty()) return null; classes.add(n) }
-                    '#' -> { i++; val n = ident(); if (n.isEmpty() || id != null) return null; id = n }
+                    '.' -> {
+                        i++
+                        val n = ident()
+                        if (n.isEmpty()) return null
+                        classes.add(n)
+                    }
+
+                    '#' -> {
+                        i++
+                        val n = ident()
+                        if (n.isEmpty() || id != null) return null
+                        id = n
+                    }
+
                     else -> return null
                 }
             }
@@ -307,10 +343,20 @@ internal class SvgDoc(val root: Element) {
         p["stroke"]?.takeIf(::validPaint)?.let { s.stroke = it }
         p["fill-opacity"]?.let(::opacity)?.let { s.fillOpacity = it }
         p["stroke-opacity"]?.let(::opacity)?.let { s.strokeOpacity = it }
-        when (p["fill-rule"]) { "evenodd" -> s.fillEvenOdd = true; "nonzero" -> s.fillEvenOdd = false }
-        when (p["clip-rule"]) { "evenodd" -> s.clipEvenOdd = true; "nonzero" -> s.clipEvenOdd = false }
+        when (p["fill-rule"]) {
+            "evenodd" -> s.fillEvenOdd = true
+            "nonzero" -> s.fillEvenOdd = false
+        }
+        when (p["clip-rule"]) {
+            "evenodd" -> s.clipEvenOdd = true
+            "nonzero" -> s.clipEvenOdd = false
+        }
         p["stroke-width"]?.takeIf { length(it) != null }?.let { s.strokeWidth = it }
-        when (p["stroke-linecap"]) { "butt" -> s.cap = SvgStroker.BUTT; "round" -> s.cap = SvgStroker.ROUND; "square" -> s.cap = SvgStroker.SQUARE }
+        when (p["stroke-linecap"]) {
+            "butt" -> s.cap = SvgStroker.BUTT
+            "round" -> s.cap = SvgStroker.ROUND
+            "square" -> s.cap = SvgStroker.SQUARE
+        }
         when (p["stroke-linejoin"]) {
             "miter", "miter-clip", "arcs" -> s.join = SvgStroker.MITER
             "round" -> s.join = SvgStroker.ROUND
@@ -319,10 +365,20 @@ internal class SvgDoc(val root: Element) {
         p["stroke-miterlimit"]?.toFloatOrNull()?.takeIf { it >= 1f }?.let { s.miterLimit = it }
         p["stroke-dasharray"]?.takeIf { it != "inherit" }?.let { s.dashArray = it }
         p["stroke-dashoffset"]?.takeIf { length(it) != null }?.let { s.dashOffset = it }
-        when (p["visibility"]) { "visible" -> s.visible = true; "hidden", "collapse" -> s.visible = false }
-        when (p["color-interpolation-filters"]) { "sRGB", "auto" -> s.linearFilters = false; "linearRGB" -> s.linearFilters = true }
+        when (p["visibility"]) {
+            "visible" -> s.visible = true
+            "hidden", "collapse" -> s.visible = false
+        }
+        when (p["color-interpolation-filters"]) {
+            "sRGB", "auto" -> s.linearFilters = false
+            "linearRGB" -> s.linearFilters = true
+        }
         p["font-size"]?.let { fontSize(it, parent.fontSize) }?.let { s.fontSize = it }
-        when (p["text-anchor"]) { "start" -> s.anchor = 0; "middle" -> s.anchor = 1; "end" -> s.anchor = 2 }
+        when (p["text-anchor"]) {
+            "start" -> s.anchor = 0
+            "middle" -> s.anchor = 1
+            "end" -> s.anchor = 2
+        }
         p["font-family"]?.takeIf { it.isNotEmpty() && it != "inherit" }?.let { s.family = it }
         return s
     }
@@ -459,13 +515,17 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
             val ctx = Ctx(m, style, parent.vw, parent.vh)
             when (el.localName) {
                 "svg" -> {
-                    val x = len(p["x"], ctx, 0, 0f); val y = len(p["y"], ctx, 1, 0f)
-                    val vw = len(p["width"], ctx, 0, ctx.vw); val vh = len(p["height"], ctx, 1, ctx.vh)
+                    val x = len(p["x"], ctx, 0, 0f)
+                    val y = len(p["y"], ctx, 1, 0f)
+                    val vw = len(p["width"], ctx, 0, ctx.vw)
+                    val vh = len(p["height"], ctx, 1, ctx.vh)
                     nested(el, ctx, dst, x, y, vw, vh)
                 }
+
                 "use" -> {
                     val target = doc.href(el) ?: return
-                    val x = len(p["x"], ctx, 0, 0f); val y = len(p["y"], ctx, 1, 0f)
+                    val x = len(p["x"], ctx, 0, 0f)
+                    val y = len(p["y"], ctx, 1, 0f)
                     val inner = Ctx(Mat.mul(m, Mat.translate(x, y)), style, ctx.vw, ctx.vh)
                     effects(el, ctx, dst, null, { bbox(target, inner)?.let { Mat.mapRect(Mat.translate(x, y), it) } }) { layer ->
                         if (target.localName == "symbol" || target.localName == "svg") {
@@ -483,13 +543,17 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
                         } else render(target, inner, layer)
                     }
                 }
+
                 "g", "a", "switch" -> effects(el, ctx, dst, null, { groupBBox(el, ctx) }) { renderChildren(el, ctx, it) }
+
                 "image" -> effects(el, ctx, dst, null, { imageRect(el, ctx) }) { drawImage(el, ctx, it) }
+
                 "text" -> {
                     val glyphs = layoutText(el, ctx)
                     if (glyphs.isEmpty()) return
                     effects(el, ctx, dst, null, { textBounds(glyphs, 0, glyphs.size) }) { drawText(glyphs, ctx, it) }
                 }
+
                 else -> {
                     val path = shapePath(el, ctx) ?: return
                     effects(el, ctx, dst, null, { path.bounds() }) { drawShape(el, path, ctx, it) }
@@ -554,18 +618,27 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
         val (n, unit) = v?.let(SvgDoc::length) ?: return def
         return when (unit) {
             "", "px" -> n
+
             "pt" -> n * 1.25f
+
             "pc" -> n * 15f
+
             "mm" -> n * 90f / 25.4f
+
             "cm" -> n * 90f / 2.54f
+
             "in" -> n * 90f
+
             "em" -> n * 16f
+
             "ex" -> n * 8f
+
             "%" -> n / 100f * when (axis) {
                 0 -> ctx.vw
                 1 -> ctx.vh
                 else -> sqrt((ctx.vw * ctx.vw + ctx.vh * ctx.vh) / 2f)
             }
+
             else -> def
         }
     }
@@ -580,9 +653,12 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
         val path = SvgPath()
         when (el.localName) {
             "path" -> return SvgPath.parse(p["d"] ?: return null)
+
             "rect" -> {
-                val x = len(p["x"], ctx, 0, 0f); val y = len(p["y"], ctx, 1, 0f)
-                val rw = len(p["width"], ctx, 0, 0f); val rh = len(p["height"], ctx, 1, 0f)
+                val x = len(p["x"], ctx, 0, 0f)
+                val y = len(p["y"], ctx, 1, 0f)
+                val rw = len(p["width"], ctx, 0, 0f)
+                val rh = len(p["height"], ctx, 1, 0f)
                 if (rw <= 0f || rh <= 0f) return null
                 var rx = p["rx"]?.let { len(it, ctx, 0, -1f) }?.takeIf { it >= 0f }
                 var ry = p["ry"]?.let { len(it, ctx, 1, -1f) }?.takeIf { it >= 0f }
@@ -590,11 +666,13 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
                 if (ry == null) ry = rx
                 path.roundRect(x, y, rw, rh, min(rx, rw / 2f), min(ry, rh / 2f))
             }
+
             "circle" -> {
                 val r = len(p["r"], ctx, 2, 0f)
                 if (r <= 0f) return null
                 path.ellipse(len(p["cx"], ctx, 0, 0f), len(p["cy"], ctx, 1, 0f), r, r)
             }
+
             "ellipse" -> {
                 var rx = p["rx"]?.let { len(it, ctx, 0, -1f) }?.takeIf { it >= 0f }
                 var ry = p["ry"]?.let { len(it, ctx, 1, -1f) }?.takeIf { it >= 0f }
@@ -603,10 +681,12 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
                 if (rx == null || ry == null || rx <= 0f || ry <= 0f) return null
                 path.ellipse(len(p["cx"], ctx, 0, 0f), len(p["cy"], ctx, 1, 0f), rx, ry)
             }
+
             "line" -> {
                 path.moveTo(len(p["x1"], ctx, 0, 0f), len(p["y1"], ctx, 1, 0f))
                 path.lineTo(len(p["x2"], ctx, 0, 0f), len(p["y2"], ctx, 1, 0f))
             }
+
             "polyline", "polygon" -> {
                 val n = SvgPath.numbers(p["points"] ?: return null)
                 if (n.size < 4) return null
@@ -614,6 +694,7 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
                 for (i in 2 until n.size - 1 step 2) path.lineTo(n[i], n[i + 1])
                 if (el.localName == "polygon") path.close()
             }
+
             else -> return null
         }
         return path
@@ -648,19 +729,21 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
     }
 
     private fun composite(dst: FloatArray, coverage: FloatArray, b: IntArray, paint: SvgPaint) {
-        for (y in b[1]..b[3]) for (x in b[0]..b[2]) {
-            val i = y * w + x
-            val c = coverage[i]
-            if (c <= 0f) continue
-            paint.eval(x + 0.5f, y + 0.5f, tmp)
-            val a = tmp[3] * c
-            if (a <= 0f) continue
-            val o = i * 4
-            val k = 1f - a
-            dst[o] = tmp[0] * c + dst[o] * k
-            dst[o + 1] = tmp[1] * c + dst[o + 1] * k
-            dst[o + 2] = tmp[2] * c + dst[o + 2] * k
-            dst[o + 3] = a + dst[o + 3] * k
+        for (y in b[1]..b[3]) {
+            for (x in b[0]..b[2]) {
+                val i = y * w + x
+                val c = coverage[i]
+                if (c <= 0f) continue
+                paint.eval(x + 0.5f, y + 0.5f, tmp)
+                val a = tmp[3] * c
+                if (a <= 0f) continue
+                val o = i * 4
+                val k = 1f - a
+                dst[o] = tmp[0] * c + dst[o] * k
+                dst[o + 1] = tmp[1] * c + dst[o + 1] * k
+                dst[o + 2] = tmp[2] * c + dst[o + 2] * k
+                dst[o + 3] = a + dst[o + 3] * k
+            }
         }
     }
 
@@ -671,7 +754,9 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
             val target = doc.ids[ref]
             return when (target?.localName) {
                 "linearGradient", "radialGradient" -> gradient(target, ctx, bbox, opacity)
+
                 "pattern" -> pattern(target, ctx, bbox, opacity)
+
                 else -> {
                     val fallback = spec.substringAfter(')').trim()
                     if (fallback.isEmpty() || fallback == "none") null else SvgColor.parse(fallback, st.color)?.let { SolidPaint(it, opacity) }
@@ -733,24 +818,46 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
         fun coord(name: String, def: Float, axis: Int, fallback: String? = null): Float {
             val v = attr(name) ?: fallback?.let(::attr)
             if (obb) return frac(v, def)
-            return len(v, ctx, axis, def * when (axis) { 0 -> ctx.vw; 1 -> ctx.vh; else -> sqrt((ctx.vw * ctx.vw + ctx.vh * ctx.vh) / 2f) })
+            return len(
+                v,
+                ctx,
+                axis,
+                def * when (axis) {
+                    0 -> ctx.vw
+                    1 -> ctx.vh
+                    else -> sqrt((ctx.vw * ctx.vw + ctx.vh * ctx.vh) / 2f)
+                }
+            )
         }
-        val spread = when (attr("spreadMethod")) { "reflect" -> 1; "repeat" -> 2; else -> 0 }
+        val spread = when (attr("spreadMethod")) {
+            "reflect" -> 1
+            "repeat" -> 2
+            else -> 0
+        }
         if (g.localName == "linearGradient") {
-            val x1 = coord("x1", 0f, 0); val y1 = coord("y1", 0f, 1); val x2 = coord("x2", 1f, 0); val y2 = coord("y2", 0f, 1)
-            val dx = x2 - x1; val dy = y2 - y1
+            val x1 = coord("x1", 0f, 0)
+            val y1 = coord("y1", 0f, 1)
+            val x2 = coord("x2", 1f, 0)
+            val y2 = coord("y2", 0f, 1)
+            val dx = x2 - x1
+            val dy = y2 - y1
             val l2 = dx * dx + dy * dy
             if (l2 <= 0f) return SolidPaint(argbOf(colors, stops.size - 1), opacity)
             return GradientPaint(inv, offsets, colors, spread, opacity) { x, y -> ((x - x1) * dx + (y - y1) * dy) / l2 }
         }
-        val cx = coord("cx", 0.5f, 0); val cy = coord("cy", 0.5f, 1); val r = coord("r", 0.5f, 2)
-        val fx = coord("fx", 0.5f, 0, "cx"); val fy = coord("fy", 0.5f, 1, "cy")
+        val cx = coord("cx", 0.5f, 0)
+        val cy = coord("cy", 0.5f, 1)
+        val r = coord("r", 0.5f, 2)
+        val fx = coord("fx", 0.5f, 0, "cx")
+        val fy = coord("fy", 0.5f, 1, "cy")
         if (r <= 0f) return SolidPaint(argbOf(colors, stops.size - 1), opacity)
-        val cdx = cx - fx; val cdy = cy - fy
+        val cdx = cx - fx
+        val cdy = cy - fy
         if (cdx * cdx + cdy * cdy < 1e-10f) return GradientPaint(inv, offsets, colors, spread, opacity) { x, y -> sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / r }
         val a = cdx * cdx + cdy * cdy - r * r
         return GradientPaint(inv, offsets, colors, spread, opacity) { x, y ->
-            val px = x - fx; val py = y - fy
+            val px = x - fx
+            val py = y - fy
             val b = px * cdx + py * cdy
             val c = px * px + py * py
             if (abs(a) < 1e-9f) {
@@ -759,7 +866,8 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
                 val disc = b * b - a * c
                 if (disc < 0f) Float.NaN else {
                     val s = sqrt(disc)
-                    val t1 = (b + s) / a; val t2 = (b - s) / a
+                    val t1 = (b + s) / a
+                    val t2 = (b - s) / a
                     val t = max(t1, t2)
                     if (t >= 0f) t else if (min(t1, t2) >= 0f) min(t1, t2) else Float.NaN
                 }
@@ -787,14 +895,22 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
         if (content.isEmpty()) return null
         val obb = attr("patternUnits") != "userSpaceOnUse"
         val b = if (obb || attr("patternContentUnits") == "objectBoundingBox") bbox() ?: return null else null
-        val x: Float; val y: Float; val tw: Float; val th: Float
+        val x: Float
+        val y: Float
+        val tw: Float
+        val th: Float
         if (obb) {
-            val bw = b!![2] - b[0]; val bh = b[3] - b[1]
-            x = b[0] + frac(attr("x"), 0f) * bw; y = b[1] + frac(attr("y"), 0f) * bh
-            tw = frac(attr("width"), 0f) * bw; th = frac(attr("height"), 0f) * bh
+            val bw = checkNotNull(b)[2] - b[0]
+            val bh = b[3] - b[1]
+            x = b[0] + frac(attr("x"), 0f) * bw
+            y = b[1] + frac(attr("y"), 0f) * bh
+            tw = frac(attr("width"), 0f) * bw
+            th = frac(attr("height"), 0f) * bh
         } else {
-            x = len(attr("x"), ctx, 0, 0f); y = len(attr("y"), ctx, 1, 0f)
-            tw = len(attr("width"), ctx, 0, 0f); th = len(attr("height"), ctx, 1, 0f)
+            x = len(attr("x"), ctx, 0, 0f)
+            y = len(attr("y"), ctx, 1, 0f)
+            tw = len(attr("width"), ctx, 0, 0f)
+            th = len(attr("height"), ctx, 1, 0f)
         }
         if (tw <= 0f || th <= 0f) return null
         val space = Mat.mul(Mat.mul(ctx.m, Mat.parse(attr("patternTransform"))), Mat.translate(x, y))
@@ -804,7 +920,7 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
         val vb = viewBox(attr("viewBox"))
         val contentM = when {
             vb != null -> viewBoxMatrix(vb, tw, th, attr("preserveAspectRatio"))
-            attr("patternContentUnits") == "objectBoundingBox" -> Mat.scale(b!![2] - b[0], b[3] - b[1])
+            attr("patternContentUnits") == "objectBoundingBox" -> Mat.scale(checkNotNull(b)[2] - b[0], b[3] - b[1])
             else -> Mat.identity()
         }
         val tileM = Mat.mul(Mat.scale(pw / tw, ph / th), contentM)
@@ -928,7 +1044,10 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
             if (id == 0 && !space) {
                 val other = PolyGlyphPage.fallback(code, if (i < text.length) text.codePointAt(i) else 0)
                 val fid = other?.glyph(code) ?: 0
-                if (other != null && fid != 0) { f = other; id = fid }
+                if (other != null && fid != 0) {
+                    f = other
+                    id = fid
+                }
             }
             val advance = f.advance(id) * style.fontSize
             run.glyphs.add(TextGlyph(f, id, run.penX, run.penY, style.fontSize, advance, style))
@@ -938,11 +1057,16 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
 
     private fun textBounds(glyphs: List<TextGlyph>, from: Int, to: Int): FloatArray? {
         if (from >= to) return null
-        var x0 = Float.MAX_VALUE; var y0 = Float.MAX_VALUE; var x1 = -Float.MAX_VALUE; var y1 = -Float.MAX_VALUE
+        var x0 = Float.MAX_VALUE
+        var y0 = Float.MAX_VALUE
+        var x1 = -Float.MAX_VALUE
+        var y1 = -Float.MAX_VALUE
         for (k in from until to) {
             val g = glyphs[k]
-            x0 = min(x0, g.x); x1 = max(x1, g.x + g.advance)
-            y0 = min(y0, g.y - g.size * 0.8f); y1 = max(y1, g.y + g.size * 0.2f)
+            x0 = min(x0, g.x)
+            x1 = max(x1, g.x + g.advance)
+            y0 = min(y0, g.y - g.size * 0.8f)
+            y1 = max(y1, g.y + g.size * 0.2f)
         }
         return floatArrayOf(x0, y0, x1, y1)
     }
@@ -977,40 +1101,49 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
         val gm = Mat.mul(Mat.mul(m, Mat.translate(g.x, g.y)), Mat.scale(1f / scale, 1f / scale))
         val inv = Mat.invert(gm) ?: return
         val dev = Mat.mapRect(gm, floatArrayOf(raster.offX.toFloat(), raster.offY.toFloat(), (raster.offX + raster.w).toFloat(), (raster.offY + raster.h).toFloat()))
-        val x0 = max(0, floor(dev[0]).toInt() - 1); val y0 = max(0, floor(dev[1]).toInt() - 1)
-        val x1 = min(w - 1, ceil(dev[2]).toInt() + 1); val y1 = min(h - 1, ceil(dev[3]).toInt() + 1)
+        val x0 = max(0, floor(dev[0]).toInt() - 1)
+        val y0 = max(0, floor(dev[1]).toInt() - 1)
+        val x1 = min(w - 1, ceil(dev[2]).toInt() + 1)
+        val y1 = min(h - 1, ceil(dev[3]).toInt() + 1)
         if (x0 > x1 || y0 > y1) return
         val cv = raster.coverage
-        for (y in y0..y1) for (x in x0..x1) {
-            val px = x + 0.5f; val py = y + 0.5f
-            val u = inv[0] * px + inv[2] * py + inv[4] - raster.offX - 0.5f
-            val v = inv[1] * px + inv[3] * py + inv[5] - raster.offY - 0.5f
-            val ux = floor(u).toInt(); val vy = floor(v).toInt()
-            val fx = u - ux; val fy = v - vy
-            var c = 0f
-            for (j in 0..1) {
-                val yy = vy + j
-                if (yy < 0 || yy >= raster.h) continue
-                for (i in 0..1) {
-                    val xx = ux + i
-                    if (xx < 0 || xx >= raster.w) continue
-                    c += (cv[yy * raster.w + xx].toInt() and 0xFF) / 255f * (if (i == 0) 1f - fx else fx) * (if (j == 0) 1f - fy else fy)
+        for (y in y0..y1) {
+            for (x in x0..x1) {
+                val px = x + 0.5f
+                val py = y + 0.5f
+                val u = inv[0] * px + inv[2] * py + inv[4] - raster.offX - 0.5f
+                val v = inv[1] * px + inv[3] * py + inv[5] - raster.offY - 0.5f
+                val ux = floor(u).toInt()
+                val vy = floor(v).toInt()
+                val fx = u - ux
+                val fy = v - vy
+                var c = 0f
+                for (j in 0..1) {
+                    val yy = vy + j
+                    if (yy < 0 || yy >= raster.h) continue
+                    for (i in 0..1) {
+                        val xx = ux + i
+                        if (xx < 0 || xx >= raster.w) continue
+                        c += (cv[yy * raster.w + xx].toInt() and 0xFF) / 255f * (if (i == 0) 1f - fx else fx) * (if (j == 0) 1f - fy else fy)
+                    }
                 }
+                if (c <= 0f) continue
+                val o = y * w + x
+                cov[o] = cov[o] + c - cov[o] * c
+                if (x < b[0]) b[0] = x
+                if (y < b[1]) b[1] = y
+                if (x > b[2]) b[2] = x
+                if (y > b[3]) b[3] = y
             }
-            if (c <= 0f) continue
-            val o = y * w + x
-            cov[o] = cov[o] + c - cov[o] * c
-            if (x < b[0]) b[0] = x
-            if (y < b[1]) b[1] = y
-            if (x > b[2]) b[2] = x
-            if (y > b[3]) b[3] = y
         }
     }
 
     private fun imageRect(el: Element, ctx: Ctx): FloatArray? {
         val p = doc.props(el)
-        val x = len(p["x"], ctx, 0, 0f); val y = len(p["y"], ctx, 1, 0f)
-        val iw = len(p["width"], ctx, 0, 0f); val ih = len(p["height"], ctx, 1, 0f)
+        val x = len(p["x"], ctx, 0, 0f)
+        val y = len(p["y"], ctx, 1, 0f)
+        val iw = len(p["width"], ctx, 0, 0f)
+        val ih = len(p["height"], ctx, 1, 0f)
         return if (iw > 0f && ih > 0f) floatArrayOf(x, y, x + iw, y + ih) else null
     }
 
@@ -1038,8 +1171,10 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
         if (exceedsPixelLimit(bytes)) return
         val bmp = PolyBitmap.decode(bytes) ?: return
         if (bmp.width.toLong() * bmp.height > ImageLoader.maxImagePixels) return
-        val x = len(p["x"], ctx, 0, 0f); val y = len(p["y"], ctx, 1, 0f)
-        val iw = len(p["width"], ctx, 0, bmp.width.toFloat()); val ih = len(p["height"], ctx, 1, bmp.height.toFloat())
+        val x = len(p["x"], ctx, 0, 0f)
+        val y = len(p["y"], ctx, 1, 0f)
+        val iw = len(p["width"], ctx, 0, bmp.width.toFloat())
+        val ih = len(p["height"], ctx, 1, bmp.height.toFloat())
         if (iw <= 0f || ih <= 0f) return
         val im = Mat.mul(Mat.mul(ctx.m, Mat.translate(x, y)), viewBoxMatrix(floatArrayOf(0f, 0f, bmp.width.toFloat(), bmp.height.toFloat()), iw, ih, p["preserveAspectRatio"]))
         val inv = Mat.invert(im) ?: return
@@ -1053,23 +1188,29 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
             for (c in 0..2) src[i * 4 + c] = (bmp.pixels[i * 4 + c].toInt() and 0xFF) / 255f * a
             src[i * 4 + 3] = a
         }
-        for (yy in b[1]..b[3]) for (xx in b[0]..b[2]) {
-            val i = yy * w + xx
-            val c = cov[i] * clipCov[i]
-            if (c <= 0f) continue
-            val px = xx + 0.5f; val py = yy + 0.5f
-            bilinear(src, bmp.width, bmp.height, inv[0] * px + inv[2] * py + inv[4] - 0.5f, inv[1] * px + inv[3] * py + inv[5] - 0.5f, false, tmp)
-            val a = tmp[3] * c
-            if (a <= 0f) continue
-            val o = i * 4
-            for (k in 0..3) dst[o + k] = tmp[k] * c + dst[o + k] * (1f - a)
+        for (yy in b[1]..b[3]) {
+            for (xx in b[0]..b[2]) {
+                val i = yy * w + xx
+                val c = cov[i] * clipCov[i]
+                if (c <= 0f) continue
+                val px = xx + 0.5f
+                val py = yy + 0.5f
+                bilinear(src, bmp.width, bmp.height, inv[0] * px + inv[2] * py + inv[4] - 0.5f, inv[1] * px + inv[3] * py + inv[5] - 0.5f, false, tmp)
+                val a = tmp[3] * c
+                if (a <= 0f) continue
+                val o = i * 4
+                for (k in 0..3) dst[o + k] = tmp[k] * c + dst[o + k] * (1f - a)
+            }
         }
     }
 
     private fun bbox(el: Element, ctx: Ctx): FloatArray? = when (el.localName) {
         "g", "a", "switch", "svg", "symbol" -> groupBBox(el, ctx)
+
         "image" -> imageRect(el, ctx)
+
         "text" -> layoutText(el, ctx).let { if (it.isEmpty()) null else textBounds(it, 0, it.size) }
+
         "use" -> {
             val p = doc.props(el)
             doc.href(el)?.takeIf { active.add(it) }?.let { t ->
@@ -1080,6 +1221,7 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
                 }
             }
         }
+
         else -> shapePath(el, ctx)?.bounds()
     }
 
@@ -1119,11 +1261,13 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
             val b = Raster.fill(path.transform(cm).flatten(TOL).map { it.pts }, st.clipEvenOdd, w, h, c) ?: continue
             val own = SvgDoc.urlRef(doc.props(child)["clip-path"])?.let { doc.ids[it] }?.takeIf { it.localName == "clipPath" }
                 ?.let { clipCoverage(it, Ctx(Mat.mul(m, Mat.parse(doc.props(child)["transform"])), st, ctx.vw, ctx.vh), path.bounds(), depth + 1) }
-            for (y in b[1]..b[3]) for (x in b[0]..b[2]) {
-                val i = y * w + x
-                var v = c[i]
-                if (own != null) v *= own[i]
-                out[i] = out[i] + v - out[i] * v
+            for (y in b[1]..b[3]) {
+                for (x in b[0]..b[2]) {
+                    val i = y * w + x
+                    var v = c[i]
+                    if (own != null) v *= own[i]
+                    out[i] = out[i] + v - out[i] * v
+                }
             }
         }
         SvgDoc.urlRef(p["clip-path"])?.let { doc.ids[it] }?.takeIf { it.localName == "clipPath" && it !== clipEl }?.let {
@@ -1140,11 +1284,14 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
             val p = doc.props(maskEl)
             val region = if (p["maskUnits"] != "userSpaceOnUse") {
                 val b = bbox ?: return out
-                val bw = b[2] - b[0]; val bh = b[3] - b[1]
-                val x = b[0] + frac(p["x"], -0.1f) * bw; val y = b[1] + frac(p["y"], -0.1f) * bh
+                val bw = b[2] - b[0]
+                val bh = b[3] - b[1]
+                val x = b[0] + frac(p["x"], -0.1f) * bw
+                val y = b[1] + frac(p["y"], -0.1f) * bh
                 floatArrayOf(x, y, x + frac(p["width"], 1.2f) * bw, y + frac(p["height"], 1.2f) * bh)
             } else {
-                val x = len(p["x"], ctx, 0, -0.1f * ctx.vw); val y = len(p["y"], ctx, 1, -0.1f * ctx.vh)
+                val x = len(p["x"], ctx, 0, -0.1f * ctx.vw)
+                val y = len(p["y"], ctx, 1, -0.1f * ctx.vh)
                 floatArrayOf(x, y, x + len(p["width"], ctx, 0, 1.2f * ctx.vw), y + len(p["height"], ctx, 1, 1.2f * ctx.vh))
             }
             val contentM = if (p["maskContentUnits"] == "objectBoundingBox") Mat.mul(ctx.m, bboxMatrix(bbox ?: return out)) else ctx.m
@@ -1170,11 +1317,14 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
         val obb = p["filterUnits"] != "userSpaceOnUse"
         val region = if (obb) {
             val b = bbox ?: return null
-            val bw = b[2] - b[0]; val bh = b[3] - b[1]
-            val x = b[0] + frac(p["x"], -0.1f) * bw; val y = b[1] + frac(p["y"], -0.1f) * bh
+            val bw = b[2] - b[0]
+            val bh = b[3] - b[1]
+            val x = b[0] + frac(p["x"], -0.1f) * bw
+            val y = b[1] + frac(p["y"], -0.1f) * bh
             floatArrayOf(x, y, x + frac(p["width"], 1.2f) * bw, y + frac(p["height"], 1.2f) * bh)
         } else {
-            val x = len(p["x"], ctx, 0, -0.1f * ctx.vw); val y = len(p["y"], ctx, 1, -0.1f * ctx.vh)
+            val x = len(p["x"], ctx, 0, -0.1f * ctx.vw)
+            val y = len(p["y"], ctx, 1, -0.1f * ctx.vh)
             floatArrayOf(x, y, x + len(p["width"], ctx, 0, 1.2f * ctx.vw), y + len(p["height"], ctx, 1, 1.2f * ctx.vh))
         }
         if (region[2] <= region[0] || region[3] <= region[1]) return null
@@ -1210,20 +1360,27 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
                     val dy = d.getOrElse(1) { d.getOrElse(0) { 0f } } * (if (primObb) bh else 1f) * sy
                     if (dx < 0f || dy < 0f) FloatArray(src.size) else blur(inp(pp["in"]), dx, dy, r)
                 }
+
                 "feOffset" -> {
                     val ox = num(pp["dx"], 0f) * (if (primObb) bw else 1f)
                     val oy = num(pp["dy"], 0f) * (if (primObb) bh else 1f)
                     offset(inp(pp["in"]), ctx.m[0] * ox + ctx.m[2] * oy, ctx.m[1] * ox + ctx.m[3] * oy, r)
                 }
+
                 "feFlood" -> flood(pp, st, linear, r)
+
                 "feColorMatrix" -> colorMatrix(inp(pp["in"]), pp, r)
+
                 "feComposite" -> composite2(inp(pp["in"]), inp(pp["in2"]), pp, r)
+
                 "feBlend" -> blend(inp(pp["in"]), inp(pp["in2"]), pp["mode"] ?: "normal", r)
+
                 "feMerge" -> {
                     val acc = FloatArray(src.size)
                     for (node in SvgDoc.children(prim)) if (node.localName == "feMergeNode") over(inp(doc.props(node)["in"]), acc, r)
                     acc
                 }
+
                 "feDropShadow" -> {
                     val input = inp(pp["in"])
                     val d = SvgPath.numbers(pp["stdDeviation"] ?: "2")
@@ -1235,10 +1392,14 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
                     val blurred = if (bdx < 0f || bdy < 0f) FloatArray(src.size) else blur(alpha, bdx, bdy, r)
                     val shadow = offset(blurred, ctx.m[0] * ox + ctx.m[2] * oy, ctx.m[1] * ox + ctx.m[3] * oy, r)
                     val color = flood(pp, st, linear, r)
-                    for (i in 0 until w * h) { val a = shadow[i * 4 + 3]; for (c in 0..3) shadow[i * 4 + c] = color[i * 4 + c] * a }
+                    for (i in 0 until w * h) {
+                        val a = shadow[i * 4 + 3]
+                        for (c in 0..3) shadow[i * 4 + c] = color[i * 4 + c] * a
+                    }
                     over(input, shadow, r)
                     shadow
                 }
+
                 else -> inp(pp["in"])
             }
             val res = FBuf(cropped(out, r), linear)
@@ -1257,13 +1418,15 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
     private fun convert(b: FBuf, linear: Boolean, r: IntArray): FBuf {
         if (b.linear == linear) return b
         val out = b.px.copyOf()
-        for (y in r[1] until r[3]) for (x in r[0] until r[2]) {
-            val o = (y * w + x) * 4
-            val a = out[o + 3]
-            if (a <= 0f) continue
-            for (c in 0..2) {
-                val v = (out[o + c] / a).coerceIn(0f, 1f)
-                out[o + c] = (if (linear) toLinear(v) else toSrgb(v)) * a
+        for (y in r[1] until r[3]) {
+            for (x in r[0] until r[2]) {
+                val o = (y * w + x) * 4
+                val a = out[o + 3]
+                if (a <= 0f) continue
+                for (c in 0..2) {
+                    val v = (out[o + c] / a).coerceIn(0f, 1f)
+                    out[o + c] = (if (linear) toLinear(v) else toSrgb(v)) * a
+                }
             }
         }
         return FBuf(out, linear)
@@ -1278,9 +1441,14 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
         val rgb = floatArrayOf((argb shr 16 and 0xFF) / 255f, (argb shr 8 and 0xFF) / 255f, (argb and 0xFF) / 255f)
         if (linear) for (c in 0..2) rgb[c] = toLinear(rgb[c])
         val out = FloatArray(w * h * 4)
-        for (y in r[1] until r[3]) for (x in r[0] until r[2]) {
-            val o = (y * w + x) * 4
-            out[o] = rgb[0] * a; out[o + 1] = rgb[1] * a; out[o + 2] = rgb[2] * a; out[o + 3] = a
+        for (y in r[1] until r[3]) {
+            for (x in r[0] until r[2]) {
+                val o = (y * w + x) * 4
+                out[o] = rgb[0] * a
+                out[o + 1] = rgb[1] * a
+                out[o + 2] = rgb[2] * a
+                out[o + 3] = a
+            }
         }
         return out
     }
@@ -1298,28 +1466,42 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
         val sum = k.sum()
         for (i in k.indices) k[i] /= sum
         val out = FloatArray(src.size)
-        for (y in r[1] until r[3]) for (x in r[0] until r[2]) {
-            var a0 = 0f; var a1 = 0f; var a2 = 0f; var a3 = 0f
-            for (t in -rad..rad) {
-                val xx = if (horizontal) x + t else x
-                val yy = if (horizontal) y else y + t
-                if (xx < r[0] || xx >= r[2] || yy < r[1] || yy >= r[3]) continue
-                val o = (yy * w + xx) * 4
-                val f = k[t + rad]
-                a0 += src[o] * f; a1 += src[o + 1] * f; a2 += src[o + 2] * f; a3 += src[o + 3] * f
+        for (y in r[1] until r[3]) {
+            for (x in r[0] until r[2]) {
+                var a0 = 0f
+                var a1 = 0f
+                var a2 = 0f
+                var a3 = 0f
+                for (t in -rad..rad) {
+                    val xx = if (horizontal) x + t else x
+                    val yy = if (horizontal) y else y + t
+                    if (xx < r[0] || xx >= r[2] || yy < r[1] || yy >= r[3]) continue
+                    val o = (yy * w + xx) * 4
+                    val f = k[t + rad]
+                    a0 += src[o] * f
+                    a1 += src[o + 1] * f
+                    a2 += src[o + 2] * f
+                    a3 += src[o + 3] * f
+                }
+                val o = (y * w + x) * 4
+                out[o] = a0
+                out[o + 1] = a1
+                out[o + 2] = a2
+                out[o + 3] = a3
             }
-            val o = (y * w + x) * 4
-            out[o] = a0; out[o + 1] = a1; out[o + 2] = a2; out[o + 3] = a3
         }
         return out
     }
 
     private fun offset(src: FloatArray, dx: Float, dy: Float, r: IntArray): FloatArray {
         val out = FloatArray(src.size)
-        for (y in r[1] until r[3]) for (x in r[0] until r[2]) {
-            val xx = floor(x + 0.5f - dx).toInt(); val yy = floor(y + 0.5f - dy).toInt()
-            if (xx < r[0] || xx >= r[2] || yy < r[1] || yy >= r[3]) continue
-            System.arraycopy(src, (yy * w + xx) * 4, out, (y * w + x) * 4, 4)
+        for (y in r[1] until r[3]) {
+            for (x in r[0] until r[2]) {
+                val xx = floor(x + 0.5f - dx).toInt()
+                val yy = floor(y + 0.5f - dy).toInt()
+                if (xx < r[0] || xx >= r[2] || yy < r[1] || yy >= r[3]) continue
+                System.arraycopy(src, (yy * w + xx) * 4, out, (y * w + x) * 4, 4)
+            }
         }
         return out
     }
@@ -1337,9 +1519,11 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
                     0f, 0f, 0f, 1f, 0f,
                 )
             }
+
             "hueRotate" -> {
                 val a = Math.toRadians((values?.getOrNull(0) ?: 0f).toDouble())
-                val c = cos(a).toFloat(); val s = sin(a).toFloat()
+                val c = cos(a).toFloat()
+                val s = sin(a).toFloat()
                 floatArrayOf(
                     0.213f + c * 0.787f - s * 0.213f, 0.715f - c * 0.715f - s * 0.715f, 0.072f - c * 0.072f + s * 0.928f, 0f, 0f,
                     0.213f - c * 0.213f + s * 0.143f, 0.715f + c * 0.285f + s * 0.140f, 0.072f - c * 0.072f - s * 0.283f, 0f, 0f,
@@ -1347,89 +1531,115 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
                     0f, 0f, 0f, 1f, 0f,
                 )
             }
+
             "luminanceToAlpha" -> floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.2125f, 0.7154f, 0.0721f, 0f, 0f)
+
             else -> if (values != null && values.size >= 20) values else return src
         }
         val out = FloatArray(src.size)
-        for (y in r[1] until r[3]) for (x in r[0] until r[2]) {
-            val o = (y * w + x) * 4
-            val a = src[o + 3]
-            val cr = if (a > 0f) src[o] / a else 0f
-            val cg = if (a > 0f) src[o + 1] / a else 0f
-            val cb = if (a > 0f) src[o + 2] / a else 0f
-            val na = (m[15] * cr + m[16] * cg + m[17] * cb + m[18] * a + m[19]).coerceIn(0f, 1f)
-            for (c in 0..2) out[o + c] = (m[c * 5] * cr + m[c * 5 + 1] * cg + m[c * 5 + 2] * cb + m[c * 5 + 3] * a + m[c * 5 + 4]).coerceIn(0f, 1f) * na
-            out[o + 3] = na
+        for (y in r[1] until r[3]) {
+            for (x in r[0] until r[2]) {
+                val o = (y * w + x) * 4
+                val a = src[o + 3]
+                val cr = if (a > 0f) src[o] / a else 0f
+                val cg = if (a > 0f) src[o + 1] / a else 0f
+                val cb = if (a > 0f) src[o + 2] / a else 0f
+                val na = (m[15] * cr + m[16] * cg + m[17] * cb + m[18] * a + m[19]).coerceIn(0f, 1f)
+                for (c in 0..2) out[o + c] = (m[c * 5] * cr + m[c * 5 + 1] * cg + m[c * 5 + 2] * cb + m[c * 5 + 3] * a + m[c * 5 + 4]).coerceIn(0f, 1f) * na
+                out[o + 3] = na
+            }
         }
         return out
     }
 
     private fun over(src: FloatArray, dst: FloatArray, r: IntArray) {
-        for (y in r[1] until r[3]) for (x in r[0] until r[2]) {
-            val o = (y * w + x) * 4
-            val k = 1f - src[o + 3]
-            for (c in 0..3) dst[o + c] = src[o + c] + dst[o + c] * k
+        for (y in r[1] until r[3]) {
+            for (x in r[0] until r[2]) {
+                val o = (y * w + x) * 4
+                val k = 1f - src[o + 3]
+                for (c in 0..3) dst[o + c] = src[o + c] + dst[o + c] * k
+            }
         }
     }
 
     private fun composite2(a: FloatArray, b: FloatArray, pp: Map<String, String>, r: IntArray): FloatArray {
         val op = pp["operator"] ?: "over"
-        val k1 = pp["k1"]?.toFloatOrNull() ?: 0f; val k2 = pp["k2"]?.toFloatOrNull() ?: 0f
-        val k3 = pp["k3"]?.toFloatOrNull() ?: 0f; val k4 = pp["k4"]?.toFloatOrNull() ?: 0f
+        val k1 = pp["k1"]?.toFloatOrNull() ?: 0f
+        val k2 = pp["k2"]?.toFloatOrNull() ?: 0f
+        val k3 = pp["k3"]?.toFloatOrNull() ?: 0f
+        val k4 = pp["k4"]?.toFloatOrNull() ?: 0f
         val out = FloatArray(a.size)
-        for (y in r[1] until r[3]) for (x in r[0] until r[2]) {
-            val o = (y * w + x) * 4
-            val aa = a[o + 3]; val ba = b[o + 3]
-            if (op == "arithmetic") {
-                val na = (k1 * aa * ba + k2 * aa + k3 * ba + k4).coerceIn(0f, 1f)
-                for (c in 0..2) out[o + c] = (k1 * a[o + c] * b[o + c] + k2 * a[o + c] + k3 * b[o + c] + k4).coerceIn(0f, na)
-                out[o + 3] = na
-                continue
+        for (y in r[1] until r[3]) {
+            for (x in r[0] until r[2]) {
+                val o = (y * w + x) * 4
+                val aa = a[o + 3]
+                val ba = b[o + 3]
+                if (op == "arithmetic") {
+                    val na = (k1 * aa * ba + k2 * aa + k3 * ba + k4).coerceIn(0f, 1f)
+                    for (c in 0..2) out[o + c] = (k1 * a[o + c] * b[o + c] + k2 * a[o + c] + k3 * b[o + c] + k4).coerceIn(0f, na)
+                    out[o + 3] = na
+                    continue
+                }
+                val fa = when (op) {
+                    "in", "atop" -> ba
+                    "out", "xor" -> 1f - ba
+                    else -> 1f
+                }
+                val fb = when (op) {
+                    "in", "out" -> 0f
+                    "lighter" -> 1f
+                    else -> 1f - aa
+                }
+                for (c in 0..3) out[o + c] = min(1f, a[o + c] * fa + b[o + c] * fb)
             }
-            val fa = when (op) {
-                "in", "atop" -> ba
-                "out", "xor" -> 1f - ba
-                else -> 1f
-            }
-            val fb = when (op) {
-                "in", "out" -> 0f
-                "lighter" -> 1f
-                else -> 1f - aa
-            }
-            for (c in 0..3) out[o + c] = min(1f, a[o + c] * fa + b[o + c] * fb)
         }
         return out
     }
 
     private fun blend(a: FloatArray, b: FloatArray, mode: String, r: IntArray): FloatArray {
         val out = FloatArray(a.size)
-        for (y in r[1] until r[3]) for (x in r[0] until r[2]) {
-            val o = (y * w + x) * 4
-            val sa = a[o + 3]; val da = b[o + 3]
-            for (c in 0..2) {
-                val s = a[o + c]; val d = b[o + c]
-                val cs = if (sa > 0f) s / sa else 0f
-                val cd = if (da > 0f) d / da else 0f
-                val mixed = when (mode) {
-                    "multiply" -> cs * cd
-                    "screen" -> cs + cd - cs * cd
-                    "darken" -> min(cs, cd)
-                    "lighten" -> max(cs, cd)
-                    "overlay" -> if (cd <= 0.5f) 2 * cs * cd else 1 - 2 * (1 - cs) * (1 - cd)
-                    "hard-light" -> if (cs <= 0.5f) 2 * cs * cd else 1 - 2 * (1 - cs) * (1 - cd)
-                    "difference" -> abs(cs - cd)
-                    "exclusion" -> cs + cd - 2 * cs * cd
-                    "color-dodge" -> if (cd == 0f) 0f else if (cs >= 1f) 1f else min(1f, cd / (1 - cs))
-                    "color-burn" -> if (cd >= 1f) 1f else if (cs <= 0f) 0f else 1 - min(1f, (1 - cd) / cs)
-                    "soft-light" -> if (cs <= 0.5f) cd - (1 - 2 * cs) * cd * (1 - cd) else {
-                        val dd = if (cd <= 0.25f) ((16 * cd - 12) * cd + 4) * cd else sqrt(cd)
-                        cd + (2 * cs - 1) * (dd - cd)
+        for (y in r[1] until r[3]) {
+            for (x in r[0] until r[2]) {
+                val o = (y * w + x) * 4
+                val sa = a[o + 3]
+                val da = b[o + 3]
+                for (c in 0..2) {
+                    val s = a[o + c]
+                    val d = b[o + c]
+                    val cs = if (sa > 0f) s / sa else 0f
+                    val cd = if (da > 0f) d / da else 0f
+                    val mixed = when (mode) {
+                        "multiply" -> cs * cd
+
+                        "screen" -> cs + cd - cs * cd
+
+                        "darken" -> min(cs, cd)
+
+                        "lighten" -> max(cs, cd)
+
+                        "overlay" -> if (cd <= 0.5f) 2 * cs * cd else 1 - 2 * (1 - cs) * (1 - cd)
+
+                        "hard-light" -> if (cs <= 0.5f) 2 * cs * cd else 1 - 2 * (1 - cs) * (1 - cd)
+
+                        "difference" -> abs(cs - cd)
+
+                        "exclusion" -> cs + cd - 2 * cs * cd
+
+                        "color-dodge" -> if (cd == 0f) 0f else if (cs >= 1f) 1f else min(1f, cd / (1 - cs))
+
+                        "color-burn" -> if (cd >= 1f) 1f else if (cs <= 0f) 0f else 1 - min(1f, (1 - cd) / cs)
+
+                        "soft-light" -> if (cs <= 0.5f) cd - (1 - 2 * cs) * cd * (1 - cd) else {
+                            val dd = if (cd <= 0.25f) ((16 * cd - 12) * cd + 4) * cd else sqrt(cd)
+                            cd + (2 * cs - 1) * (dd - cd)
+                        }
+
+                        else -> cs
                     }
-                    else -> cs
+                    out[o + c] = (1 - da) * s + (1 - sa) * d + sa * da * mixed
                 }
-                out[o + c] = (1 - da) * s + (1 - sa) * d + sa * da * mixed
+                out[o + 3] = sa + da - sa * da
             }
-            out[o + 3] = sa + da - sa * da
         }
         return out
     }
@@ -1450,7 +1660,8 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
         }
 
         fun viewBoxMatrix(vb: FloatArray, width: Float, height: Float, par: String?): FloatArray {
-            val sx = width / vb[2]; val sy = height / vb[3]
+            val sx = width / vb[2]
+            val sy = height / vb[3]
             val parts = par?.trim()?.split(WHITESPACE).orEmpty().filter { it != "defer" }
             val align = parts.getOrNull(0) ?: "xMidYMid"
             if (align == "none") return floatArrayOf(sx, 0f, 0f, sy, -vb[0] * sx, -vb[1] * sy)
@@ -1469,19 +1680,26 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
         }
 
         fun bilinear(src: FloatArray, sw: Int, sh: Int, u: Float, v: Float, wrap: Boolean, out: FloatArray) {
-            val x0 = floor(u).toInt(); val y0 = floor(v).toInt()
-            val fx = u - x0; val fy = v - y0
+            val x0 = floor(u).toInt()
+            val y0 = floor(v).toInt()
+            val fx = u - x0
+            val fy = v - y0
             out.fill(0f)
-            for (j in 0..1) for (i in 0..1) {
-                var x = x0 + i; var y = y0 + j
-                if (wrap) {
-                    x = Math.floorMod(x, sw); y = Math.floorMod(y, sh)
-                } else {
-                    x = x.coerceIn(0, sw - 1); y = y.coerceIn(0, sh - 1)
+            for (j in 0..1) {
+                for (i in 0..1) {
+                    var x = x0 + i
+                    var y = y0 + j
+                    if (wrap) {
+                        x = Math.floorMod(x, sw)
+                        y = Math.floorMod(y, sh)
+                    } else {
+                        x = x.coerceIn(0, sw - 1)
+                        y = y.coerceIn(0, sh - 1)
+                    }
+                    val f = (if (i == 0) 1 - fx else fx) * (if (j == 0) 1 - fy else fy)
+                    val o = (y * sw + x) * 4
+                    for (c in 0..3) out[c] += src[o + c] * f
                 }
-                val f = (if (i == 0) 1 - fx else fx) * (if (j == 0) 1 - fy else fy)
-                val o = (y * sw + x) * 4
-                for (c in 0..3) out[c] += src[o + c] * f
             }
         }
 
@@ -1491,9 +1709,19 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
             val p = doc.props(root)
             val vb = viewBox(p["viewBox"])
             fun absLen(v: String?) = v?.let(SvgDoc::length)?.takeIf { it.second != "%" && it.first > 0f }?.let { (n, u) ->
-                when (u) { "pt" -> n * 1.25f; "pc" -> n * 15f; "mm" -> n * 90f / 25.4f; "cm" -> n * 90f / 2.54f; "in" -> n * 90f; "em" -> n * 16f; "ex" -> n * 8f; else -> n }
+                when (u) {
+                    "pt" -> n * 1.25f
+                    "pc" -> n * 15f
+                    "mm" -> n * 90f / 25.4f
+                    "cm" -> n * 90f / 2.54f
+                    "in" -> n * 90f
+                    "em" -> n * 16f
+                    "ex" -> n * 8f
+                    else -> n
+                }
             }
-            val aw = absLen(p["width"]); val ah = absLen(p["height"])
+            val aw = absLen(p["width"])
+            val ah = absLen(p["height"])
             val vw = vb?.get(2) ?: aw ?: ah ?: size.toFloat()
             val vh = vb?.get(3) ?: ah ?: aw ?: size.toFloat()
             if (vw <= 0f || vh <= 0f) return null

@@ -122,8 +122,8 @@ internal fun ProfilerOverlayContent(overlay: ProfilerComposeOverlay, sampler: Li
 private class DragFrame(val position: Offset, val maxX: Float, val maxY: Float, val density: Float)
 
 @Composable
-private fun Header(expanded: Boolean, dragModifier: Modifier, onExpand: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+private fun Header(expanded: Boolean, onExpand: () -> Unit, modifier: Modifier = Modifier, dragModifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         Box(dragModifier.padding(end = 6.dp)) {
             BasicText("PolyCompose profiler", style = ProfilerTheme.Body)
         }
@@ -146,16 +146,10 @@ private fun Stats(sampler: LiveSampler, width: Dp) {
             "ui ${ms(sampler.uiP50)} / ${ms(sampler.uiP95)} / ${ms(sampler.uiP99)} ms (p50/p95/p99)",
             style = ProfilerTheme.Small,
         )
-        var ops = 0L
-        var batches = 0L
-        var vertices = 0L
-        var uploads = 0L
-        for (t in sampler.tracks) {
-            ops += t.counters[ProfileCounter.DrawOps.ordinal]
-            batches += t.counters[ProfileCounter.Batches.ordinal]
-            vertices += t.counters[ProfileCounter.Vertices.ordinal]
-            uploads += t.counters[ProfileCounter.TextureUploads.ordinal]
-        }
+        val ops = sampler.tracks.sumOf { it.counters[ProfileCounter.DrawOps.ordinal] }
+        val batches = sampler.tracks.sumOf { it.counters[ProfileCounter.Batches.ordinal] }
+        val vertices = sampler.tracks.sumOf { it.counters[ProfileCounter.Vertices.ordinal] }
+        val uploads = sampler.tracks.sumOf { it.counters[ProfileCounter.TextureUploads.ordinal] }
         BasicText(
             "ops ${compact(ops)}  batches ${compact(batches)}  verts ${compact(vertices)}  uploads ${compact(uploads)}",
             style = ProfilerTheme.SmallMuted,
@@ -176,6 +170,8 @@ private fun Legend() {
 }
 
 @Composable
+// emits one column per host into the caller's layout
+@Suppress("MultipleEmitters")
 private fun Hosts(sampler: LiveSampler, width: Dp) {
     sampler.statsTick.intValue
     for (track in sampler.tracks) {

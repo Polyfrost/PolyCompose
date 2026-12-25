@@ -27,6 +27,7 @@ import org.lwjgl.input.Keyboard;
 import org.polyfrost.compose.minecraft.legacy.KeyCodes;
 import org.polyfrost.compose.minecraft.legacy.LegacyInputDrain;
 import org.polyfrost.compose.minecraft.platform.LegacyInputDispatch;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 *///?}
 
@@ -58,7 +59,8 @@ public class Mixin_HostKeyboard {
         if (handle == McWindow.handle() && GameKeyRouter.consumeChar(codepoint)) ci.cancel();
     }
     *///?} else {
-    /*@WrapOperation(method = "next", at = @At(value = "INVOKE", target = "Lorg/lwjgl/input/Keyboard;readNext()Z"))
+    /*@AllowInjector.OriginalCall(reason = "Reads past consumed events, so the original runs once per queued event")
+    @WrapOperation(method = "next", at = @At(value = "INVOKE", target = "Lorg/lwjgl/input/Keyboard;readNext()Z"))
     private static boolean polycompose$skipConsumed(Operation<Boolean> original) {
         boolean read;
         do {

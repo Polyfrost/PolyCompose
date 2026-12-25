@@ -1,25 +1,25 @@
 plugins {
     id("dev.kikugie.stonecutter")
-    kotlin("jvm") apply false
-    kotlin("plugin.compose") apply false
+    id("org.polyfrost.mod.root")
 }
 
 stonecutter active "26.4-fabric"
 
+polyfrost {
+    replacements {
+        classTweakerNamed()
+    }
+}
+
 stonecutter handlers {
-    inherit("aw", "classtweaker")
+    inherit("aw", "classtweaker", "ct")
 }
 
 stonecutter parameters {
     constants {
-        match(current.project.substringAfterLast("-"), "fabric", "ornithe")
         this["sdl"] = eval(current.version, ">= 26.3") || eval(current.version, "= 1.8.9")
     }
     replacements {
-        string(eval(current.version, "< 26.1")) {
-            replace("classTweaker v1 official", "classTweaker v1 named")
-        }
-
         string(eval(current.version, ">= 26.1"), "gui_graphics") {
             replace("GuiGraphics", "GuiGraphicsExtractor")
         }
@@ -35,17 +35,10 @@ stonecutter parameters {
             replace("mainRenderTarget", "gameRenderer.mainRenderTarget()")
         }
 
-        string(eval(current.version, "< 1.21.11", "> 1.8.9")) {
+        string(eval(current.version, "< 1.21.11")) {
             replace(
                 "import net.minecraft.resources.Identifier\n",
                 "import net.minecraft.resources.ResourceLocation as Identifier\n",
-            )
-        }
-
-        string(eval(current.version, "= 1.8.9")) {
-            replace(
-                "import net.minecraft.resources.Identifier\n",
-                "import net.minecraft.resource.Identifier\n",
             )
         }
 
@@ -56,14 +49,6 @@ stonecutter parameters {
         string(eval(current.version, "= 1.8.9")) {
             replace("com.mojang.blaze3d.platform.InputConstants", "org.polyfrost.compose.minecraft.legacy.InputConstants")
             replace("com.mojang.blaze3d.platform.NativeImage", "org.polyfrost.compose.minecraft.legacy.NativeImage")
-            replace("net.minecraft.client.gui.screens.Screen", "net.minecraft.client.gui.screen.Screen")
-            replace("net.minecraft.client.gui.screens.TitleScreen", "net.minecraft.client.gui.screen.menu.TitleScreen")
-            replace("net.minecraft.client.gui.screens.ChatScreen", "net.minecraft.client.gui.screen.game.ChatScreen")
-            replace("com.mojang.blaze3d.pipeline.RenderTarget", "net.minecraft.client.render.pipeline.RenderTarget")
-            replace("com.mojang.blaze3d.platform.GlStateManager", "net.minecraft.client.render.platform.GlStateManager")
-            replace("net.minecraft.client.gui.components.DebugScreenOverlay", "net.minecraft.client.gui.overlay.DebugOverlay")
-            replace("net.minecraft.client.renderer.texture.AbstractTexture", "net.minecraft.client.render.texture.Texture")
-            replace("net.minecraft.client.renderer.texture.DynamicTexture", "net.minecraft.client.render.texture.HttpTexture")
             replace(
                 "net.minecraft.server.packs.resources.ResourceManager",
                 "net.ornithemc.osl.resource.loader.api.resource.manager.ResourceManager",
@@ -91,6 +76,4 @@ stonecutter parameters {
 
 stonecutter tasks {
     order("runClient")
-    order("publishModrinth")
-    order("publishCurseforge")
 }
