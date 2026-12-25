@@ -74,10 +74,10 @@ class PolyComposeControlify : ControlifyEntrypoint {
         try {
             ControlifyActions.onTick()
             val controller = ControlifyActions.currentController() ?: return
+            MixedInput.onControllerUpdate(controller)
             Controllers.tick()
             GameplayCapture.releaseSneak()
             routeHudScroll(controller)
-            MixedInput.onControllerUpdate(controller)
         } catch (t: Throwable) {
             HostErrors.warn("Controller tick failed", t, LOGGER)
         }
