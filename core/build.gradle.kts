@@ -1,9 +1,4 @@
-@file:OptIn(ExperimentalAbiValidation::class)
-
-import dev.detekt.gradle.Detekt
-import net.ltgt.gradle.errorprone.errorprone
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
@@ -12,17 +7,19 @@ plugins {
     `maven-publish`
     kotlin("jvm")
     kotlin("plugin.compose")
-    id("dev.detekt")
-    id("net.ltgt.errorprone")
-    checkstyle
+    id("org.polyfrost.quality")
 }
 
-apply(from = rootProject.file("gradle/skiko-remap.gradle.kts"))
+apply(from = rootDir.resolve("gradle/skiko-remap.gradle.kts"))
 
-fun dep(name: String): String = property("deps.$name") as String
+// read from the file rather than the root project, which keeps this project isolated
+val modProperties = rootDir.resolve("stonecutter.properties.toml").readLines().takeWhile { !it.startsWith("[") }
+    .mapNotNull { Regex("""^([\w.]+)\s*=\s*"(.*)"$""").find(it)?.destructured?.let { (key, value) -> key to value } }.toMap()
 
-group = property("mod.group") as String
-version = property("mod.version") as String
+fun dep(name: String): String = modProperties.getValue("deps.$name")
+
+group = modProperties.getValue("mod.group")
+version = modProperties.getValue("mod.version")
 base.archivesName = "polycompose-core"
 
 val compose = dep("compose")
@@ -58,8 +55,6 @@ dependencies {
     testImplementation("org.jetbrains.compose.runtime:runtime-desktop:$compose")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:${dep("kotlinx_coroutines")}")
     testImplementation("com.ibm.icu:icu4j:${dep("icu4j")}")
-
-    errorprone("com.google.errorprone:error_prone_core:${dep("errorprone")}")
 }
 
 java {
@@ -76,16 +71,17 @@ kotlin {
     jvmToolchain(21)
     compilerOptions {
         moduleName = "polycompose"
-        allWarningsAsErrors = true
-        extraWarnings = true
-        progressiveMode = true
-        returnValueCheckerMode.set(ReturnValueCheckerMode.Disabled)
         freeCompilerArgs.addAll(
             "-Xwarning-level=CAN_BE_VAL:disabled", // KT-90674
-            "-Xwarning-level=REDUNDANT_VISIBILITY_MODIFIER:disabled",
+            "-Xreturn-value-checker=disable",
+            // parameter checks stay on, because other mods call this API
+            "-Xno-call-assertions",
+            "-Xno-receiver-assertions",
         )
     }
     explicitApi()
+    // KGP's ABI validation has no stable API yet
+    @OptIn(ExperimentalAbiValidation::class)
     abiValidation {
         filters.exclude {
             annotatedWith.add("org.jetbrains.annotations.ApiStatus.Internal")
@@ -106,29 +102,12 @@ tasks.named<KotlinCompile>("compileTestKotlin") {
     compilerOptions.freeCompilerArgs.add("-Xjspecify-annotations=ignore")
 }
 
-tasks.withType<JavaCompile>().configureEach {
-    options.compilerArgs.addAll(listOf("-Xlint:all,-serial,-classfile,-processing", "-Werror"))
-    options.errorprone {
-        disableAllChecks = true
-        error("UnnecessarilyFullyQualified")
-    }
-}
-
 tasks.withType<Javadoc>().configureEach {
     (options as CoreJavadocOptions).addBooleanOption("Xdoclint:none", true)
 }
 
-tasks.named<Detekt>("detekt") {
-    enabled = false
-    dependsOn(tasks.withType<Detekt>().matching { it.name != "detekt" && !it.name.endsWith("SourceSet") })
-}
-
 tasks.named("check") {
     dependsOn("checkKotlinAbi")
-}
-
-tasks.named("checkKotlinAbi") {
-    mustRunAfter("updateKotlinAbi")
 }
 
 tasks.test {
@@ -146,19 +125,11 @@ tasks.jar {
     }
 }
 
+polyfrost {
+    publishing { mavenRepositories("releases", "snapshots") }
+}
+
 publishing {
-    repositories {
-        listOf("releases", "snapshots").forEach { type ->
-            maven("https://repo.polyfrost.org/$type") {
-                name = type
-                credentials {
-                    username = providers.gradleProperty("polyfrostRepoUsername").orNull
-                    password = providers.gradleProperty("polyfrostRepoToken").orNull
-                }
-                authentication { create<BasicAuthentication>("basic") }
-            }
-        }
-    }
     publications {
         create<MavenPublication>("mavenJava") {
             from(components["java"])

@@ -1,3 +1,4 @@
+// overrides Compose's internal LocalScrollConfig, which has no public API
 @file:Suppress("INVISIBLE_REFERENCE")
 @file:OptIn(InternalComposeUiApi::class)
 

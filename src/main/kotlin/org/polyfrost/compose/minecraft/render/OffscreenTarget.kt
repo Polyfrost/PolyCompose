@@ -39,7 +39,9 @@ class OffscreenTarget(val depth: Boolean = true) {
         try {
             //? if >= 26.3 {
             val rt = TextureTarget(
-                null, w, h,
+                null,
+                w,
+                h,
                 GpuFormat.RGBA8_UNORM,
                 if (depth) GpuFormat.D32_FLOAT else null,
             )
@@ -59,7 +61,8 @@ class OffscreenTarget(val depth: Boolean = true) {
                 destroy()
                 return false
             }
-            lastW = w; lastH = h
+            lastW = w
+            lastH = h
             return true
         } catch (t: Throwable) {
             LOG.warn("Failed to create offscreen target", t)
@@ -96,10 +99,12 @@ class OffscreenTarget(val depth: Boolean = true) {
     fun destroy() {
         //? if < 1.21.5
         //val bound = RenderTargetFbo.saveBoundTarget()
-        target?.destroyBuffers(); target = null
+        target?.destroyBuffers()
+        target = null
         //? if < 1.21.5
         //RenderTargetFbo.restoreBoundTarget(bound)
-        lastW = -1; lastH = -1
+        lastW = -1
+        lastH = -1
     }
 
     fun dispose() {

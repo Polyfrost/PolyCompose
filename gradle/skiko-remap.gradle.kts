@@ -38,10 +38,6 @@ val skikoUnreachable = setOf(
     "androidx/compose/ui/platform/ComposeUiSkikoRuntime_nonAndroidKt",
 )
 
-extra["skikoRemappedAttribute"] = skikoRemapped
-extra["skikoRemapping"] = skikoRemapping
-extra["skikoUnreachable"] = skikoUnreachable
-
 abstract class RemapSkikoReferences : TransformAction<RemapSkikoReferences.Parameters> {
     interface Parameters : TransformParameters {
         @get:Input
@@ -277,7 +273,8 @@ abstract class VerifySkikoRemap : DefaultTask() {
     }
 }
 
-extra["registerSkikoRemapCheck"] = { bundled: Configuration, targets: Any ->
+// a project applies this script after declaring its composeBundle, so the check can find it
+configurations.findByName("composeBundle")?.let { bundled ->
     val skikoUiJars = configurations.create("skikoUi") {
         isCanBeConsumed = false
         isTransitive = false
@@ -292,7 +289,7 @@ extra["registerSkikoRemapCheck"] = { bundled: Configuration, targets: Any ->
         }
     }
     dependencies.add(skikoUiJars.name, "org.jetbrains.compose.ui:ui-skiko-desktop:${property("deps.compose")}")
-    dependencies.add(skikoTargetJars.name, targets)
+    dependencies.add(skikoTargetJars.name, dependencies.project(mapOf("path" to ":core")))
     tasks.register<VerifySkikoRemap>("verifySkikoRemap") {
         group = "verification"
         description = "Checks that the bundled Compose jars only reach ui-skiko classes through core's stand-ins."

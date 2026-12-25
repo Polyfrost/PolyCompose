@@ -5,6 +5,7 @@ import org.polyfrost.compose.host.HostCallbacks
 
 object McFrameHooks {
     private val lock = Any()
+
     @Volatile
     private var beforeUi: Array<Runnable> = emptyArray()
     private var running = false

@@ -22,9 +22,11 @@ import net.minecraft.client.input.MouseButtonInfo;
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.lwjgl.input.Mouse;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.compose.minecraft.legacy.KeyCodes;
 import org.polyfrost.compose.minecraft.legacy.LegacyInputDrain;
 import org.polyfrost.compose.minecraft.platform.LegacyInputDispatch;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import pl.tomgirl.pylon.window.MouseSdl;
 *///?}
@@ -71,8 +73,9 @@ public class Mixin_HostMouse {
         return polycompose$buttonConsumed(button, action == InputConstants.PRESS);
     }
     //?} else {
-    /*@WrapOperation(method = "next", at = @At(value = "INVOKE", target = "Lpl/tomgirl/pylon/window/MouseSdl;nextMouseEvent()Lpl/tomgirl/pylon/window/MouseSdl$Event;"))
-    private static MouseSdl.Event polycompose$skipConsumed(MouseSdl sdl, Operation<MouseSdl.Event> original) {
+    /*@AllowInjector.OriginalCall(reason = "Reads past consumed events, so the original runs once per queued event")
+    @WrapOperation(method = "next", at = @At(value = "INVOKE", target = "Lpl/tomgirl/pylon/window/MouseSdl;nextMouseEvent()Lpl/tomgirl/pylon/window/MouseSdl$Event;"))
+    private static MouseSdl.@Nullable Event polycompose$skipConsumed(MouseSdl sdl, Operation<MouseSdl.Event> original) {
         MouseSdl.Event event;
         do {
             event = original.call(sdl);

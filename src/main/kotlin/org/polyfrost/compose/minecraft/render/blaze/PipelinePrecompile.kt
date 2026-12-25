@@ -16,6 +16,7 @@ import java.util.concurrent.CompletableFuture
 import net.minecraft.util.Util
 //? if >= 26.4
 import net.minecraft.client.renderer.RenderPassLayouts
+import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 internal class PipelinePrecompile(private val pipelines: List<RenderPipeline>) {
@@ -26,13 +27,8 @@ internal class PipelinePrecompile(private val pipelines: List<RenderPipeline>) {
 
     fun step(): Boolean {
         val running = jobs ?: return start()
-        for (i in running.indices) {
-            val job = running[i]
-            if (!job.future.isDone) continue
-            running.removeAt(i)
-            finish(job)
-            break
-        }
+        val done = running.indexOfFirst { it.future.isDone }
+        if (done >= 0) finish(running.removeAt(done))
         return running.isEmpty()
     }
 
@@ -56,6 +52,7 @@ internal class PipelinePrecompile(private val pipelines: List<RenderPipeline>) {
         return started.isEmpty()
     }
 
+    // background compiles are only a warm-up, so a failure is logged and dropped
     @Suppress("TooGenericExceptionCaught")
     private fun finish(job: Job) {
         val compiled = try {
@@ -70,7 +67,7 @@ internal class PipelinePrecompile(private val pipelines: List<RenderPipeline>) {
     }
 
     private companion object {
-        val LOG = LoggerFactory.getLogger("PolyCompose/Warmup")
+        val LOG: Logger = LoggerFactory.getLogger("PolyCompose/Warmup")
 
         //? if >= 26.4 {
         // every PolyCompose pipeline draws into a single colour attachment, like vanilla's GUI pass

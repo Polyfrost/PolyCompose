@@ -37,5 +37,4 @@ public data class PolyFont(val name: String, val size: Float) {
             override fun metrics(font: PolyFont) = error("PolyFont.engine is not installed")
         }
     }
-
 }

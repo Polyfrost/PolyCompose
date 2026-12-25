@@ -37,9 +37,13 @@ import java.util.function.Supplier;
 
 @Mixin(GuiRenderer.class)
 public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
-    @Shadow @Final private List<?> draws;
-    @Unique private static int polycompose$renderDepth;
-    @Unique private static boolean polycompose$detachedPrepare;
+    @Shadow
+    @Final
+    private List<?> draws;
+    @Unique
+    private static int polycompose$renderDepth;
+    @Unique
+    private static boolean polycompose$detachedPrepare;
 
     //? if >= 26.4 {
     @Shadow
@@ -82,6 +86,8 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
         LiquidGlass.recorded(draws);
     }
 
+    // VulkanMod's setIndexBuffer accepts null, and later draws then go without an index buffer
+    @SuppressWarnings("NullAway")
     @Inject(method = "executeDraw", at = @At("HEAD"), cancellable = true)
     private void polycompose$drawKept(@Coerce Object draw, RenderPass pass, @Coerce Object indexBuffer, @Coerce Object indexType, CallbackInfo ci) {
         if (!KeptMeshes.execute(draw, pass, this)) return;

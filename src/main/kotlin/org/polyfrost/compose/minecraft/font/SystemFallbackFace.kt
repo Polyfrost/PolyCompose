@@ -46,6 +46,7 @@ internal class SystemFallbackFace private constructor(private val faces: List<Po
                     val dir = File(System.getenv("WINDIR") ?: "C:\\Windows", "Fonts")
                     ordered(preferred, "malgun.ttf", "YuGothR.ttc", "msyh.ttc", "msjh.ttc").map { File(dir, it) }
                 }
+
                 os.startsWith("Mac") -> ordered(
                     preferred,
                     "AppleSDGothicNeo.ttc",
@@ -53,6 +54,7 @@ internal class SystemFallbackFace private constructor(private val faces: List<Po
                     "PingFang.ttc",
                     "PingFang.ttc",
                 ).map { File("/System/Library/Fonts", it) }
+
                 else -> linux(preferred)
             }
         }

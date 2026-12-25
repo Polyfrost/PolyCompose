@@ -133,12 +133,14 @@ internal object McResourceFont {
             val pad = Math.round((raster.offX / oversample + shiftX) * oversample).coerceAtLeast(0)
             val width = raster.w + pad
             val pixels = ByteArray(width * raster.h * 4)
-            for (row in 0 until raster.h) for (col in 0 until raster.w) {
-                val o = (row * width + pad + col) * 4
-                pixels[o] = -1
-                pixels[o + 1] = -1
-                pixels[o + 2] = -1
-                pixels[o + 3] = raster.coverage[row * raster.w + col]
+            for (row in 0 until raster.h) {
+                for (col in 0 until raster.w) {
+                    val o = (row * width + pad + col) * 4
+                    pixels[o] = -1
+                    pixels[o + 1] = -1
+                    pixels[o + 2] = -1
+                    pixels[o + 3] = raster.coverage[row * raster.w + col]
+                }
             }
             return McGlyph(
                 PolyBitmap(width, raster.h, pixels), 0f, 0f, 1f, 1f,
@@ -179,7 +181,9 @@ internal object McResourceFont {
     }
 
     @Volatile private var font: Font? = null
+
     @Volatile private var requested = -1
+
     @Volatile private var wanted = false
     private val generation = AtomicInteger()
 
@@ -216,17 +220,19 @@ internal object McResourceFont {
         BackgroundTasks.submit {
             //~ if = 1.8.9 'load(rm, options)' -> 'loadRendererFont(rm, renderer)'
             val loaded = runCatching { load(rm, options) }.onFailure { LOGGER.warn("Failed to load the game font", it) }.getOrNull()
-            RenderThread.schedule(Runnable {
-                if (gen != generation.get()) {
-                    loaded?.close()
-                    return@Runnable
+            RenderThread.schedule(
+                Runnable {
+                    if (gen != generation.get()) {
+                        loaded?.close()
+                        return@Runnable
+                    }
+                    val previous = font
+                    font = loaded
+                    previous?.close()
+                    FontManager.invalidateMetrics()
+                    HostCallbacks.each(ComposeHost.fontListeners, "fonts changed listener") { it.run() }
                 }
-                val previous = font
-                font = loaded
-                previous?.close()
-                FontManager.invalidateMetrics()
-                HostCallbacks.each(ComposeHost.fontListeners, "fonts changed listener") { it.run() }
-            })
+            )
         }
     }
 
@@ -250,6 +256,7 @@ internal object McResourceFont {
             glyphs = HashMap()
             unihex = HashMap()
         }
+
         // like vanilla, the first provider with a codepoint wins
         fun unclaimed(cp: Int) = cp !in glyphs && cp !in unihex
         for (provider in providers) {
@@ -261,12 +268,16 @@ internal object McResourceFont {
                         val cp = key.codePointAt(0)
                         if (unclaimed(cp)) glyphs[cp] = McGlyph(null, 0f, 0f, 0f, 0f, 0f, 0f, 0f, advance.asFloat, 1f)
                     }
+
                     "bitmap" -> loadBitmap(rm, provider).forEach { (cp, g) -> if (unclaimed(cp)) glyphs[cp] = g }
+
                     "unihex" -> loadUnihex(rm, provider).forEach { (cp, u) -> if (unclaimed(cp)) unihex[cp] = u }
+
                     "legacy_unicode" -> loadLegacyUnicode(rm, provider)?.let {
                         flush()
                         layers += Layer(emptyMap(), emptyMap(), legacy = it)
                     }
+
                     "ttf" -> loadTtf(rm, provider)?.let {
                         flush()
                         layers += Layer(emptyMap(), emptyMap(), it)
@@ -284,7 +295,7 @@ internal object McResourceFont {
     private fun captureRenderer(): RendererState? {
         val renderer = Minecraft.getInstance().font ?: return null
         val argentum = if (ArgentumGlyphs.available) ArgentumGlyphs.Source(renderer) else null
-        val advances = FloatArray(SHEET_CHARS.length) { renderer.getWidth(SHEET_CHARS[it]).toFloat() }
+        val advances = FloatArray(SHEET_CHARS.length) { renderer.width(SHEET_CHARS[it]).toFloat() }
         return RendererState(renderer.fontLocation.toString(), advances, renderer.unicode, argentum)
     }
 
@@ -412,9 +423,15 @@ internal object McResourceFont {
     private fun spaced(image: PolyBitmap, cols: Int, rows: Int, cellW: Int, cellH: Int): PolyBitmap {
         val width = cols * (cellW + 2)
         val pixels = ByteArray(width * rows * (cellH + 2) * 4)
-        for (r in 0 until rows) for (c in 0 until cols) for (py in -1..cellH) for (px in -1..cellW) {
-            val from = ((r * cellH + py.coerceIn(0, cellH - 1)) * image.width + c * cellW + px.coerceIn(0, cellW - 1)) * 4
-            image.pixels.copyInto(pixels, ((r * (cellH + 2) + 1 + py) * width + c * (cellW + 2) + 1 + px) * 4, from, from + 4)
+        for (r in 0 until rows) {
+            for (c in 0 until cols) {
+                for (py in -1..cellH) {
+                    for (px in -1..cellW) {
+                        val from = ((r * cellH + py.coerceIn(0, cellH - 1)) * image.width + c * cellW + px.coerceIn(0, cellW - 1)) * 4
+                        image.pixels.copyInto(pixels, ((r * (cellH + 2) + 1 + py) * width + c * (cellW + 2) + 1 + px) * 4, from, from + 4)
+                    }
+                }
+            }
         }
         return PolyBitmap(width, rows * (cellH + 2), pixels)
     }
@@ -492,7 +509,10 @@ internal object McResourceFont {
         for ((k, cp) in inked.withIndex()) {
             val u = unihex.getValue(cp)
             val cellW = u.right - u.left + 3
-            if (x > 0 && x + cellW > UNIHEX_SHEET_WIDTH) { x = 0; y += cellH }
+            if (x > 0 && x + cellW > UNIHEX_SHEET_WIDTH) {
+                x = 0
+                y += cellH
+            }
             xs[k] = x
             ys[k] = y
             x += cellW
@@ -503,12 +523,14 @@ internal object McResourceFont {
         for ((k, cp) in inked.withIndex()) {
             val u = unihex.getValue(cp)
             val w = u.right - u.left + 1
-            for (gy in -1..UNIHEX_HEIGHT) for (gx in -1..w) {
-                val bit = u.left + gx.coerceIn(0, w - 1)
-                val row = u.rows[gy.coerceIn(0, UNIHEX_HEIGHT - 1)]
-                if (bit in 0..31 && (row ushr (31 - bit)) and 1 != 0) {
-                    val o = ((ys[k] + 1 + gy) * width + xs[k] + 1 + gx) * 4
-                    px.fill(-1, o, o + 4)
+            for (gy in -1..UNIHEX_HEIGHT) {
+                for (gx in -1..w) {
+                    val bit = u.left + gx.coerceIn(0, w - 1)
+                    val row = u.rows[gy.coerceIn(0, UNIHEX_HEIGHT - 1)]
+                    if (bit in 0..31 && (row ushr (31 - bit)) and 1 != 0) {
+                        val o = ((ys[k] + 1 + gy) * width + xs[k] + 1 + gx) * 4
+                        px.fill(-1, o, o + 4)
+                    }
                 }
             }
         }

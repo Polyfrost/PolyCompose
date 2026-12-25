@@ -12,6 +12,8 @@ import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 //?} else
 //import net.minecraft.client.gui.render.state.BlitRenderState;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemCut;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemWarp;
 import org.polyfrost.compose.minecraft.render.blaze.WarpedBlit;
@@ -23,12 +25,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(BlitRenderState.class)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_BlitRenderStateWarp implements WarpedBlit {
     @Unique
-    private float[] polycompose$warp;
+    private float @Nullable [] polycompose$warp;
 
     @Unique
-    private GuiItemCut polycompose$cut;
+    private @Nullable GuiItemCut polycompose$cut;
 
     @Unique
     private int polycompose$itemX;
@@ -37,12 +40,12 @@ public class Mixin_BlitRenderStateWarp implements WarpedBlit {
     private int polycompose$itemY;
 
     @Override
-    public void polycompose$setWarp(float[] warp) {
+    public void polycompose$setWarp(float @Nullable [] warp) {
         this.polycompose$warp = warp;
     }
 
     @Override
-    public void polycompose$setCut(GuiItemCut cut, int itemX, int itemY) {
+    public void polycompose$setCut(@Nullable GuiItemCut cut, int itemX, int itemY) {
         this.polycompose$cut = cut;
         this.polycompose$itemX = itemX;
         this.polycompose$itemY = itemY;
@@ -61,15 +64,14 @@ public class Mixin_BlitRenderStateWarp implements WarpedBlit {
         float z = 0f;
         BlitRenderState self = (BlitRenderState) (Object) this;
         GuiItemCut cut = this.polycompose$cut;
+        float[] warp = this.polycompose$warp;
         if (cut != null) {
             cut.build(consumer, self.x0(), self.y0(), self.x1(), self.y1(), self.u0(), self.u1(), self.v0(), self.v1(), this.polycompose$itemX, this.polycompose$itemY, z);
             ci.cancel();
-            return;
+        } else if (warp != null) {
+            GuiItemWarp.build(consumer, self.pose(), warp, self.x0(), self.y0(), self.x1(), self.y1(), self.u0(), self.u1(), self.v0(), self.v1(), self.color(), z);
+            ci.cancel();
         }
-        float[] warp = this.polycompose$warp;
-        if (warp == null) return;
-        GuiItemWarp.build(consumer, self.pose(), warp, self.x0(), self.y0(), self.x1(), self.y1(), self.u0(), self.u1(), self.v0(), self.v1(), self.color(), z);
-        ci.cancel();
     }
 }
 //?}

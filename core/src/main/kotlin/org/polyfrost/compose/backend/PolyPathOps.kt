@@ -13,9 +13,13 @@ internal fun pathOp(a: PolyComposePath, b: PolyComposePath, op: PathOperation): 
     val bc = b.allContours()
     return when (op) {
         PathOperation.Union -> oriented(ac, 1f) + oriented(bc, 1f) to PathFillType.NonZero
+
         PathOperation.Xor -> (ac + bc).map { it.copyOf() } to PathFillType.EvenOdd
+
         PathOperation.Difference -> difference(ac, bc) to PathFillType.NonZero
+
         PathOperation.ReverseDifference -> difference(bc, ac) to PathFillType.NonZero
+
         else -> convex(bc)?.let { clip(ac, it) to a.fillType }
             ?: convex(ac)?.let { clip(bc, it) to b.fillType }
             ?: (clip(ac, bounds(bc).let { floatArrayOf(it.left, it.top, it.right, it.top, it.right, it.bottom, it.left, it.bottom) }) to a.fillType)

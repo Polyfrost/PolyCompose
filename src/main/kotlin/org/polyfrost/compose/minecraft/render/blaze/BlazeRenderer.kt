@@ -33,6 +33,7 @@ import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.textures.GpuTextureView
 import com.mojang.renderpearl.api.textures.FilterMode
+import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.commands.RenderPass
@@ -73,7 +74,6 @@ import net.minecraft.client.renderer.state.gui.GuiRenderState
 //import net.minecraft.client.gui.render.state.GuiRenderState
 //? if < 26.2 {
 /*import net.minecraft.client.renderer.fog.FogRenderer
-import org.polyfrost.compose.minecraft.mixin.render.GameRendererAccessor
 *///?}
 import net.minecraft.locale.Language
 import net.minecraft.util.ARGB
@@ -108,9 +108,6 @@ import org.polyfrost.compose.render.PolyEffect
 import org.polyfrost.compose.render.PolyEffectChain
 import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.minecraft.render.TextureRenderer
-import org.polyfrost.compose.minecraft.mixin.render.BufferBuilderAccessor
-//? if < 26.4
-//import org.polyfrost.compose.minecraft.mixin.render.RenderPipelinesAccessor
 import org.polyfrost.compose.minecraft.profile.EffectGpuTimer
 import org.polyfrost.compose.minecraft.profile.ProfilerHooks
 import org.polyfrost.compose.minecraft.profile.RenderCounters
@@ -142,7 +139,10 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     }
 
     private class Captured(
-        val ops: List<(GuiGraphicsExtractor) -> Unit>, val bitmaps: List<PolyBitmap>, val refs: List<AbstractTextureRef>, val boxes: FloatArray,
+        val ops: List<(GuiGraphicsExtractor) -> Unit>,
+        val bitmaps: List<PolyBitmap>,
+        val refs: List<AbstractTextureRef>,
+        val boxes: FloatArray,
         val movable: Boolean,
     ) {
         var glyphGeneration = GlyphAtlas.generation
@@ -165,7 +165,10 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         val m = mark as IntArray
         val bmps = ArrayList(bitmapLog.subList(m[1], bitmapLog.size))
         return Captured(
-            ArrayList(ops.subList(m[0], ops.size)), bmps, bmps.map(BitmapTextures::get), drawBoxesSince(m[2]),
+            ArrayList(ops.subList(m[0], ops.size)),
+            bmps,
+            bmps.map(BitmapTextures::get),
+            drawBoxesSince(m[2]),
             m[3] == screenCuts && m[4] == screenReads,
         )
     }
@@ -234,7 +237,7 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         bitmapLog.addAll(c.bitmaps)
     }
 
-    private fun onScreen(r: ScreenRectangle) =r.left() >= 0 && r.top() >= 0 && r.right() <= screenW && r.bottom() <= screenH
+    private fun onScreen(r: ScreenRectangle) = r.left() >= 0 && r.top() >= 0 && r.right() <= screenW && r.bottom() <= screenH
 
     private fun onScreen(meshes: List<Mesh>?): Boolean {
         if (meshes.isNullOrEmpty()) return false
@@ -245,15 +248,21 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     private fun shiftWhole(op: (GuiGraphicsExtractor) -> Unit, ix: Int, iy: Int): ((GuiGraphicsExtractor) -> Unit)? {
         val moved = when (op) {
             is MeshOp -> if (op.mesh.glass) return null else MeshOp(op.mesh.shifted(-ix, -iy))
+
             is BakedTextOp -> if (op.meshes.isNullOrEmpty()) return null else op.shifted(-ix, -iy)
+
             is LiveTextOp -> if (op.meshes.isNullOrEmpty()) return null else op.shifted(-ix, -iy)
+
             is OutlineOp -> op.shifted(-ix, -iy)
+
             is ItemOp -> op.shifted(-ix, -iy)
+
             is LayerOp -> {
                 val b = op.bounds
                 if (b.left() <= 0 || b.top() <= 0 || b.right() >= screenW || b.bottom() >= screenH) return null
                 op.moved(-ix, -iy)
             }
+
             else -> return null
         }
         val inside = when (moved) {
@@ -288,7 +297,9 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
 
     override fun writeStateKey() {
         super.writeStateKey()
-        keyAdd(guiScale); keyAdd(screenW.toFloat()); keyAdd(screenH.toFloat())
+        keyAdd(guiScale)
+        keyAdd(screenW.toFloat())
+        keyAdd(screenH.toFloat())
     }
 
     fun matches(guiScale: Float): Boolean {
@@ -341,14 +352,16 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         if (alpha >= 1f) return true
         val from = mark as Int
         val faded = ArrayList<(GuiGraphicsExtractor) -> Unit>(ops.size - from)
-        for (i in from until ops.size) faded += when (val op = ops[i]) {
-            is MeshOp -> MeshOp(op.mesh.faded(alpha))
-            is BakedTextOp -> op.faded(alpha)
-            is LiveTextOp -> op.faded(alpha)
-            is LayerOp -> op.faded(alpha)
-            is LiveOp -> op.faded(alpha)
-            is ItemOp -> op.faded(alpha)
-            else -> return false
+        for (i in from until ops.size) {
+            faded += when (val op = ops[i]) {
+                is MeshOp -> MeshOp(op.mesh.faded(alpha))
+                is BakedTextOp -> op.faded(alpha)
+                is LiveTextOp -> op.faded(alpha)
+                is LayerOp -> op.faded(alpha)
+                is LiveOp -> op.faded(alpha)
+                is ItemOp -> op.faded(alpha)
+                else -> return false
+            }
         }
         for (i in faded.indices) ops[from + i] = faded[i]
         return true
@@ -434,7 +447,16 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     }
 
     private fun textLine(
-        font: Font, line: String, index: Int, x: Float, y: Float, c: Int, shadow: Boolean, scale: Float, literal: Boolean, snapX: Boolean,
+        font: Font,
+        line: String,
+        index: Int,
+        x: Float,
+        y: Float,
+        c: Int,
+        shadow: Boolean,
+        scale: Float,
+        literal: Boolean,
+        snapX: Boolean,
         scissor: ScreenRectangle?,
     ) {
         if (line.isEmpty()) return
@@ -442,8 +464,8 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         val seq = visualOrder(line, literal)
         val formatted = '§' in line
         val baked = if (!keepVertices || (!literal && formatted && line.contains("§k", ignoreCase = true))) null
-            else if (formatted || Language.getInstance().isDefaultRightToLeft) bakeText(font, seq, m, c, shadow, scissor)
-            else GlyphQuads.bake(font, line, m, c, shadow, scissor) ?: bakeText(font, seq, m, c, shadow, scissor)
+        else if (formatted || Language.getInstance().isDefaultRightToLeft) bakeText(font, seq, m, c, shadow, scissor)
+        else GlyphQuads.bake(font, line, m, c, shadow, scissor) ?: bakeText(font, seq, m, c, shadow, scissor)
         ops.add(BakedTextOp(baked, c) { g, color -> vanillaText(g, font, seq, m, color, shadow, scissor) })
     }
 
@@ -460,8 +482,10 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         devicePoint(x + w, y, c, 2)
         devicePoint(x, y + h, c, 4)
         devicePoint(x + w, y + h, c, 6)
-        val x0 = min(min(c[0], c[2]), min(c[4], c[6])); val x1 = max(max(c[0], c[2]), max(c[4], c[6]))
-        val y0 = min(min(c[1], c[3]), min(c[5], c[7])); val y1 = max(max(c[1], c[3]), max(c[5], c[7]))
+        val x0 = min(min(c[0], c[2]), min(c[4], c[6]))
+        val x1 = max(max(c[0], c[2]), max(c[4], c[6]))
+        val y0 = min(min(c[1], c[3]), min(c[5], c[7]))
+        val y1 = max(max(c[1], c[3]), max(c[5], c[7]))
         if (!(x0.isFinite() && y0.isFinite() && x1.isFinite() && y1.isFinite())) return false
         touch(x0, y0, x1, y1)
         // oversized models can reach past their 16x16 slot
@@ -592,7 +616,10 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         val b = boxScratch
         val m = state.rot
         if (m == null) {
-            b[0] = min(x0, x1); b[1] = min(y0, y1); b[2] = max(x0, x1); b[3] = max(y0, y1)
+            b[0] = min(x0, x1)
+            b[1] = min(y0, y1)
+            b[2] = max(x0, x1)
+            b[3] = max(y0, y1)
         } else {
             b[0] = min(m[0] * x0, m[0] * x1) + min(m[1] * y0, m[1] * y1) + m[4]
             b[2] = max(m[0] * x0, m[0] * x1) + max(m[1] * y0, m[1] * y1) + m[4]
@@ -655,8 +682,10 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     private fun projectedOutline(text: String, x: Float, y: Float, color: Int, outlineColor: Int, scale: Float, literal: Boolean) {
         val o = mulAlpha(outlineColor, state.alpha)
         if (o ushr 24 != 0) {
-            for (dy in -1..1) for (dx in -1..1) {
-                if (dx != 0 || dy != 0) projectedText(text, x + dx * scale, y + dy * scale, o, false, scale, literal, true)
+            for (dy in -1..1) {
+                for (dx in -1..1) {
+                    if (dx != 0 || dy != 0) projectedText(text, x + dx * scale, y + dy * scale, o, false, scale, literal, true)
+                }
             }
         }
         projectedText(text, x, y, mulAlpha(color, state.alpha), false, scale, literal, false)
@@ -709,8 +738,15 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         visitRenderables(prepared) { renderable ->
             //~ if >= 26.4 'guiPipeline()' -> 'guiPipeline().pipeline()'
             val p = renderable.guiPipeline().pipeline()
-            if (!isTextPipeline(p)) { unknown = true; return@visitRenderables }
-            if (p !== pipeline || renderable.textureView() !== view) { close(); pipeline = p; view = renderable.textureView() }
+            if (!isTextPipeline(p)) {
+                unknown = true
+                return@visitRenderables
+            }
+            if (p !== pipeline || renderable.textureView() !== view) {
+                close()
+                pipeline = p
+                view = renderable.textureView()
+            }
             renderable.render(pose, cap, FULL_BRIGHT, true)
         }
         if (unknown) return null
@@ -731,18 +767,27 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         }
 
         override fun addVertex(x: Float, y: Float, z: Float) = apply {
-            if (n == colors.size) { colors = colors.copyOf(n * 2); verts = verts.copyOf(n * 8) }
-            verts[n * 4] = x; verts[n * 4 + 1] = y; n++
+            if (n == colors.size) {
+                colors = colors.copyOf(n * 2)
+                verts = verts.copyOf(n * 8)
+            }
+            verts[n * 4] = x
+            verts[n * 4 + 1] = y
+            n++
         }
         override fun addVertex(pose: Matrix4fc, x: Float, y: Float, z: Float): VertexConsumer {
             val v = pose.transformPosition(x, y, z, transformed)
             return addVertex(v.x(), v.y(), v.z())
         }
-        override fun setUv(u: Float, v: Float) = apply { verts[n * 4 - 2] = u; verts[n * 4 - 1] = v }
+        override fun setUv(u: Float, v: Float) = apply {
+            verts[n * 4 - 2] = u
+            verts[n * 4 - 1] = v
+        }
         override fun setColor(color: Int) = apply { colors[n - 1] = color }
         override fun setColor(r: Int, g: Int, b: Int, a: Int) = setColor((a shl 24) or (r shl 16) or (g shl 8) or b)
         override fun setUv1(u: Int, v: Int) = this
         override fun setUv2(u: Int, v: Int) = this
+
         //? if >= 26.3
         override fun setUv3(u: Float, v: Float) = this
         override fun setNormal(x: Float, y: Float, z: Float) = this
@@ -881,8 +926,12 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     }
 
     private inner class LiveOp(
-        private val s: State, private val draw: (PolyRenderer) -> Unit, private val key: IntSupplier? = null,
-        override val box: ScreenRectangle? = null, private val dx: Int = 0, private val dy: Int = 0,
+        private val s: State,
+        private val draw: (PolyRenderer) -> Unit,
+        private val key: IntSupplier? = null,
+        override val box: ScreenRectangle? = null,
+        private val dx: Int = 0,
+        private val dy: Int = 0,
     ) : (GuiGraphicsExtractor) -> Unit, LiveDraw {
         override var gameFrame = false
             private set
@@ -896,7 +945,10 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
 
         fun faded(alpha: Float): LiveOp {
             fadedOp?.let { if (fadedAlpha == alpha) return it }
-            return LiveOp(s.copy().also { it.alpha *= alpha }, draw, key, box, dx, dy).also { fadedOp = it; fadedAlpha = alpha }
+            return LiveOp(s.copy().also { it.alpha *= alpha }, draw, key, box, dx, dy).also {
+                fadedOp = it
+                fadedAlpha = alpha
+            }
         }
 
         override fun shifted(dx: Int, dy: Int): (GuiGraphicsExtractor) -> Unit = LiveOp(s, draw, key, box?.shifted(dx, dy), this.dx + dx, this.dy + dy)
@@ -970,7 +1022,9 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     }
 
     internal class LiveTextOp(
-        val meshes: List<Mesh>?, private val color: IntSupplier, private val alpha: Float,
+        val meshes: List<Mesh>?,
+        private val color: IntSupplier,
+        private val alpha: Float,
         private val base: List<IntArray>? = meshes?.map { it.colors.copyOf() },
         private val fallback: (GuiGraphicsExtractor, Int) -> Unit,
     ) : (GuiGraphicsExtractor) -> Unit {
@@ -992,7 +1046,10 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
 
         fun faded(a: Float): LiveTextOp {
             fadedOp?.let { if (fadedAlpha == a) return it }
-            return LiveTextOp(meshes?.map { it.detached() }, color, alpha * a, base, fallback).also { fadedOp = it; fadedAlpha = a }
+            return LiveTextOp(meshes?.map { it.detached() }, color, alpha * a, base, fallback).also {
+                fadedOp = it
+                fadedAlpha = a
+            }
         }
 
         fun changed(): Boolean {
@@ -1013,7 +1070,7 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
             for (k in meshes.indices) {
                 if (rewrite) {
                     val dst = meshes[k].colors
-                    val src = base!![k]
+                    val src = checkNotNull(base)[k]
                     for (i in dst.indices) dst[i] = if (src[i] and 0xFFFFFF == 0xFFFFFF) c else sc
                 }
                 RenderCounters.batch(meshes[k].vertexCount)
@@ -1024,7 +1081,9 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     }
 
     internal class BakedTextOp(
-        val meshes: List<Mesh>?, private val color: Int, private val draw: (GuiGraphicsExtractor, Int) -> Unit,
+        val meshes: List<Mesh>?,
+        private val color: Int,
+        private val draw: (GuiGraphicsExtractor, Int) -> Unit,
     ) : (GuiGraphicsExtractor) -> Unit {
         fun shifted(dx: Int, dy: Int) = BakedTextOp(meshes?.map { it.shifted(dx, dy) }, color) { g, c -> shiftedDraw(g, dx, dy) { draw(it, c) } }
 
@@ -1040,7 +1099,10 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
 
         fun faded(alpha: Float): BakedTextOp {
             fadedOp?.let { if (fadedAlpha == alpha) return it }
-            return BakedTextOp(meshes?.map { it.faded(alpha) }, ColorMath.alphaMul(color, alpha), draw).also { fadedOp = it; fadedAlpha = alpha }
+            return BakedTextOp(meshes?.map { it.faded(alpha) }, ColorMath.alphaMul(color, alpha), draw).also {
+                fadedOp = it
+                fadedAlpha = alpha
+            }
         }
 
         override fun invoke(g: GuiGraphicsExtractor) {
@@ -1066,9 +1128,13 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         internal val backdrop: BackdropSpec? = null,
     ) : GuiElementRenderState {
         @JvmField var gpu: Any? = null
+
         @JvmField var gpuVertex = 0
+
         @JvmField var lastDrawn = 0
+
         @JvmField var lastDrawnNanos = 0L
+
         @JvmField var lastPass = 0
         private var drawn = false
         private var fadedMesh: Mesh? = null
@@ -1121,12 +1187,18 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
                 val verts = FloatArray(n * 4)
                 val colors = IntArray(n)
                 var o = 0
-                var l = Int.MAX_VALUE; var t = Int.MAX_VALUE; var r = Int.MIN_VALUE; var b = Int.MIN_VALUE
+                var l = Int.MAX_VALUE
+                var t = Int.MAX_VALUE
+                var r = Int.MIN_VALUE
+                var b = Int.MIN_VALUE
                 for (m in list) {
                     System.arraycopy(m.verts, 0, verts, o * 4, m.colors.size * 4)
                     System.arraycopy(m.colors, 0, colors, o, m.colors.size)
                     o += m.colors.size
-                    l = min(l, m.bounds.left()); t = min(t, m.bounds.top()); r = max(r, m.bounds.right()); b = max(b, m.bounds.bottom())
+                    l = min(l, m.bounds.left())
+                    t = min(t, m.bounds.top())
+                    r = max(r, m.bounds.right())
+                    b = max(b, m.bounds.bottom())
                 }
                 return Mesh(first.pipeline, first.textureSetup, first.pose, verts, colors, ScreenRectangle(l, t, r - l, b - t), true, first.scissor, first.lightmap)
             }
@@ -1140,18 +1212,18 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
                 *///?}
                 return
             }
-            val b = consumer as? BufferBuilderAccessor
-            val before = b?.`polycompose$getVertices`() ?: 0
+            val b = consumer as? BufferBuilder
+            val before = b?.vertices ?: 0
             for (i in colors.indices) {
                 val o = i * 4
                 vertex(consumer, verts[o], verts[o + 1], verts[o + 2], verts[o + 3], colors[i])
             }
             val again = drawn
             drawn = true
-            if (keep && again && b != null && b.`polycompose$getVertices`() - before == colors.size && b.`polycompose$getElementsToFill`() == 0) {
-                val size = b.`polycompose$getVertexSize`()
+            if (keep && again && b != null && b.vertices - before == colors.size && b.elementsToFill == 0) {
+                val size = b.vertexSize
                 val len = colors.size * size
-                val ptr = b.`polycompose$getVertexPointer`() + size - len
+                val ptr = b.vertexPointer + size - len
                 KeptMeshes.capture(this, ptr, len)
             }
         }
@@ -1164,6 +1236,7 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         //? if >= 26.4 {
         override fun pipeline() = guiPipelineOf(renderPipeline())
         fun renderPipeline(): RenderPipeline = if (gpu != null) keptPipeline ?: KeptMeshes.pipeline(pipeline).also { keptPipeline = it } else pipeline
+
         //?} else
         //override fun pipeline() = if (gpu != null) keptPipeline ?: KeptMeshes.pipeline(pipeline).also { keptPipeline = it } else pipeline
         override fun textureSetup() = textureSetup
@@ -1176,9 +1249,11 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
             val ms = meshes
             val captured = ms[0].gpu != null
             var uniform = true
-            for (i in 1 until ms.size) if ((ms[i].gpu != null) != captured) {
-                uniform = false
-                break
+            for (i in 1 until ms.size) {
+                if ((ms[i].gpu != null) != captured) {
+                    uniform = false
+                    break
+                }
             }
             if (uniform) {
                 for (i in ms.indices) RenderCounters.batch(ms[i].vertexCount)
@@ -1240,13 +1315,18 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
 
         private fun setBox(g: Int, r: ScreenRectangle) {
             val o = g * 4
-            box[o] = r.left(); box[o + 1] = r.top(); box[o + 2] = r.right(); box[o + 3] = r.bottom()
+            box[o] = r.left()
+            box[o + 1] = r.top()
+            box[o + 2] = r.right()
+            box[o + 3] = r.bottom()
         }
 
         private fun unionBox(g: Int, r: ScreenRectangle) {
             val o = g * 4
-            box[o] = min(box[o], r.left()); box[o + 1] = min(box[o + 1], r.top())
-            box[o + 2] = max(box[o + 2], r.right()); box[o + 3] = max(box[o + 3], r.bottom())
+            box[o] = min(box[o], r.left())
+            box[o + 1] = min(box[o + 1], r.top())
+            box[o + 2] = max(box[o + 2], r.right())
+            box[o + 3] = max(box[o + 3], r.bottom())
         }
 
         private fun overlaps(g: Int, r: ScreenRectangle): Boolean {
@@ -1367,7 +1447,7 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
             val latest = HashMap<Any, Int>()
             val grid = OverlapGrid()
             fun emit() {
-                for (i in buckets.indices) out.add(fixed[i] ?: buckets[i]!!.let { MeshOp(if (it.size == 1) it[0] else Mesh.merge(it)) })
+                for (i in buckets.indices) out.add(fixed[i] ?: checkNotNull(buckets[i]).let { MeshOp(if (it.size == 1) it[0] else Mesh.merge(it)) })
                 buckets.clear()
                 fixed.clear()
                 latest.clear()
@@ -1378,7 +1458,7 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
                 val key = m.mergeKey()
                 val target = if (key == null) -1 else latest[key] ?: -1
                 if (target >= 0 && target >= grid.highest(bounds, target)) {
-                    buckets[target]!!.add(m)
+                    checkNotNull(buckets[target]).add(m)
                     grid.add(bounds, target)
                     return
                 }
@@ -1419,7 +1499,7 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
 }
 
 internal object PolyGuiPipelines {
-    //~ if >= 26.4 'RenderPipelinesAccessor.`polycompose$getGuiTexturedSnippet`()' -> 'GuiSnippets.textured'
+    //~ if >= 26.4 'RenderPipelines.GUI_TEXTURED_SNIPPET' -> 'GuiSnippets.textured'
     val snippet: RenderPipeline.Snippet = RenderPipeline.builder(GuiSnippets.textured)
         //? if >= 26.3 {
         .withVertexShader(Identifier.fromNamespaceAndPath("polycompose", "core/poly_gui"))
@@ -1481,7 +1561,11 @@ internal object BlendPipelines {
 }
 
 private data class MergeKey(
-    val pipeline: RenderPipeline, val textureSetup: TextureSetup, val pose: Matrix3x2f, val scissor: ScreenRectangle?, val lightmap: Boolean,
+    val pipeline: RenderPipeline,
+    val textureSetup: TextureSetup,
+    val pose: Matrix3x2f,
+    val scissor: ScreenRectangle?,
+    val lightmap: Boolean,
 )
 
 private class OverlapGrid {
@@ -1556,15 +1640,24 @@ private fun vanillaText(g: GuiGraphicsExtractor, font: Font, seq: FormattedCharS
 }
 
 internal class ItemOp(
-    private val stack: ItemStack, private val pose: Matrix3x2f, private val scissor: ScreenRectangle?, private val color: Int, val bounds: ScreenRectangle,
-    private val warp: FloatArray? = null, private val reservePx: Float = 0f, private val cut: GuiItemCut? = null,
+    private val stack: ItemStack,
+    private val pose: Matrix3x2f,
+    private val scissor: ScreenRectangle?,
+    private val color: Int,
+    val bounds: ScreenRectangle,
+    private val warp: FloatArray? = null,
+    private val reservePx: Float = 0f,
+    private val cut: GuiItemCut? = null,
 ) : (GuiGraphicsExtractor) -> Unit {
     private var fadedOp: ItemOp? = null
     private var fadedAlpha = Float.NaN
 
     fun faded(alpha: Float): ItemOp {
         fadedOp?.let { if (fadedAlpha == alpha) return it }
-        return ItemOp(stack, pose, scissor, ColorMath.fadeColor(color, alpha, true), bounds, warp, reservePx, cut?.faded(alpha)).also { fadedOp = it; fadedAlpha = alpha }
+        return ItemOp(stack, pose, scissor, ColorMath.fadeColor(color, alpha, true), bounds, warp, reservePx, cut?.faded(alpha)).also {
+            fadedOp = it
+            fadedAlpha = alpha
+        }
     }
 
     fun shifted(dx: Int, dy: Int) =
@@ -1638,9 +1731,17 @@ private inline fun visitRenderables(prepared: Font.PreparedText, crossinline acc
 
 private object GlyphQuads {
     private class Glyph(
-        val advance: Float, val pipeline: RenderPipeline?, val view: GpuTextureView?,
-        val left: Float, val right: Float, val up: Float, val down: Float,
-        val u0: Float, val u1: Float, val v0: Float, val v1: Float,
+        val advance: Float,
+        val pipeline: RenderPipeline?,
+        val view: GpuTextureView?,
+        val left: Float,
+        val right: Float,
+        val up: Float,
+        val down: Float,
+        val u0: Float,
+        val u1: Float,
+        val v0: Float,
+        val v1: Float,
     )
 
     private val UNSUPPORTED = Glyph(0f, null, null, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
@@ -1662,7 +1763,10 @@ private object GlyphQuads {
         val prepared = font.prepareText(FormattedCharSequence.forward(str, Style.EMPTY), 0f, 0f, -1, true, false, 0)
         var found: TextRenderable? = null
         var count = 0
-        visitRenderables(prepared) { found = it; count++ }
+        visitRenderables(prepared) {
+            found = it
+            count++
+        }
         val r = found ?: return if (count == 0) Glyph(advance, null, null, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f) else UNSUPPORTED
         //~ if >= 26.4 'guiPipeline()' -> 'guiPipeline().pipeline()'
         if (count != 1 || !isTextPipeline(r.guiPipeline().pipeline())) return UNSUPPORTED
@@ -1670,8 +1774,14 @@ private object GlyphQuads {
         r.render(Matrix4f(), cap, FULL_BRIGHT, true)
         if (cap.n != 8) return UNSUPPORTED
         val v = cap.verts
-        val l = v[16]; val up = v[17]; val down = v[21]; val rt = v[24]
-        val u0 = v[18]; val v0 = v[19]; val v1 = v[23]; val u1 = v[26]
+        val l = v[16]
+        val up = v[17]
+        val down = v[21]
+        val rt = v[24]
+        val u0 = v[18]
+        val v0 = v[19]
+        val v1 = v[23]
+        val u1 = v[26]
         val main = floatArrayOf(l, up, u0, v0, l, down, u0, v1, rt, down, u1, v1, rt, up, u1, v0)
         val shadow = floatArrayOf(1f + l, 1f + up, u0, v0, 1f + l, 1f + down, u0, v1, 1f + rt, 1f + down, u1, v1, 1f + rt, 1f + up, u1, v0)
         for (i in 0 until 16) if (v[i] != shadow[i] || v[16 + i] != main[i]) return UNSUPPORTED
@@ -1680,27 +1790,39 @@ private object GlyphQuads {
     }
 
     fun bake(font: Font, line: String, m: Matrix3x2f, color: Int, shadow: Boolean, scissor: ScreenRectangle?, keep: Boolean = true): List<BlazeRenderer.Mesh>? {
-        if (this.font !== font) { glyphs.fill(null); this.font = font }
+        if (this.font !== font) {
+            glyphs.fill(null)
+            this.font = font
+        }
         for (ch in line) {
             if (ch.code >= 0x590) return null
             val g = glyph(font, ch)
             if (g === UNSUPPORTED) return null
-            if (g.view?.isClosed == true) { glyphs.fill(null); return null }
+            if (g.view?.isClosed == true) {
+                glyphs.fill(null)
+                return null
+            }
         }
         val shadowColor = ARGB.scaleRGB(color, 0.25f)
         val so = if (shadow) 1f else 0f
-        var left = Float.MAX_VALUE; var top = Float.MAX_VALUE; var right = -Float.MAX_VALUE; var bottom = -Float.MAX_VALUE
+        var left = Float.MAX_VALUE
+        var top = Float.MAX_VALUE
+        var right = -Float.MAX_VALUE
+        var bottom = -Float.MAX_VALUE
         var pen = 0f
         for (ch in line) {
-            val g = glyphs[ch.code]!!
+            val g = checkNotNull(glyphs[ch.code])
             if (g.pipeline != null) {
-                left = min(left, pen + g.left); top = min(top, 0f + g.up)
-                right = max(right, pen + g.right + so); bottom = max(bottom, 0f + g.down + so)
+                left = min(left, pen + g.left)
+                top = min(top, 0f + g.up)
+                right = max(right, pen + g.right + so)
+                bottom = max(bottom, 0f + g.down + so)
             }
             pen += g.advance
         }
         if (left >= right || top >= bottom) return emptyList()
-        val l = floor(left).toInt(); val t = floor(top).toInt()
+        val l = floor(left).toInt()
+        val t = floor(top).toInt()
         var bounds = ScreenRectangle(l, t, ceil(right).toInt() - l, ceil(bottom).toInt() - t).transformMaxBounds(m)
         if (scissor != null) bounds = scissor.intersection(bounds) ?: return emptyList()
         val pose = Matrix4f().mul(m)
@@ -1717,10 +1839,14 @@ private object GlyphQuads {
         }
         pen = 0f
         for (ch in line) {
-            val g = glyphs[ch.code]!!
+            val g = checkNotNull(glyphs[ch.code])
             val p = g.pipeline
             if (p != null) {
-                if (p !== pipeline || g.view !== view) { close(); pipeline = p; view = g.view }
+                if (p !== pipeline || g.view !== view) {
+                    close()
+                    pipeline = p
+                    view = g.view
+                }
                 if (shadow) quad(cap, pose, pen + 1f, 0f + 1f, g, shadowColor)
                 quad(cap, pose, pen, 0f, g, color)
             }
@@ -1731,7 +1857,10 @@ private object GlyphQuads {
     }
 
     private fun quad(cap: BlazeRenderer.GlyphCapture, pose: Matrix4f, x: Float, y: Float, g: Glyph, color: Int) {
-        val x0 = x + g.left; val x1 = x + g.right; val y0 = y + g.up; val y1 = y + g.down
+        val x0 = x + g.left
+        val x1 = x + g.right
+        val y0 = y + g.up
+        val y1 = y + g.down
         cap.addVertex(pose, x0, y0, 0f).setColor(color).setUv(g.u0, g.v0)
         cap.addVertex(pose, x0, y1, 0f).setColor(color).setUv(g.u0, g.v1)
         cap.addVertex(pose, x1, y1, 0f).setColor(color).setUv(g.u1, g.v1)
@@ -1926,7 +2055,7 @@ private fun renderGui(renderer: GuiRenderer, rt: RenderTarget, itemRenderSizePx:
         //? if >= 26.2 {
         renderer.render()
         //?} else {
-        /*renderer.render((Minecraft.getInstance().gameRenderer as GameRendererAccessor).`polycompose$getFogRenderer`().getBuffer(FogRenderer.FogMode.NONE))
+        /*renderer.render(Minecraft.getInstance().gameRenderer.fogRenderer.getBuffer(FogRenderer.FogMode.NONE))
         *///?}
     } finally {
         GuiTargetRedirect.itemRenderSizePx = previousSize
@@ -1940,8 +2069,18 @@ private fun renderGui(renderer: GuiRenderer, rt: RenderTarget, itemRenderSizePx:
 }
 
 private fun compositeMesh(
-    view: GpuTextureView, rt: RenderTarget, pose: Matrix3x2f, x0: Float, y0: Float, x1: Float, y1: Float,
-    w: Float, h: Float, color: Int, bounds: ScreenRectangle, scissor: ScreenRectangle?,
+    view: GpuTextureView,
+    rt: RenderTarget,
+    pose: Matrix3x2f,
+    x0: Float,
+    y0: Float,
+    x1: Float,
+    y1: Float,
+    w: Float,
+    h: Float,
+    color: Int,
+    bounds: ScreenRectangle,
+    scissor: ScreenRectangle?,
     pipeline: RenderPipeline = PolyGuiPipelines.premultiplied,
 ): BlazeRenderer.Mesh {
     val u1 = w / rt.width
@@ -1956,6 +2095,7 @@ internal object OffscreenGuiRenderers {
     //? if >= 26.2 {
     private const val MAX_RENDERS_PER_FRAME = Int.MAX_VALUE
     private const val SPREAD_SLOTS = 0
+
     //?} else {
     /*private const val MAX_RENDERS_PER_FRAME = 3
     private const val SPREAD_SLOTS = 8
@@ -1993,7 +2133,10 @@ internal object OffscreenGuiRenderers {
     fun acquire(mc: Minecraft): Slot {
         val least = slots.minByOrNull { if (it.held) Int.MAX_VALUE else it.renders }
         val slot = least?.takeUnless { it.held || it.renders >= MAX_RENDERS_PER_FRAME || (it.renders > 0 && slots.size < spreadSlots) }
-            ?: GuiRenderState().let { (it as? GnetumOffscreenState)?.`polycompose$markOffscreen`(); Slot(it, create(mc, it)) }.also(slots::add)
+            ?: GuiRenderState().let {
+                (it as? GnetumOffscreenState)?.`polycompose$markOffscreen`()
+                Slot(it, create(mc, it))
+            }.also(slots::add)
         slot.held = true
         slot.renders++
         slot.lastFrame = frame
@@ -2025,9 +2168,9 @@ private const val TEXT_LIGHTMAP = false
 interface KeptMeshScissor {
     //? if >= 26.4 {
     // false when the area is empty, so the draw is skipped
-    fun `polycompose$enableScissor`(area: ScreenRectangle, pass: RenderPass): Boolean
+    fun `polycompose$enableScissor`(area: ScreenRectangle, pass: RenderPass): Boolean = injected()
     //?} else
-    //fun `polycompose$enableScissor`(area: ScreenRectangle, pass: RenderPass)
+    //fun `polycompose$enableScissor`(area: ScreenRectangle, pass: RenderPass): Unit = injected()
 }
 
 internal object KeptMeshes {
@@ -2071,18 +2214,19 @@ internal object KeptMeshes {
         //?} else
         //.withBlend(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA).build()
 
-    //~ if >= 26.4 'RenderPipelinesAccessor.`polycompose$getGuiTextSnippet`()' -> 'GuiSnippets.text'
+    //~ if >= 26.4 'RenderPipelines.GUI_TEXT_SNIPPET' -> 'GuiSnippets.text'
     private val textSnippet = GuiSnippets.text
+
     //? if >= 26.3 {
     private val text = RenderPipeline.builder(textSnippet).withLocation("pipeline/polycompose_gui_text_kept").build()
     private val textGrayscale = RenderPipeline.builder(textSnippet).withLocation("pipeline/polycompose_gui_text_grayscale_kept").withShaderDefine("IS_GRAYSCALE").build()
     //?} elif >= 26.2 {
-        /*private val text = RenderPipeline.builder(textSnippet).withLocation("pipeline/polycompose_gui_text_kept")
+    /*private val text = RenderPipeline.builder(textSnippet).withLocation("pipeline/polycompose_gui_text_kept")
         .withVertexShader("core/text").withFragmentShader("core/text").build()
     private val textGrayscale = RenderPipeline.builder(textSnippet).withLocation("pipeline/polycompose_gui_text_grayscale_kept")
         .withVertexShader("core/text").withFragmentShader("core/text").withShaderDefine("IS_GRAYSCALE").build()
     *///?} else {
-    /*    private val fogSnippet = RenderPipelinesAccessor.`polycompose$getFogSnippet`()
+    /*private val fogSnippet = RenderPipelines.FOG_SNIPPET
     private val text = RenderPipeline.builder(textSnippet, fogSnippet).withLocation("pipeline/polycompose_gui_text_kept")
         .withVertexShader("core/rendertype_text").withFragmentShader("core/rendertype_text").withSampler("Sampler0").withSampler("Sampler2").build()
     private val textGrayscale = RenderPipeline.builder(textSnippet, fogSnippet).withLocation("pipeline/polycompose_gui_text_intensity_kept")
@@ -2093,15 +2237,19 @@ internal object KeptMeshes {
 
     fun pipeline(vanilla: RenderPipeline) = when {
         vanilla === PolyGuiPipelines.premultiplied -> premultiplied
+
         //~ if >= 26.4 'RenderPipelines.GUI_TEXT' -> 'GuiPipeline.TEXT.pipeline()'
         vanilla === GuiPipeline.TEXT.pipeline() -> text
+
         //? if >= 26.4 {
         vanilla === GuiPipeline.TEXT_GRAYSCALE.pipeline() -> textGrayscale
+
         //?} else {
         /*//~ if >= 26.2 'GUI_TEXT_INTENSITY' -> 'GUI_TEXT_GRAYSCALE'
         vanilla === RenderPipelines.GUI_TEXT_GRAYSCALE -> textGrayscale
         *///?}
         BlendPipelines.owns(vanilla) -> vanilla
+
         else -> straight
     }
 
@@ -2157,7 +2305,10 @@ internal object KeptMeshes {
             for (i in 0 until blocks) {
                 if (counts[i] < n) continue
                 val at = starts[i]
-                if (counts[i] == n) remove(i) else { starts[i] += n; counts[i] -= n }
+                if (counts[i] == n) remove(i) else {
+                    starts[i] += n
+                    counts[i] -= n
+                }
                 live++
                 return at
             }
@@ -2171,9 +2322,18 @@ internal object KeptMeshes {
             val joinPrev = i > 0 && starts[i - 1] + counts[i - 1] == at
             val joinNext = i < blocks && at + n == starts[i]
             when {
-                joinPrev && joinNext -> { counts[i - 1] += n + counts[i]; remove(i) }
+                joinPrev && joinNext -> {
+                    counts[i - 1] += n + counts[i]
+                    remove(i)
+                }
+
                 joinPrev -> counts[i - 1] += n
-                joinNext -> { starts[i] = at; counts[i] += n }
+
+                joinNext -> {
+                    starts[i] = at
+                    counts[i] += n
+                }
+
                 else -> insert(i, at, n)
             }
         }
@@ -2208,7 +2368,10 @@ internal object KeptMeshes {
         var at = -1
         for (a in list) {
             at = a.alloc(n)
-            if (at >= 0) { arena = a; break }
+            if (at >= 0) {
+                arena = a
+                break
+            }
         }
         if (arena == null) {
             arena = Arena(stride, max(ARENA_BYTES / stride, n))
@@ -2249,7 +2412,7 @@ internal object KeptMeshes {
         (byDraw[draw] ?: list().also { byDraw[draw] = it }).add(mesh)
     }
     //?} else {
-    /*    private val byIndex = HashMap<Int, ArrayList<BlazeRenderer.Mesh>>()
+    /*private val byIndex = HashMap<Int, ArrayList<BlazeRenderer.Mesh>>()
 
     @JvmStatic
     fun added(index: Int, element: GuiElementRenderState) {
@@ -2268,7 +2431,7 @@ internal object KeptMeshes {
     @JvmStatic
     fun recorded(draws: List<*>) {
         if (byIndex.isEmpty()) return
-        for ((i, meshes) in byIndex) byDraw[draws[i]!!] = meshes
+        for ((i, meshes) in byIndex) byDraw[checkNotNull(draws[i])] = meshes
         byIndex.clear()
     }
     *///?}
@@ -2550,7 +2713,10 @@ internal class Recording(private val coalesce: Boolean = true, private val coale
 }
 
 internal class LayerOp private constructor(
-    private val ops: List<(GuiGraphicsExtractor) -> Unit>, private val alpha: Float, private val guiScale: Float, val bounds: ScreenRectangle,
+    private val ops: List<(GuiGraphicsExtractor) -> Unit>,
+    private val alpha: Float,
+    private val guiScale: Float,
+    val bounds: ScreenRectangle,
     private val effect: LayerEffect? = null,
     private val mode: Int = PolyRenderer.BLEND_SRC_OVER,
 ) : (GuiGraphicsExtractor) -> Unit {
@@ -2588,7 +2754,10 @@ internal class LayerOp private constructor(
 
     fun faded(a: Float): LayerOp {
         fadedOp?.let { if (fadedAlpha == a) return it }
-        return LayerOp(ops, alpha * a, guiScale, bounds, effect, mode).also { fadedOp = it; fadedAlpha = a }
+        return LayerOp(ops, alpha * a, guiScale, bounds, effect, mode).also {
+            fadedOp = it
+            fadedAlpha = a
+        }
     }
 
     private fun stale(): Boolean = dynamic && anyIndexed(ops) { stale(it) }
@@ -2629,7 +2798,10 @@ internal class LayerOp private constructor(
         val gs = McWindow.guiScale()
         val w = bounds.width() * gs
         val h = bounds.height() * gs
-        val offscreen = target ?: acquire(w, h).also { target = it; active.add(this) }
+        val offscreen = target ?: acquire(w, h).also {
+            target = it
+            active.add(this)
+        }
         val current = offscreen.target
         if (!offscreen.resolve(PolyTessellator.layerTargetSize(current?.width ?: 0, w), PolyTessellator.layerTargetSize(current?.height ?: 0, h))) return null
         val rt = offscreen.target ?: return null
@@ -2656,7 +2828,10 @@ internal class LayerOp private constructor(
             }
         }
         val a = ColorMath.alphaByte(alpha)
-        val l = bounds.left() + ox; val t = bounds.top() + oy; val r = bounds.right() + ox; val b = bounds.bottom() + oy
+        val l = bounds.left() + ox
+        val t = bounds.top() + oy
+        val r = bounds.right() + ox
+        val b = bounds.bottom() + oy
         val box = if (ox == 0f && oy == 0f) bounds else bounds.shifted(-ox.roundToInt(), -oy.roundToInt())
         val pipeline = if (mode == PolyRenderer.BLEND_SRC_OVER) PolyGuiPipelines.premultiplied else BlendPipelines.of(mode, true)
         return compositeMesh(view, shown, Matrix3x2f(), l, t, r, b, w.toFloat(), h.toFloat(), a * 0x01010101, box, null, pipeline)
@@ -2735,34 +2910,46 @@ internal class LayerOp private constructor(
         }
 
         fun of(
-            ops: List<(GuiGraphicsExtractor) -> Unit>, alpha: Float, guiScale: Float, screenW: Int, screenH: Int, effect: LayerEffect? = null,
+            ops: List<(GuiGraphicsExtractor) -> Unit>,
+            alpha: Float,
+            guiScale: Float,
+            screenW: Int,
+            screenH: Int,
+            effect: LayerEffect? = null,
             mode: Int = PolyRenderer.BLEND_SRC_OVER,
         ): LayerOp? {
             val screen = ScreenRectangle(0, 0, screenW, screenH)
             fun full() = LayerOp(ops, alpha, guiScale, screen, effect, mode)
             var bounds: ScreenRectangle? = null
-            fun add(b: ScreenRectangle) { bounds = bounds?.let { rectUnion(it, b) } ?: b }
-            for (i in ops.indices) when (val op = ops[i]) {
-                is BlazeRenderer.MeshOp -> add(op.mesh.bounds())
-                is BlazeRenderer.BakedTextOp -> op.meshes?.forEach { add(it.bounds()) } ?: return full()
-                is BlazeRenderer.LiveTextOp -> op.meshes?.forEach { add(it.bounds()) } ?: return full()
-                is LayerOp -> add(op.bounds)
-                is ItemOp -> add(op.bounds)
-                is LiveDraw -> add(op.box ?: return full())
-                is OutlineOp -> add(op.bounds)
-                else -> return full()
+            fun add(b: ScreenRectangle) {
+                bounds = bounds?.let { rectUnion(it, b) } ?: b
+            }
+            for (i in ops.indices) {
+                when (val op = ops[i]) {
+                    is BlazeRenderer.MeshOp -> add(op.mesh.bounds())
+                    is BlazeRenderer.BakedTextOp -> op.meshes?.forEach { add(it.bounds()) } ?: return full()
+                    is BlazeRenderer.LiveTextOp -> op.meshes?.forEach { add(it.bounds()) } ?: return full()
+                    is LayerOp -> add(op.bounds)
+                    is ItemOp -> add(op.bounds)
+                    is LiveDraw -> add(op.box ?: return full())
+                    is OutlineOp -> add(op.bounds)
+                    else -> return full()
+                }
             }
             if (effect != null) {
                 val pad = effect.chain.outset * effect.scale
-                val l = floor((effect.x0 - pad) / guiScale).toInt(); val t = floor((effect.y0 - pad) / guiScale).toInt()
-                val r = ceil((effect.x1 + pad) / guiScale).toInt(); val b = ceil((effect.y1 + pad) / guiScale).toInt()
+                val l = floor((effect.x0 - pad) / guiScale).toInt()
+                val t = floor((effect.y0 - pad) / guiScale).toInt()
+                val r = ceil((effect.x1 + pad) / guiScale).toInt()
+                val b = ceil((effect.y1 + pad) / guiScale).toInt()
                 if (r > l && b > t) add(ScreenRectangle(l, t, r - l, b - t))
                 val grow = ceil(pad / guiScale).toInt() + 1
                 bounds = bounds?.let { ScreenRectangle(it.left() - grow, it.top() - grow, it.width() + grow * 2, it.height() + grow * 2) }
             }
             val b = bounds?.intersection(screen) ?: return null
             if (b.width() <= 0 || b.height() <= 0) return null
-            val dx = b.left(); val dy = b.top()
+            val dx = b.left()
+            val dy = b.top()
             return LayerOp(ops.map { shiftOp(it, dx, dy) }, alpha, guiScale, b, effect?.local(dx * guiScale, dy * guiScale), mode)
         }
 
@@ -2784,7 +2971,7 @@ internal class LayerOp private constructor(
         }
 
         private fun acquire(w: Int, h: Int): OffscreenTarget {
-            val fit = pool.filter { it.target?.let { t -> t.width >= w && t.height >= h } == true }.minByOrNull { it.target!!.let { t -> t.width * t.height } }
+            val fit = pool.filter { it.target?.let { t -> t.width >= w && t.height >= h } == true }.minByOrNull { checkNotNull(it.target).let { t -> t.width * t.height } }
             if (fit != null) return fit.also { pool.remove(it) }
             return pool.removeLastOrNull() ?: OffscreenTarget(depth = false)
         }
@@ -2800,12 +2987,12 @@ internal class LayerOp private constructor(
             }
             idle?.forEach(LayerOp::release)
         }
-
     }
 }
 
 internal fun rectUnion(a: ScreenRectangle, b: ScreenRectangle): ScreenRectangle {
-    val l = min(a.left(), b.left()); val t = min(a.top(), b.top())
+    val l = min(a.left(), b.left())
+    val t = min(a.top(), b.top())
     return ScreenRectangle(l, t, max(a.right(), b.right()) - l, max(a.bottom(), b.bottom()) - t)
 }
 
@@ -2824,8 +3011,13 @@ internal interface LiveDraw {
 }
 
 private class OutlineOp(
-    private val outline: McOutlines.Outline, private val pose: Matrix3x2f, private val x0: Float, private val y0: Float,
-    private val color: Int, val bounds: ScreenRectangle, private val scissor: ScreenRectangle?,
+    private val outline: McOutlines.Outline,
+    private val pose: Matrix3x2f,
+    private val x0: Float,
+    private val y0: Float,
+    private val color: Int,
+    val bounds: ScreenRectangle,
+    private val scissor: ScreenRectangle?,
 ) : (GuiGraphicsExtractor) -> Unit {
     val animated: Boolean get() = outline.obfuscated
     private var mesh: BlazeRenderer.Mesh? = null
@@ -2834,7 +3026,13 @@ private class OutlineOp(
     private var meshH = 0
 
     fun shifted(dx: Int, dy: Int) = OutlineOp(
-        outline, Matrix3x2f().translation(-dx.toFloat(), -dy.toFloat()).mul(pose), x0, y0, color, bounds.shifted(dx, dy), scissor?.shifted(dx, dy),
+        outline,
+        Matrix3x2f().translation(-dx.toFloat(), -dy.toFloat()).mul(pose),
+        x0,
+        y0,
+        color,
+        bounds.shifted(dx, dy),
+        scissor?.shifted(dx, dy),
     )
 
     override fun invoke(g: GuiGraphicsExtractor) {
@@ -2885,7 +3083,7 @@ private fun shiftedDraw(g: GuiGraphicsExtractor, dx: Int, dy: Int, draw: (GuiGra
 }
 
 private inline fun stacking(gfx: GuiGraphicsExtractor, draw: () -> Unit) {
-    val stacking = gfx.guiRenderState as StackingGuiRenderState
+    val stacking = gfx.guiRenderState
     stacking.`polycompose$setStacking`(true)
     try {
         draw()
@@ -3059,10 +3257,15 @@ internal object BitmapTextures {
             NativeImage.read(bytes).use { img ->
                 val w = img.width
                 val px = ByteArray(w * img.height * 4)
-                for (y in 0 until img.height) for (x in 0 until w) {
-                    val c = img.getPixel(x, y)
-                    val o = (y * w + x) * 4
-                    px[o] = (c shr 16).toByte(); px[o + 1] = (c shr 8).toByte(); px[o + 2] = c.toByte(); px[o + 3] = (c ushr 24).toByte()
+                for (y in 0 until img.height) {
+                    for (x in 0 until w) {
+                        val c = img.getPixel(x, y)
+                        val o = (y * w + x) * 4
+                        px[o] = (c shr 16).toByte()
+                        px[o + 1] = (c shr 8).toByte()
+                        px[o + 2] = c.toByte()
+                        px[o + 3] = (c ushr 24).toByte()
+                    }
                 }
                 PolyBitmap(w, img.height, px)
             }

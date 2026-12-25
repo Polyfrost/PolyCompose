@@ -177,6 +177,7 @@ internal class McContentSlot {
                 hasContent = false
                 updateAvailable(false)
             }
+
             drawn && target.hasContent -> {
                 failures = 0
                 if (!hasContent) contentSince = now
@@ -185,6 +186,7 @@ internal class McContentSlot {
                 updateAvailable(true)
                 bump(now)
             }
+
             else -> {
                 hasContent = false
                 updateAvailable(false)

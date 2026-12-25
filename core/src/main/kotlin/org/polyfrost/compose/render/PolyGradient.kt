@@ -106,7 +106,10 @@ public sealed class PolyGradient {
                 val c = sample(sqrt(dx * dx + dy * dy))
                 for (k in 0 until 4) {
                     val i = ((if (k < 2) y else n - 1 - y) * n + (if (k and 1 == 0) x else n - 1 - x)) * 4
-                    px[i] = (c shr 16).toByte(); px[i + 1] = (c shr 8).toByte(); px[i + 2] = c.toByte(); px[i + 3] = (c ushr 24).toByte()
+                    px[i] = (c shr 16).toByte()
+                    px[i + 1] = (c shr 8).toByte()
+                    px[i + 2] = c.toByte()
+                    px[i + 3] = (c ushr 24).toByte()
                 }
             }
         }
@@ -144,10 +147,15 @@ public sealed class PolyGradient {
 
     private inline fun rasterize(w: Int, h: Int, argb: (Int, Int) -> Int): PolyBitmap {
         val px = ByteArray(w * h * 4)
-        for (y in 0 until h) for (x in 0 until w) {
-            val c = argb(x, y)
-            val o = (y * w + x) * 4
-            px[o] = (c shr 16).toByte(); px[o + 1] = (c shr 8).toByte(); px[o + 2] = c.toByte(); px[o + 3] = (c ushr 24).toByte()
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                val c = argb(x, y)
+                val o = (y * w + x) * 4
+                px[o] = (c shr 16).toByte()
+                px[o + 1] = (c shr 8).toByte()
+                px[o + 2] = c.toByte()
+                px[o + 3] = (c ushr 24).toByte()
+            }
         }
         return PolyBitmap(w, h, px)
     }
@@ -217,7 +225,10 @@ public sealed class PolyGradient {
     public data class Points(
         override val colors: List<PolyColor>,
         override val stops: List<Float>?,
-        val x0: Float, val y0: Float, val x1: Float, val y1: Float,
+        val x0: Float,
+        val y0: Float,
+        val x1: Float,
+        val y1: Float,
     ) : PolyGradient() {
         override val affine: Boolean get() = colors.size <= 2 && stops == null
         override val linear: Boolean get() = true

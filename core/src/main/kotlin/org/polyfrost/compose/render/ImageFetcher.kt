@@ -46,6 +46,8 @@ internal object UrlConnectionFetcher : ImageFetcher {
     private const val HTTP_TOO_MANY = 429
     private const val HTTP_SERVER_ERROR = 500
 
+    // each failure mode maps to its own ImageLoadException
+    @Suppress("ThrowsCount")
     override fun fetch(url: String, maxBytes: Long): ByteArray {
         val target = try {
             URI(url).takeIf { it.scheme?.lowercase().let { scheme -> scheme == "http" || scheme == "https" } }?.toURL()

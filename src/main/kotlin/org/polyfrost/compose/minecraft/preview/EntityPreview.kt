@@ -8,20 +8,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mojang.blaze3d.pipeline.RenderTarget
+import com.mojang.blaze3d.platform.Lighting
 import java.util.UUID
 import net.minecraft.client.Minecraft
+import net.minecraft.world.entity.LivingEntity
 
 //? if > 1.8.9 {
-import com.mojang.blaze3d.platform.Lighting
 import com.mojang.blaze3d.vertex.PoseStack
-import net.minecraft.world.entity.LivingEntity
 import org.joml.Quaternionf
 //?} else {
 /*import com.mojang.blaze3d.platform.GlStateManager
 import net.minecraft.client.render.platform.GLX
-import net.minecraft.client.render.platform.Lighting
-import net.minecraft.entity.living.LivingEntity
-import net.minecraft.util.math.MathHelper
 import org.lwjgl.opengl.GL11
 *///?}
 
@@ -40,7 +37,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
 import net.minecraft.world.phys.Vec3
 //?}
 
-//? if > 1.8.9 && < 1.21.10
+//? if < 1.21.10
 //import net.minecraft.util.Mth
 
 //? if >= 26.2
@@ -87,7 +84,7 @@ fun EntityPreview(
         spec.update(yaw, pitch, scale, showNameTag, headYaw, headPitch, followBodyYaw, verticalAnchor)
     }
     val key = listOf(entity, yaw, pitch, scale, showNameTag, headYaw, headPitch, followBodyYaw, verticalAnchor)
-    EntityPreviewContent(spec, key, modifier, live, maxPx, fallback)
+    EntityPreviewContent(spec, key, live, maxPx, fallback = fallback, modifier = modifier)
 }
 
 @Composable
@@ -112,16 +109,16 @@ fun PlayerPreview(
         spec.update(yaw, pitch, scale, showNameTag, headYaw, headPitch, followBodyYaw, verticalAnchor)
     }
     val key = listOf(playerId, yaw, pitch, scale, showNameTag, headYaw, headPitch, followBodyYaw, verticalAnchor)
-    EntityPreviewContent(spec, key, modifier, live, maxPx, fallback)
+    EntityPreviewContent(spec, key, live, maxPx, fallback = fallback, modifier = modifier)
 }
 
 @Composable
 private fun EntityPreviewContent(
     spec: EntityPreviewSpec,
     key: Any,
-    modifier: Modifier,
     live: Boolean,
     maxPx: Int,
+    modifier: Modifier = Modifier,
     fallback: @Composable BoxScope.() -> Unit,
 ) {
     McContent(
@@ -155,6 +152,7 @@ private class EntityPreviewSpec {
     private var anchorHeight = -1f
     private var lastAnchorNanos = 0L
 
+    // takes the preview composable's parameters one to one
     @Suppress("LongParameterList")
     fun update(yaw: Float, pitch: Float, scale: Float, showNameTag: Boolean, headYaw: Float?, headPitch: Float?, followBodyYaw: Boolean, verticalAnchor: Float) {
         this.yaw = yaw
@@ -295,7 +293,8 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
     return true
 }
 //?} else if > 1.8.9 {
-/*@Suppress("DEPRECATION")
+/*// vanilla renders inventory entities with the deprecated runAsFancy on these versions
+@Suppress("DEPRECATION")
 private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: LivingEntity, partialTick: Float): Boolean {
     val client = Minecraft.getInstance()
     val width = rt.width
@@ -367,12 +366,12 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
     val client = Minecraft.getInstance()
     val width = rt.width
     val height = rt.height
-    val liveBodyRot = entity.lastBodyYaw + partialTick * MathHelper.wrapDegrees(entity.bodyYaw - entity.lastBodyYaw)
-    val liveHeadRot = entity.lastHeadYaw + partialTick * MathHelper.wrapDegrees(entity.headYaw - entity.lastHeadYaw)
-    val liveHeadYaw = MathHelper.wrapDegrees(liveHeadRot - liveBodyRot)
+    val liveBodyRot = entity.lastBodyYaw + partialTick * Mth.wrapDegrees(entity.bodyYaw - entity.lastBodyYaw)
+    val liveHeadRot = entity.yHeadRotO + partialTick * Mth.wrapDegrees(entity.headYaw - entity.yHeadRotO)
+    val liveHeadYaw = Mth.wrapDegrees(liveHeadRot - liveBodyRot)
     val bodyRot = spec.yaw - (if (spec.followBodyYaw) liveHeadYaw else 0f)
     val headRot = bodyRot + (spec.headYaw ?: liveHeadYaw)
-    val headPitch = spec.headPitch ?: (entity.lastPitch + partialTick * (entity.pitch - entity.lastPitch))
+    val headPitch = spec.headPitch ?: (entity.xRotO + partialTick * (entity.xRot - entity.xRotO))
 
     val anchor = spec.smoothAnchorHeight(entity.height)
     val size = spec.modelSize(width, height)
@@ -380,11 +379,11 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
     val savedBodyRot = entity.bodyYaw
     val savedBodyRotO = entity.lastBodyYaw
     val savedHeadRot = entity.headYaw
-    val savedHeadRotO = entity.lastHeadYaw
-    val savedYRot = entity.yaw
-    val savedYRotO = entity.lastYaw
-    val savedXRot = entity.pitch
-    val savedXRotO = entity.lastPitch
+    val savedHeadRotO = entity.yHeadRotO
+    val savedYRot = entity.yRot
+    val savedYRotO = entity.yRotO
+    val savedXRot = entity.xRot
+    val savedXRotO = entity.xRotO
 
     val dispatcher = client.entityRenderDispatcher
 
@@ -397,11 +396,11 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
         entity.bodyYaw = bodyRot
         entity.lastBodyYaw = bodyRot
         entity.headYaw = headRot
-        entity.lastHeadYaw = headRot
-        entity.yaw = headRot
-        entity.lastYaw = headRot
-        entity.pitch = headPitch
-        entity.lastPitch = headPitch
+        entity.yHeadRotO = headRot
+        entity.yRot = headRot
+        entity.yRotO = headRot
+        entity.xRot = headPitch
+        entity.xRotO = headPitch
         GlStateManager.translatef(width / 2f, height * spec.verticalAnchor, 50f)
         GlStateManager.scalef(-size, size, size)
         GlStateManager.translatef(0f, (anchor + spec.nameTagHeight) / 2f + OFFSET_Y, 0f)
@@ -425,11 +424,11 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
         entity.bodyYaw = savedBodyRot
         entity.lastBodyYaw = savedBodyRotO
         entity.headYaw = savedHeadRot
-        entity.lastHeadYaw = savedHeadRotO
-        entity.yaw = savedYRot
-        entity.lastYaw = savedYRotO
-        entity.pitch = savedXRot
-        entity.lastPitch = savedXRotO
+        entity.yHeadRotO = savedHeadRotO
+        entity.yRot = savedYRot
+        entity.yRotO = savedYRotO
+        entity.xRot = savedXRot
+        entity.xRotO = savedXRotO
         PreviewNameTag.rendering = false
         PreviewNameTag.show = false
     }
