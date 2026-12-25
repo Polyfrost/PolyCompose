@@ -212,6 +212,19 @@ internal object ControllerInputs {
 
     private val presses = CopyOnWriteArrayList<Presses>()
 
+    private val LEFT_STICK = StickAxes("left_stick")
+
+    private val RIGHT_STICK = StickAxes("right_stick")
+
+    private class StickAxes(stick: String) {
+        val up = axis(stick, "up")
+        val down = axis(stick, "down")
+        val left = axis(stick, "left")
+        val right = axis(stick, "right")
+
+        private fun axis(stick: String, direction: String) = Identifier.fromNamespaceAndPath("controlify", "axis/${stick}_$direction")
+    }
+
     /** Collects inputs that crossed [threshold] since the last [drain], so a tap between two ticks still counts. Only the drained controller's taps are kept. */
     class Presses(private val threshold: Float) {
         private val pending = ConcurrentHashMap<String, MutableSet<String>>()
@@ -287,13 +300,11 @@ internal object ControllerInputs {
 
     private fun value(controller: Controller, input: Identifier): Float = values[controller.uid()]?.get(input) ?: 0f
 
-    private fun value(controller: Controller, path: String): Float = value(controller, Identifier.fromNamespaceAndPath("controlify", path))
-
     fun stick(controller: Controller, right: Boolean): Offset {
-        val side = if (right) "right_stick" else "left_stick"
+        val axes = if (right) RIGHT_STICK else LEFT_STICK
         return Offset(
-            value(controller, "axis/${side}_right") - value(controller, "axis/${side}_left"),
-            value(controller, "axis/${side}_down") - value(controller, "axis/${side}_up"),
+            value(controller, axes.right) - value(controller, axes.left),
+            value(controller, axes.down) - value(controller, axes.up),
         )
     }
 
