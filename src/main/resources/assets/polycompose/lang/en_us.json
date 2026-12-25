@@ -1,5 +1,5 @@
 {
-  "key.polycompose.profiler": "Toggle profiler overlay",
+  "key.polycompose.toggle_profiler": "Toggle profiler overlay",
   "key.category.polycompose.main": "PolyCompose",
   "key.categories.polycompose": "PolyCompose",
   "polycompose.profiler.usage": "Usage: /polycompose profiler [on | off | capture [seconds] | stop | export | spikes <on | off> [ms] | reset]",
