@@ -234,7 +234,7 @@ object McPlayerFaces {
         if (!render) return McSkinLayersResult.Pending
         val location = parse(texture) ?: return McSkinLayersResult.Unreadable
         val awaiting = awaitingDownload(location)
-        val head = readHead(location) ?: McResources.image(location.namespace, location.path)?.let(::headOf)
+        val head = headIn(location) ?: McResources.image(location.namespace, location.path)?.let(::headOf)
         val result = head?.let { buildLayers(texture, it, opaqueFace = false) }?.let(McSkinLayersResult::Loaded)
             ?: if (awaiting) McSkinLayersResult.Pending else McSkinLayersResult.Unreadable
         val owner = if (result is McSkinLayersResult.Loaded) textureOwner(location) else null
@@ -404,7 +404,7 @@ object McPlayerFaces {
         val read = when {
             location == null -> null
 
-            key == defaultKey(entry.id) -> replacedDefault(location)?.let { buildLayers(key, it, opaqueFace = true) } ?: defaultLayers(entry.id)
+            key == defaultKey(entry.id) -> headIn(location)?.let { buildLayers(key, it, opaqueFace = true) } ?: defaultLayers(entry.id)
 
             else -> runCatching { readHead(location) ?: McResources.image(location.namespace, location.path)?.let(::headOf) }.getOrNull()
                 ?.let { buildLayers(location.toString(), it, opaqueFace = true) }
@@ -564,7 +564,8 @@ object McPlayerFaces {
 
     private fun textureOwner(location: Identifier): Any? = runCatching { Minecraft.getInstance().textureManager.getTexture(location) }.getOrNull()
 
-    private fun replacedDefault(location: Identifier): SkinHead? = runCatching { readHead(location) }.getOrNull()
+    // fails when a mod has closed the texture's image
+    private fun headIn(location: Identifier): SkinHead? = runCatching { readHead(location) }.getOrNull()
 
     // returns a constant only on 1.21.4 and newer
     @Suppress("FunctionOnlyReturningConstant")
