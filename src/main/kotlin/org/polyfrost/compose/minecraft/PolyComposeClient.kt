@@ -14,8 +14,13 @@ import org.polyfrost.compose.render.FontManager
 object PolyComposeClient : ClientModInitializer {
     private const val INTER = "assets/polycompose/fonts/inter"
 
+    private var started = false
+
+    // also called for every new scene, as a crash screen can open before the entrypoints have run
     override fun onInitializeClient() {
+        if (started) return
         ComposeClasspathCheck.verify()
+        started = true
         PolyCompose.install()
         registerFonts()
         McFontService.init()

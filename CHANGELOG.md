@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed screens that open before the game has started its mods staying blank, such as CrashPatch's screen after a crash during startup
+
 ## [3.3.0] - 2026-12-25
 
 ### Added
