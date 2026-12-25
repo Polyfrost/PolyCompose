@@ -56,7 +56,7 @@ fun McContent(
         modifier
             .onGloballyPositioned(slot::measure)
             .drawBehind {
-                if (slot.version.longValue < 0L) return@drawBehind
+                if (slot.version.longValue < 0L || !slot.visible) return@drawBehind
                 slot.lastDrawNanos = System.nanoTime()
                 val w = size.width
                 val h = size.height
@@ -90,6 +90,9 @@ internal class McContentSlot {
 
     var lastDrawNanos = 0L
 
+    var visible = true
+        private set
+
     private var key: Any? = Unset
     private var fractionW = 0f
     private var fractionH = 0f
@@ -115,6 +118,12 @@ internal class McContentSlot {
         val rootW = root.size.width
         val rootH = root.size.height
         if (rootW <= 0 || rootH <= 0) return
+        val shown = !root.localBoundingBoxOf(coordinates).isEmpty
+        if (shown != visible) {
+            visible = shown
+            // nothing else redraws content that has been hidden for a while
+            if (shown) bump(System.nanoTime())
+        }
         val w = coordinates.size.width.toFloat() / rootW
         val h = coordinates.size.height.toFloat() / rootH
         if (w != fractionW || h != fractionH) {
