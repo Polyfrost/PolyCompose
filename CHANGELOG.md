@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Reduced the work done every frame when a mod such as Precise GUI Scale sets a GUI scale that isn't a whole number
+
 ## [3.3.0] - 2026-12-25
 
 ### Added

@@ -91,12 +91,36 @@ object McWindow {
         return if (precise > 0f && precise.isFinite() && abs(precise - scale) > SCALE_EPSILON) precise else scale.toFloat()
         *///?} elif >= 1.21.8 {
         val window = Minecraft.getInstance().window
-        return inferredScale(window.width, window.height, window.guiScaledWidth, window.guiScaledHeight, window.guiScale)
+        val framebufferW = window.width
+        val framebufferH = window.height
+        val guiW = window.guiScaledWidth
+        val guiH = window.guiScaledHeight
+        val scale = window.guiScale
+        val last = lastInferred
+        if (last != null && last.matches(framebufferW, framebufferH, guiW, guiH, scale)) return last.value
+        val value = inferredScale(framebufferW, framebufferH, guiW, guiH, scale)
+        lastInferred = InferredScale(framebufferW, framebufferH, guiW, guiH, scale, value)
+        return value
         //?} else
         //return Minecraft.getInstance().window.guiScale.toFloat()
     }
 
     //? if >= 1.21.8 {
+    private class InferredScale(
+        private val framebufferW: Int,
+        private val framebufferH: Int,
+        private val guiW: Int,
+        private val guiH: Int,
+        private val scale: Int,
+        val value: Float,
+    ) {
+        fun matches(framebufferW: Int, framebufferH: Int, guiW: Int, guiH: Int, scale: Int): Boolean =
+            this.framebufferW == framebufferW && this.framebufferH == framebufferH &&
+                this.guiW == guiW && this.guiH == guiH && this.scale == scale
+    }
+
+    private var lastInferred: InferredScale? = null
+
     private fun inferredScale(framebufferW: Int, framebufferH: Int, guiW: Int, guiH: Int, scale: Int): Float {
         if (scale <= 0 || framebufferW <= 0 || framebufferH <= 0 || guiW <= 0 || guiH <= 0) return scale.toFloat()
         if (abs(framebufferW - guiW * scale) < scale && abs(framebufferH - guiH * scale) < scale) return scale.toFloat()
