@@ -1072,6 +1072,8 @@ internal object McItemAtlas {
                 /*GL11.glScissor(left, target.height - bottom, width, height)
                 GlStateManager.clear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
                 *///?}
+                // the first clear already covered the whole atlas
+                if (GlHost.vanillaPipeline) break
             }
         } finally {
             //? if > 1.8.9 {
