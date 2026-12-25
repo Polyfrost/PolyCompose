@@ -2,8 +2,10 @@ package org.polyfrost.compose.minecraft;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -31,12 +33,22 @@ public class PolyComposeMixinPlugin extends PolyfrostConstraintsPlugin {
             "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;",
             "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;"
     );
+    private static final Set<String> MIXINEXTRAS_INJECTORS = Set.of(
+            "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;",
+            "Lcom/llamalad7/mixinextras/injector/ModifyReturnValue;",
+            "Lcom/llamalad7/mixinextras/injector/v2/WrapWithCondition;",
+            "Lcom/llamalad7/mixinextras/injector/wrapmethod/WrapMethod;",
+            "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;"
+    );
+    // MixinExtras applies most of its injectors after postApply, so those are checked once the game has loaded
+    private static final Queue<Runnable> LATE_CHECKS = new ConcurrentLinkedQueue<>();
 
     protected boolean isOptional() {
         return false;
     }
 
     public static void reportMissingPseudoTargets() {
+        for (Runnable check; (check = LATE_CHECKS.poll()) != null; ) check.run();
         if (!PSEUDO_CHECKED.compareAndSet(false, true)) return;
         for (String name : EXPECTED_PSEUDO) {
             if (APPLIED.contains(name)) continue;
@@ -49,18 +61,23 @@ public class PolyComposeMixinPlugin extends PolyfrostConstraintsPlugin {
         super.postApply(targetClassName, targetClass, mixinClassName, mixinInfo);
         APPLIED.add(mixinClassName);
         if (!isOptional()) return;
+        reportMissedInjections(targetClassName, targetClass, mixinClassName, mixinInfo, INJECTORS);
+        LATE_CHECKS.add(() -> reportMissedInjections(targetClassName, targetClass, mixinClassName, mixinInfo, MIXINEXTRAS_INJECTORS));
+    }
+
+    private static void reportMissedInjections(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo, Set<String> injectors) {
         try {
-            reportMissedInjections(targetClassName, targetClass, mixinClassName, mixinInfo);
+            findMissedInjections(targetClassName, targetClass, mixinClassName, mixinInfo, injectors);
         } catch (RuntimeException | LinkageError e) {
             LOGGER.debug("Could not check optional hook {} on {}", mixinClassName, targetClassName, e);
         }
     }
 
-    private static void reportMissedInjections(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+    private static void findMissedInjections(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo, Set<String> injectors) {
         ClassNode mixin = mixinInfo.getClassNode(0);
         if (mixin == null) return;
         for (MethodNode handler : mixin.methods) {
-            if (!isInjector(handler)) continue;
+            if (!isInjector(handler, injectors)) continue;
             String suffix = "$" + handler.name;
             Set<String> merged = new HashSet<>();
             for (MethodNode method : targetClass.methods) {
@@ -71,14 +88,14 @@ public class PolyComposeMixinPlugin extends PolyfrostConstraintsPlugin {
         }
     }
 
-    private static boolean isInjector(MethodNode method) {
-        return hasInjector(method.visibleAnnotations) || hasInjector(method.invisibleAnnotations);
+    private static boolean isInjector(MethodNode method, Set<String> injectors) {
+        return hasInjector(method.visibleAnnotations, injectors) || hasInjector(method.invisibleAnnotations, injectors);
     }
 
-    private static boolean hasInjector(@Nullable List<AnnotationNode> annotations) {
+    private static boolean hasInjector(@Nullable List<AnnotationNode> annotations, Set<String> injectors) {
         if (annotations == null) return false;
         for (AnnotationNode annotation : annotations) {
-            if (INJECTORS.contains(annotation.desc)) return true;
+            if (injectors.contains(annotation.desc)) return true;
         }
         return false;
     }
