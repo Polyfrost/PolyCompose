@@ -15,6 +15,7 @@ import dev.isxander.controlify.api.controllermanager.ControllerEvents
 import dev.isxander.controlify.api.gui.font.ActionGlyphs
 import dev.isxander.controlify.api.input.LogicalInput
 import dev.isxander.controlify.api.utils.event.EventSource
+import dev.isxander.controlify.impl.Controlify
 import dev.isxander.controlify.impl.controller.input.InputComponentImpl
 import dev.isxander.controlify.impl.input.signal.PhysicalInputSignal
 import java.util.EnumMap
@@ -175,7 +176,10 @@ internal object ControlifyActions : ControllerBackend {
 
         private fun action(accessor: ActionAccessor): Action? = currentController()?.let { accessor.onOrNull(it) }
 
-        private fun raw(inputs: Set<String>): Boolean = locked && input != null && input in inputs && McWindow.isActive() && applies()
+        private fun raw(inputs: Set<String>): Boolean = locked && input != null && input in inputs && acceptsInput() && applies()
+
+        private fun acceptsInput(): Boolean =
+            McWindow.isActive() || Controlify.instance().config().settings.globalSettings().outOfFocusInput
 
         private fun applies(): Boolean {
             val screen = McScreens.current()
