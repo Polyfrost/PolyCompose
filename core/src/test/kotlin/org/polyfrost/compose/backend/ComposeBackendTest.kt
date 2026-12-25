@@ -5,6 +5,8 @@ package org.polyfrost.compose.backend
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,6 +14,8 @@ import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +47,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -210,6 +215,48 @@ class ComposeBackendTest {
         scene.close()
         rec.close()
         return r.calls
+    }
+
+    private fun assertRemeasures(sibling: @Composable (() -> Unit) -> Unit) {
+        PolyCompose.install()
+        var em = 1f
+        PolyFont.engine = object : PolyFont.Engine {
+            override fun measureTextWidth(font: PolyFont, text: String) = text.length * font.size * em
+            override fun metrics(font: PolyFont) = PolyFont.Metrics(-font.size * 0.8f, font.size * 0.2f, 0f, font.size * 0.1f, 1f)
+        }
+        FontManager.invalidateMetrics()
+        val changeFonts = {
+            em = 2f
+            FontManager.invalidateMetrics()
+        }
+        val widths = ArrayList<Int>()
+        val rec = FrameRecomposer(Dispatchers.Unconfined) {}
+        val scope = SingleComposeSceneRenderingScope {}
+        val scene = CanvasLayersComposeScene(frameRecomposer = rec, density = Density(1f), size = IntSize(400, 300))
+        scene.setContent {
+            Column {
+                BasicText("hi", style = TextStyle(fontSize = 10.sp), onTextLayout = { widths += it.size.width })
+                sibling(changeFonts)
+            }
+        }
+        fun frame() = with(scope) { scene.render(rec, PolyCanvas(LogRenderer()), System.nanoTime()) }
+        frame()
+        if (em == 1f) changeFonts()
+        Snapshot.sendApplyNotifications()
+        frame()
+        scene.close()
+        rec.close()
+        assertEquals(listOf(20, 40), widths)
+    }
+
+    @Test
+    fun textRemeasuresWhenFontsChange() {
+        assertRemeasures {}
+    }
+
+    @Test
+    fun textRemeasuresWhenLaterContentOfTheSameFrameChangesFonts() {
+        assertRemeasures { changeFonts -> BoxWithConstraints { remember { changeFonts() } } }
     }
 
     @Test

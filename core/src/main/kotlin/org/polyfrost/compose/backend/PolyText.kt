@@ -476,7 +476,12 @@ internal class PolyIntrinsics(
         best
     }
 
-    override val hasStaleResolvedFonts get() = builtRevision != FontManager.revision
+    override val hasStaleResolvedFonts: Boolean
+        get() {
+            // Compose calls this while measuring, so this read measures the text again when fonts change
+            FontManager.observedRevision.intValue
+            return builtRevision != FontManager.revision
+        }
 }
 
 private object Intrinsics {
