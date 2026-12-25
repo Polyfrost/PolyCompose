@@ -1,3 +1,4 @@
+import net.fabricmc.loom.api.LoomGradleExtensionAPI
 import net.fabricmc.loom.api.fabricapi.FabricApiExtension
 import net.fabricmc.loom.build.nesting.NestableJarGenerationTask
 import net.fabricmc.loom.task.NestJarsAction
@@ -72,6 +73,11 @@ polyfrost {
             curseforge { requires("fabric-api") }
         }
     }
+}
+
+// Fabric Loader creates language adapters early, and in dev it only finds the class if it knows the compiled classes belong to the mod
+extensions.configure<LoomGradleExtensionAPI> {
+    mods.register("polycompose") { sourceSet(sourceSets.main.get()) }
 }
 
 configurations.configureEach {
