@@ -92,6 +92,7 @@ internal class McContentSlot {
 
     var visible = true
         private set
+    private var coordinates: LayoutCoordinates? = null
 
     private var key: Any? = Unset
     private var fractionW = 0f
@@ -113,6 +114,7 @@ internal class McContentSlot {
     }
 
     fun measure(coordinates: LayoutCoordinates) {
+        this.coordinates = coordinates
         var root = coordinates
         while (true) root = root.parentLayoutCoordinates ?: break
         val rootW = root.size.width
@@ -141,6 +143,8 @@ internal class McContentSlot {
     }
 
     fun tick(now: Long, viewportW: Int, viewportH: Int) {
+        // Compose doesn't report it when a parent only stops clipping
+        if (!visible) coordinates?.takeIf { it.isAttached }?.let(::measure)
         val drawnAt = lastDrawNanos
         if (drawnAt == 0L) return
         val since = now - drawnAt
