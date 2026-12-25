@@ -20,6 +20,7 @@ import org.polyfrost.compose.minecraft.platform.McScreens
 import org.polyfrost.compose.minecraft.platform.McWindow
 import org.polyfrost.compose.minecraft.profile.ProfilerHooks
 import org.polyfrost.compose.minecraft.render.GpuBackend
+import org.polyfrost.compose.minecraft.render.OffscreenTarget
 import org.polyfrost.compose.minecraft.render.RenderTargetFbo
 import org.polyfrost.compose.profile.FrameProfiler
 import org.polyfrost.compose.profile.ProfileHost
@@ -491,6 +492,19 @@ object GlHost {
         val reuse = screenFrame?.takeUnless { glScreenDirty }
         glScreenDirty = false
         screenFrame = drawGl(fbo, reuse, screenFrame, true, paint)
+    }
+
+    /** Draws at the size of the window into a target nobody sees. Returns false where PolyCompose doesn't use this backend */
+    internal fun paintOffscreen(paint: (RenderContext) -> Unit): Boolean {
+        if (!legacyGl || vanillaPipeline) return false
+        val offscreen = OffscreenTarget(depth = false)
+        try {
+            if (!offscreen.resolve(McWindow.viewportWidth(), McWindow.viewportHeight())) return false
+            val fbo = RenderTargetFbo.getFboId(offscreen.target ?: return false)
+            return drawGl(fbo, null, draw = paint) != null
+        } finally {
+            offscreen.dispose()
+        }
     }
 
     private inline fun isolated(block: () -> Unit) {

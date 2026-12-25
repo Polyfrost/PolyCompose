@@ -79,8 +79,10 @@ import org.polyfrost.compose.minecraft.platform.RenderThread
 import org.polyfrost.compose.minecraft.profile.ProfilerControl
 import org.polyfrost.compose.minecraft.profile.ProfilerHooks
 import org.polyfrost.compose.minecraft.profile.ProfilerKeybind
+import org.polyfrost.compose.minecraft.render.gl.GlHost
 import org.polyfrost.compose.profile.FrameProfiler
 import org.polyfrost.compose.profile.ProfileHost
+import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.compose.state.LocalTickActivity
 import org.polyfrost.compose.state.TickActivity
@@ -108,8 +110,7 @@ import org.polyfrost.compose.minecraft.render.blaze.UiBlur
 import org.polyfrost.compose.profile.ProfilePhase
 import org.polyfrost.compose.profile.measure
 //?} else {
-/*import org.polyfrost.compose.minecraft.render.gl.GlHost
-import org.polyfrost.compose.profile.within
+/*import org.polyfrost.compose.profile.within
 *///?}
 
 //? if = 1.8.9 {
@@ -791,6 +792,43 @@ abstract class ComposeScreen(
     private fun runPrefetch() {
         val prefetch = sceneContextOrNull?.prefetch ?: return
         withScene { frames.prefetch(it, prefetch) }
+    }
+
+    /**
+     * Builds the scene of a closed screen that [retainsScene], so its first open costs no more than a later one.
+     * The first call composes the content, each later call runs one frame of it, so the work can be spread over
+     * several game frames.
+     *
+     * On versions that draw with OpenGL directly, frames are drawn offscreen, which also fills the glyph atlas and
+     * uploads the textures. Elsewhere they are drawn into [renderer] if there is one.
+     *
+     * Call it on the render thread, outside of any screen's rendering.
+     *
+     * @return false if there is nothing to prepare or the scene failed
+     */
+    @JvmOverloads
+    fun prepare(renderer: PolyRenderer? = null): Boolean {
+        if (showing || !retainsScene) return false
+        if (ensureScene() == null) return false
+        val composed = contentSet
+        syncSceneMetrics()
+        if (!bindContent()) {
+            disposeScene()
+            return false
+        }
+        if (!composed) return true
+        val recomposer = sceneHandle?.recomposer
+        withScene { scene ->
+            if (recomposer != null) frames.advance(recomposer, scene, System.nanoTime(), null)
+        }
+        if (!GlHost.paintOffscreen(paintFrame) && renderer != null) paint(RenderContext(renderer), surfaceScale())
+        runPrefetch()
+        if (scenePoisoned || liveScene() == null) {
+            disposeScene()
+            return false
+        }
+        sceneDirty = true
+        return true
     }
 
     private fun rebuildPoisonedScene(): Boolean {
