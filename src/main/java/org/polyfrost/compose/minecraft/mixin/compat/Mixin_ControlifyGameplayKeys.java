@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.mixin.compat;
 
-//? if controlify3 {
+//? if controlify {
 /*import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import dev.isxander.controlify.bindings.KeyMappingHandle;
 import com.moulberry.mixinconstraints.annotations.IfModLoaded;
@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Pseudo
 @Mixin(targets = "dev.isxander.controlify.bindings.output.KeyMappingEmulationOutput", remap = false)
 @MixinEnvironment("mixins.polycompose.optional.json")
-@IfModLoaded("controlify")
+@IfModLoaded(value = "controlify", maxVersion = "4.0.0-", maxInclusive = false)
 public class Mixin_ControlifyGameplayKeys {
     @WrapWithCondition(
             method = "push",

@@ -9,7 +9,7 @@ import dev.isxander.controlify.impl.action.activator.SpanLeafConfig;
 import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import java.util.Map;
 import net.minecraft.resources.Identifier;
-import org.polyfrost.compose.minecraft.compat.controlify.ControlifyActions;
+import org.polyfrost.compose.minecraft.compat.controlify.v4.ControlifyActions;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;

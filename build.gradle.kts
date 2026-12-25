@@ -21,9 +21,10 @@ val compose = dep("compose")
 val twelvemonkeys = dep("twelvemonkeys")
 val fabricLanguageKotlinVersion = dep("fabric_language_kotlin")
 val controlifyVersion = polyfrost.propOrNull("deps.controlify")
+val controlify4Version = polyfrost.propOrNull("deps.controlify4")
 
-sc.constants["controlify3"] = controlifyVersion?.startsWith("4.") == false
-sc.constants["controlify4"] = controlifyVersion?.startsWith("4.") == true
+sc.constants["controlify"] = controlifyVersion != null
+sc.constants["controlify4"] = controlify4Version != null
 
 group = polyfrost.prop("mod.group")
 
@@ -53,6 +54,9 @@ polyfrost {
             field("custom.modmenu", "languageAdapters")
             if (controlifyVersion != null) {
                 entrypoint("controlify", "org.polyfrost.compose.minecraft.compat.controlify.PolyComposeControlify", adapter = "polycompose_controlify")
+            }
+            if (controlify4Version != null) {
+                entrypoint("controlify", "org.polyfrost.compose.minecraft.compat.controlify.v4.PolyComposeControlify", adapter = "polycompose_controlify")
             }
         }
     }
@@ -108,6 +112,9 @@ dependencies {
             modImplementation(dependency)
             include(dependency)
         }
+        // Both Controlify versions have a ControlifyApi class. The first one wins, and only the v4 code calls it.
+        // The project ID stands in for the slug, so Gradle doesn't merge the two versions into one
+        controlify4Version?.let { modCompileOnly("maven.modrinth:DOUdJVEm:$it") { isTransitive = false } }
         controlifyVersion?.let { modCompileOnly("maven.modrinth:controlify:$it") { isTransitive = false } }
     }
 

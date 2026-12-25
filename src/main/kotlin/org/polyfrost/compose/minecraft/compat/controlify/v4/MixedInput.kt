@@ -1,4 +1,4 @@
-package org.polyfrost.compose.minecraft.compat.controlify
+package org.polyfrost.compose.minecraft.compat.controlify.v4
 
 //? if controlify4 {
 import dev.isxander.controlify.api.InputMode

@@ -1,7 +1,8 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
-//? if controlify3 {
-/*import dev.isxander.controlify.api.ControlifyApi
+//? if controlify {
+/*import dev.isxander.controlify.Controlify
+import dev.isxander.controlify.api.ControlifyApi
 import dev.isxander.controlify.api.entrypoint.ControlifyEntrypoint
 import dev.isxander.controlify.api.entrypoint.InitContext
 import dev.isxander.controlify.api.entrypoint.PreInitContext
@@ -55,7 +56,7 @@ class PolyComposeControlify : ControlifyEntrypoint {
 
     override fun onControllersDiscovered(controlify: ControlifyApi) {
         try {
-            MixedInput.onModeChanged(controlify.currentInputMode())
+            MixedInput.onModeChanged(Controlify.instance().currentInputMode())
         } catch (t: Throwable) {
             HostErrors.warn("Could not read the controller input mode", t, LOGGER)
         }

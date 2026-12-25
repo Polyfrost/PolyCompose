@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Added Controlify 4.0 support on 26.1 and newer
+- Added Controlify 4.0 support on 26.1 and newer. Controlify 3 still works on 26.1–26.3
+- Controller scrolling can be rebound with Controlify 4 (Menu: scroll up/down/left/right)
 - API: Added `McPlayerFaces.updateSkin`, so a skin changed while the game runs shows on player heads
 - API: Screens can override `ComposeScreen.clearsFocusOnOutsideClick` to keep the focus when clicking outside a text field
 

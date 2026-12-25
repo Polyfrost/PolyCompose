@@ -1,4 +1,4 @@
-package org.polyfrost.compose.minecraft.compat.controlify
+package org.polyfrost.compose.minecraft.compat.controlify.v4
 
 //? if controlify4 {
 import dev.isxander.controlify.api.action.ActionAccessor
@@ -18,6 +18,7 @@ import net.minecraft.resources.Identifier
 import org.polyfrost.compose.host.controller.ControllerButton
 import org.polyfrost.compose.host.controller.ControllerGuide
 import org.polyfrost.compose.host.controller.NavigationDirection
+import org.polyfrost.compose.minecraft.compat.controlify.ControllerBridge
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.compose.minecraft.screen.ScreenNavigator
 

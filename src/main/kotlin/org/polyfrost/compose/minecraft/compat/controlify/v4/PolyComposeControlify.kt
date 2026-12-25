@@ -1,4 +1,4 @@
-package org.polyfrost.compose.minecraft.compat.controlify
+package org.polyfrost.compose.minecraft.compat.controlify.v4
 
 //? if controlify4 {
 import dev.isxander.controlify.api.ControlifyEntrypoint
@@ -19,8 +19,11 @@ import kotlin.math.min
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.resources.Identifier
 import org.apache.logging.log4j.LogManager
+import org.apache.logging.log4j.Logger
 import org.polyfrost.compose.host.HostErrors
 import org.polyfrost.compose.host.controller.Controllers
+import org.polyfrost.compose.minecraft.compat.controlify.ControllerBridge
+import org.polyfrost.compose.minecraft.compat.controlify.ScreenControllerSupport
 import org.polyfrost.compose.minecraft.hud.HudInput
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.platform.McScreens
@@ -89,7 +92,7 @@ class PolyComposeControlify : ControlifyEntrypoint {
     }
 
     private companion object {
-        val LOGGER = LogManager.getLogger("PolyCompose/Controlify")
+        val LOGGER: Logger = LogManager.getLogger("PolyCompose/Controlify")
 
         const val HUD_SCROLL_NOTCHES = 0.5f
     }

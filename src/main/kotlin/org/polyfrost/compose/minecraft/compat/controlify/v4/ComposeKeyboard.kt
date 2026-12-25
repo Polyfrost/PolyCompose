@@ -1,4 +1,4 @@
-package org.polyfrost.compose.minecraft.compat.controlify
+package org.polyfrost.compose.minecraft.compat.controlify.v4
 
 //? if controlify4 {
 import androidx.compose.ui.geometry.Rect
@@ -14,6 +14,7 @@ import kotlin.math.roundToInt
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.host.HostErrors
+import org.polyfrost.compose.minecraft.compat.controlify.KeyboardPreview
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 
 internal object ComposeKeyboard {

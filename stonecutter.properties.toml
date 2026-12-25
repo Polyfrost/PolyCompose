@@ -41,19 +41,22 @@ deps.controlify = "qZW7FPjm"
 ["26.1"]
 mod.mc_compat = ">=26.1 <=26.1.2"
 deps.fabric_resource_loader = "v1"
-deps.controlify = "4.1.0+mc26.1.2"
+deps.controlify = "3.5.3+mc26.1"
+deps.controlify4 = "4.1.0+mc26.1.2"
 
 ["26.2"]
 mod.mc_compat = "26.2.x"
 deps.fabric_api = "0.159.0+26.2"
 deps.fabric_resource_loader = "v1"
-deps.controlify = "4.1.0+mc26.2"
+deps.controlify = "3.5.3+mc26.2"
+deps.controlify4 = "4.1.0+mc26.2"
 
 ["26.3"]
 mod.mc_compat = "26.3.x"
 deps.fabric_resource_loader = "v1"
-deps.controlify = "4.1.0+mc26.3"
+deps.controlify = "3.5.3+mc26.3"
+deps.controlify4 = "4.1.0+mc26.3"
 
 ["26.4"]
 deps.fabric_resource_loader = "v1"
-deps.controlify = "4.1.0+mc26.4"
+deps.controlify4 = "4.1.0+mc26.4"

@@ -1,9 +1,8 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
-//? if controlify3 {
+//? if controlify {
 /*import dev.isxander.controlify.Controlify
 import dev.isxander.controlify.InputMode
-import dev.isxander.controlify.api.ControlifyApi
 import dev.isxander.controlify.controller.ControllerEntity
 import dev.isxander.controlify.controller.input.ControllerStateView
 import kotlin.math.abs
@@ -63,7 +62,7 @@ internal object MixedInput : GameInputLayer {
 
     fun onControllerUpdate(controller: ControllerEntity) {
         if (mode != InputMode.MIXED) return
-        if (ControlifyApi.get().currentController.orElse(null) !== controller) return
+        if (Controlify.instance().currentController.orElse(null) !== controller) return
         val state = controller.input().map { it.stateNow() }.orElse(null)
         val active = if (state != null && McWindow.isActive()) activeInputs(state) else HashSet()
         val pressed = tracked === controller && active.any { it !in held }

@@ -1,8 +1,8 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
-//? if controlify3 {
+//? if controlify {
 /*import androidx.compose.ui.geometry.Offset
-import dev.isxander.controlify.api.ControlifyApi
+import dev.isxander.controlify.Controlify
 import dev.isxander.controlify.api.bind.ControlifyBindApi
 import dev.isxander.controlify.api.bind.InputBinding
 import dev.isxander.controlify.api.bind.InputBindingSupplier
@@ -102,7 +102,7 @@ internal object ControlifyActions : ControllerBackend {
         }
     }
 
-    fun currentController(): ControllerEntity? = ControlifyApi.get().currentController.orElse(null)
+    fun currentController(): ControllerEntity? = Controlify.instance().currentController.orElse(null)
 
     private fun inputFor(button: ControllerButton): Input = when (button) {
         ControllerButton.NONE -> EmptyInput()

@@ -5,7 +5,7 @@ import com.moulberry.mixinconstraints.annotations.IfModLoaded;
 import dev.isxander.controlify.impl.gui.radial.RadialIconManager;
 import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.resources.Identifier;
-import org.polyfrost.compose.minecraft.compat.controlify.ControlifyActions;
+import org.polyfrost.compose.minecraft.compat.controlify.v4.ControlifyActions;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
