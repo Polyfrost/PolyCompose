@@ -48,7 +48,7 @@ public class PolyComposeMixinPlugin extends PolyfrostConstraintsPlugin {
     }
 
     public static void reportMissingPseudoTargets() {
-        for (Runnable check; (check = LATE_CHECKS.poll()) != null; ) check.run();
+        for (Runnable check; (check = LATE_CHECKS.poll()) != null;) check.run();
         if (!PSEUDO_CHECKED.compareAndSet(false, true)) return;
         for (String name : EXPECTED_PSEUDO) {
             if (APPLIED.contains(name)) continue;
