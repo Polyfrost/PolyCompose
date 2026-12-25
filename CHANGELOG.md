@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed a crash in mods that draw player heads when another mod had already unloaded the skin
 - Fixed `McContent`, `EntityPreview`, and `PlayerPreview` still rendering while scrolled out of view
 - Fixed item icons that failed to draw sometimes showing another item on 1.8.9 and 1.21.1
+- API: `OffscreenReadback` now reports that it is not supported with VulkanMod on 1.21.1, where it always failed
 
 ## [3.3.0] - 2026-12-25
 
