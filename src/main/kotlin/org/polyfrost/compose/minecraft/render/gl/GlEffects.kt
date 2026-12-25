@@ -30,24 +30,36 @@ internal object GlEffects {
     private val LOG = LoggerFactory.getLogger(GlEffects::class.java)
 
     class Liquid(
-        val a: FloatArray, val b: FloatArray, val rects: FloatArray, val radii: FloatArray, val glow: FloatArray, val c: FloatArray,
+        val a: FloatArray,
+        val b: FloatArray,
+        val rects: FloatArray,
+        val radii: FloatArray,
+        val glow: FloatArray,
+        val c: FloatArray,
         val clear: Boolean,
         val sampleId: Int,
     ) {
         companion object {
             fun of(packed: FloatArray, clear: Boolean, sampleId: Int): Liquid = Liquid(
-                packed.copyOfRange(0, 4), packed.copyOfRange(4, 8),
+                packed.copyOfRange(0, 4),
+                packed.copyOfRange(4, 8),
                 packed.copyOfRange(EffectParams.LIQUID_RECTS, EffectParams.LIQUID_RADII),
                 packed.copyOfRange(EffectParams.LIQUID_RADII, EffectParams.LIQUID_GLOW),
                 packed.copyOfRange(EffectParams.LIQUID_GLOW, EffectParams.LIQUID_PARAMS),
                 packed.copyOfRange(EffectParams.LIQUID_PARAMS, EffectParams.LIQUID_FLOATS),
-                clear, sampleId,
+                clear,
+                sampleId,
             )
         }
     }
 
+    // private; only the named factory functions below build it
+    @Suppress("LongParameterList")
     class Spec private constructor(
-        val x0: Float, val y0: Float, val x1: Float, val y1: Float,
+        val x0: Float,
+        val y0: Float,
+        val x1: Float,
+        val y1: Float,
         val radius: Float,
         val scale: Float,
         val source: Int,
@@ -55,14 +67,19 @@ internal object GlEffects {
         val sample: Boolean,
         val stages: List<PolyEffect>,
         val frost: Float,
-        val band: Float, val strength: Float, val dispersion: Float,
-        val matrix: FloatArray, val matrixOffset: FloatArray,
-        val highlightColor: FloatArray, val highlight: FloatArray,
+        val band: Float,
+        val strength: Float,
+        val dispersion: Float,
+        val matrix: FloatArray,
+        val matrixOffset: FloatArray,
+        val highlightColor: FloatArray,
+        val highlight: FloatArray,
         val noise: FloatArray,
         val fallback: FloatArray,
         val liquid: Liquid?,
         val pad: Float,
-        val offsetX: Float, val offsetY: Float,
+        val offsetX: Float,
+        val offsetY: Float,
         val clampFirst: Boolean,
         val bleed: Boolean,
         val passless: Boolean,
@@ -181,8 +198,17 @@ internal object GlEffects {
     class Target(val fbo: Int, val tex: Int, val w: Int, val h: Int)
 
     private class Src(
-        val tex: Int, val fbo: Int, val allocW: Int, val allocH: Int, val usedW: Int, val usedH: Int,
-        val ox: Float, val oy: Float, val sx: Float, val sy: Float, val owned: Target?,
+        val tex: Int,
+        val fbo: Int,
+        val allocW: Int,
+        val allocH: Int,
+        val usedW: Int,
+        val usedH: Int,
+        val ox: Float,
+        val oy: Float,
+        val sx: Float,
+        val sy: Float,
+        val owned: Target?,
     )
 
     private class Prog(val id: Int) {
@@ -341,11 +367,21 @@ internal object GlEffects {
         }
         val vs = if (core) GlBlur.VS_150 else GlBlur.VS_120
         return if (slot == 0) {
-            blurPass ?: (blurJob?.let { blurJob = null; complete(it, "blur") } ?: link(vs, fragment(BLUR_PASS, mainDraw = false, liquid = false, custom = null), "blur"))
+            blurPass ?: (
+                blurJob?.let {
+                    blurJob = null
+                    complete(it, "blur")
+                } ?: link(vs, fragment(BLUR_PASS, mainDraw = false, liquid = false, custom = null), "blur")
+                )
                 ?.also { blurPass = it }
         } else {
-            layerComposite ?: (layerJob?.let { layerJob = null; complete(it, "effect layer") }
-                ?: link(vs, fragment(LAYER_PASS, mainDraw = false, liquid = false, custom = null), "effect layer"))
+            layerComposite ?: (
+                layerJob?.let {
+                    layerJob = null
+                    complete(it, "effect layer")
+                }
+                    ?: link(vs, fragment(LAYER_PASS, mainDraw = false, liquid = false, custom = null), "effect layer")
+                )
                 ?.also { layerComposite = it }
         }
     }
@@ -477,8 +513,10 @@ internal object GlEffects {
             else -> if (GlGlass.takeFresh() && BackdropSample.due()) GlGlass.Global else return
         }
         val area = intArrayOf(
-            max(floor(spec.x0).toInt(), r[0]), max(floor(spec.y0).toInt(), r[1]),
-            min(ceil(spec.x1).toInt(), r[2]), min(ceil(spec.y1).toInt(), r[3]),
+            max(floor(spec.x0).toInt(), r[0]),
+            max(floor(spec.y0).toInt(), r[1]),
+            min(ceil(spec.x1).toInt(), r[2]),
+            min(ceil(spec.y1).toInt(), r[3]),
         )
         if (area[2] <= area[0] || area[3] <= area[1]) return
         GlGlass.sample(s.fbo, texelRect(s, area), s.sy < 0f, key)
@@ -567,8 +605,10 @@ internal object GlEffects {
         val ay = (r[1] - s.oy) / s.sy
         val by = (r[3] - s.oy) / s.sy
         return intArrayOf(
-            floor(min(ax, bx)).toInt().coerceIn(0, s.usedW), floor(min(ay, by)).toInt().coerceIn(0, s.usedH),
-            ceil(max(ax, bx)).toInt().coerceIn(0, s.usedW), ceil(max(ay, by)).toInt().coerceIn(0, s.usedH),
+            floor(min(ax, bx)).toInt().coerceIn(0, s.usedW),
+            floor(min(ay, by)).toInt().coerceIn(0, s.usedH),
+            ceil(max(ax, bx)).toInt().coerceIn(0, s.usedW),
+            ceil(max(ay, by)).toInt().coerceIn(0, s.usedH),
         )
     }
 
@@ -730,8 +770,10 @@ internal object GlEffects {
         try {
             val clamp = if (spec.clampFirst) {
                 floatArrayOf(
-                    (spec.x0 - x).coerceIn(0f, w.toFloat()), (spec.y0 - y).coerceIn(0f, h.toFloat()),
-                    (spec.x1 - x).coerceIn(0f, w.toFloat()), (spec.y1 - y).coerceIn(0f, h.toFloat()),
+                    (spec.x0 - x).coerceIn(0f, w.toFloat()),
+                    (spec.y0 - y).coerceIn(0f, h.toFloat()),
+                    (spec.x1 - x).coerceIn(0f, w.toFloat()),
+                    (spec.y1 - y).coerceIn(0f, h.toFloat()),
                 ).takeIf { it[2] - it[0] >= 1f && it[3] - it[1] >= 1f }
             } else null
             beginPasses()

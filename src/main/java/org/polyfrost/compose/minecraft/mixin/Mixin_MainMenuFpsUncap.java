@@ -2,6 +2,7 @@ package org.polyfrost.compose.minecraft.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.compose.host.ComposeHost;
@@ -9,6 +10,7 @@ import org.polyfrost.compose.minecraft.platform.McScreens;
 import org.polyfrost.compose.minecraft.platform.McWindow;
 import org.polyfrost.compose.minecraft.screen.ComposeScreen;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 //? if >= 1.21.4 {
@@ -20,8 +22,11 @@ import com.mojang.blaze3d.platform.FramerateLimitTracker;
 //?} else {
 /*@Mixin(value = Minecraft.class, priority = 1500)
 *///?}
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_MainMenuFpsUncap {
+    @Unique
     private static final int MAIN_MENU_FPS_HEADROOM = 60;
+    @Unique
     private static final int FALLBACK_MONITOR_REFRESH_RATE = 60;
 
     //? if > 1.8.9 {

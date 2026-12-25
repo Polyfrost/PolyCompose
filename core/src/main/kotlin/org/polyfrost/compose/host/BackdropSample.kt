@@ -17,8 +17,12 @@ public object BackdropSample {
     @Volatile
     private var sampledAt = 0L
 
+    // a public const would be inlined into callers' binaries
+    @Suppress("MayBeConstant")
     public val columns: Int = 8
 
+    // a public const would be inlined into callers' binaries
+    @Suppress("MayBeConstant")
     public val rows: Int = 8
 
     @Volatile

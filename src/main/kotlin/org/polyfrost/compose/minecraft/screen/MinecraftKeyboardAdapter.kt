@@ -5,7 +5,50 @@ import java.awt.event.KeyEvent
 import org.polyfrost.compose.minecraft.platform.McKeys
 
 //? if sdl {
-import org.lwjgl.sdl.SDLKeycode.*
+import org.lwjgl.sdl.SDLKeycode.SDLK_APPLICATION
+import org.lwjgl.sdl.SDLKeycode.SDLK_BACKSPACE
+import org.lwjgl.sdl.SDLKeycode.SDLK_CAPSLOCK
+import org.lwjgl.sdl.SDLKeycode.SDLK_DELETE
+import org.lwjgl.sdl.SDLKeycode.SDLK_DOWN
+import org.lwjgl.sdl.SDLKeycode.SDLK_END
+import org.lwjgl.sdl.SDLKeycode.SDLK_ESCAPE
+import org.lwjgl.sdl.SDLKeycode.SDLK_EXTENDED_MASK
+import org.lwjgl.sdl.SDLKeycode.SDLK_F1
+import org.lwjgl.sdl.SDLKeycode.SDLK_F12
+import org.lwjgl.sdl.SDLKeycode.SDLK_F13
+import org.lwjgl.sdl.SDLKeycode.SDLK_F24
+import org.lwjgl.sdl.SDLKeycode.SDLK_HOME
+import org.lwjgl.sdl.SDLKeycode.SDLK_INSERT
+import org.lwjgl.sdl.SDLKeycode.SDLK_KP_0
+import org.lwjgl.sdl.SDLKeycode.SDLK_KP_1
+import org.lwjgl.sdl.SDLKeycode.SDLK_KP_9
+import org.lwjgl.sdl.SDLKeycode.SDLK_KP_DIVIDE
+import org.lwjgl.sdl.SDLKeycode.SDLK_KP_ENTER
+import org.lwjgl.sdl.SDLKeycode.SDLK_KP_EQUALS
+import org.lwjgl.sdl.SDLKeycode.SDLK_KP_MINUS
+import org.lwjgl.sdl.SDLKeycode.SDLK_KP_MULTIPLY
+import org.lwjgl.sdl.SDLKeycode.SDLK_KP_PERIOD
+import org.lwjgl.sdl.SDLKeycode.SDLK_KP_PLUS
+import org.lwjgl.sdl.SDLKeycode.SDLK_LALT
+import org.lwjgl.sdl.SDLKeycode.SDLK_LCTRL
+import org.lwjgl.sdl.SDLKeycode.SDLK_LEFT
+import org.lwjgl.sdl.SDLKeycode.SDLK_LGUI
+import org.lwjgl.sdl.SDLKeycode.SDLK_LSHIFT
+import org.lwjgl.sdl.SDLKeycode.SDLK_NUMLOCKCLEAR
+import org.lwjgl.sdl.SDLKeycode.SDLK_PAGEDOWN
+import org.lwjgl.sdl.SDLKeycode.SDLK_PAGEUP
+import org.lwjgl.sdl.SDLKeycode.SDLK_PAUSE
+import org.lwjgl.sdl.SDLKeycode.SDLK_PRINTSCREEN
+import org.lwjgl.sdl.SDLKeycode.SDLK_RALT
+import org.lwjgl.sdl.SDLKeycode.SDLK_RCTRL
+import org.lwjgl.sdl.SDLKeycode.SDLK_RETURN
+import org.lwjgl.sdl.SDLKeycode.SDLK_RGUI
+import org.lwjgl.sdl.SDLKeycode.SDLK_RIGHT
+import org.lwjgl.sdl.SDLKeycode.SDLK_RSHIFT
+import org.lwjgl.sdl.SDLKeycode.SDLK_SCANCODE_MASK
+import org.lwjgl.sdl.SDLKeycode.SDLK_SCROLLLOCK
+import org.lwjgl.sdl.SDLKeycode.SDLK_TAB
+import org.lwjgl.sdl.SDLKeycode.SDLK_UP
 //?}
 
 internal object MinecraftKeyboardAdapter {
@@ -22,39 +65,73 @@ internal object MinecraftKeyboardAdapter {
     fun toAwtKeyCode(shortcutKey: Int): Int = when (shortcutKey) {
         //? if sdl {
         SDLK_BACKSPACE -> KeyEvent.VK_BACK_SPACE
+
         SDLK_TAB -> KeyEvent.VK_TAB
+
         SDLK_RETURN, SDLK_KP_ENTER -> KeyEvent.VK_ENTER
+
         SDLK_ESCAPE -> KeyEvent.VK_ESCAPE
+
         SDLK_DELETE -> KeyEvent.VK_DELETE
+
         SDLK_RIGHT -> KeyEvent.VK_RIGHT
+
         SDLK_LEFT -> KeyEvent.VK_LEFT
+
         SDLK_DOWN -> KeyEvent.VK_DOWN
+
         SDLK_UP -> KeyEvent.VK_UP
+
         SDLK_PAGEUP -> KeyEvent.VK_PAGE_UP
+
         SDLK_PAGEDOWN -> KeyEvent.VK_PAGE_DOWN
+
         SDLK_HOME -> KeyEvent.VK_HOME
+
         SDLK_END -> KeyEvent.VK_END
+
         SDLK_INSERT -> KeyEvent.VK_INSERT
+
         SDLK_APPLICATION -> KeyEvent.VK_CONTEXT_MENU
+
         SDLK_CAPSLOCK -> KeyEvent.VK_CAPS_LOCK
+
         SDLK_LSHIFT, SDLK_RSHIFT -> KeyEvent.VK_SHIFT
+
         SDLK_LCTRL, SDLK_RCTRL -> KeyEvent.VK_CONTROL
+
         SDLK_LGUI, SDLK_RGUI -> KeyEvent.VK_META
+
         SDLK_LALT, SDLK_RALT -> KeyEvent.VK_ALT
+
         in SDLK_F1..SDLK_F12 -> KeyEvent.VK_F1 + (shortcutKey - SDLK_F1)
+
         in SDLK_F13..SDLK_F24 -> KeyEvent.VK_F13 + (shortcutKey - SDLK_F13)
+
         in SDLK_KP_1..SDLK_KP_9 -> KeyEvent.VK_NUMPAD1 + (shortcutKey - SDLK_KP_1)
+
         SDLK_KP_0 -> KeyEvent.VK_NUMPAD0
+
         SDLK_KP_PERIOD -> KeyEvent.VK_DECIMAL
+
         SDLK_KP_DIVIDE -> KeyEvent.VK_DIVIDE
+
         SDLK_KP_MULTIPLY -> KeyEvent.VK_MULTIPLY
+
         SDLK_KP_MINUS -> KeyEvent.VK_SUBTRACT
+
         SDLK_KP_PLUS -> KeyEvent.VK_ADD
+
         SDLK_KP_EQUALS -> KeyEvent.VK_EQUALS
+
         SDLK_PRINTSCREEN -> KeyEvent.VK_PRINTSCREEN
+
         SDLK_SCROLLLOCK -> KeyEvent.VK_SCROLL_LOCK
+
         SDLK_NUMLOCKCLEAR -> KeyEvent.VK_NUM_LOCK
+
         SDLK_PAUSE -> KeyEvent.VK_PAUSE
+
         else -> if ((shortcutKey and (SDLK_SCANCODE_MASK or SDLK_EXTENDED_MASK)) == 0) {
             KeyEvent.getExtendedKeyCodeForChar(shortcutKey)
         } else {

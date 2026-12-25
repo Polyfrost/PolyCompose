@@ -73,8 +73,11 @@ public object PolyLayoutEngine {
     private fun resolveSize(size: PolySize, parentSize: Float, node: PolyNode, horizontal: Boolean, fillParent: Boolean = true): Float {
         return when (size) {
             is PolySize.Px -> size.value
+
             is PolySize.Percent -> parentSize * size.value
+
             PolySize.Fill -> parentSize
+
             PolySize.Wrap -> {
                 val ns = node.style
                 val intrinsic = if (horizontal) node.intrinsicWidth else node.intrinsicHeight
@@ -141,6 +144,7 @@ public object PolyLayoutEngine {
                     cursor += child.width + margin.horizontal
                 }
             }
+
             LayoutType.Column -> {
                 var cursor = cy
                 var placed = false
@@ -163,6 +167,7 @@ public object PolyLayoutEngine {
                     cursor += child.height + margin.vertical
                 }
             }
+
             LayoutType.Box -> {
                 for (i in children.indices) {
                     val child = children[i]

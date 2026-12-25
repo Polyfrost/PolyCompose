@@ -1,7 +1,5 @@
 package org.polyfrost.compose.minecraft;
 
-import java.util.List;
-
 public class PolyComposeOptionalMixinPlugin extends PolyComposeMixinPlugin {
     @Override
     protected boolean isOptional() {
@@ -9,7 +7,9 @@ public class PolyComposeOptionalMixinPlugin extends PolyComposeMixinPlugin {
     }
 
     @Override
-    public List<String> getMixins() {
-        return optionalMixins();
+    public void onLoad(String mixinPackage) {
+        super.onLoad(mixinPackage);
+        //? if >= 1.21.8
+        EXPECTED_PSEUDO.add(mixinPackage + ".render.Mixin_EffectShaderSource");
     }
 }

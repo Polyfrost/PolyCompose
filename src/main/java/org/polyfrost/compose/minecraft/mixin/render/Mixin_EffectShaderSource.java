@@ -5,6 +5,7 @@ package org.polyfrost.compose.minecraft.mixin.render;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 //?} else
 //import com.mojang.blaze3d.shaders.ShaderType;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.resources.Identifier;
 import org.polyfrost.compose.minecraft.render.blaze.EffectShaders;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "net.minecraft.client.renderer.ShaderManager$Configs")
 //?} else
 //@Mixin(targets = "net.minecraft.client.renderer.ShaderManager$CompilationCache")
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_EffectShaderSource {
     //? if >= 26.3 {
     @Inject(method = "getShader", at = @At("HEAD"), cancellable = true, require = 0)

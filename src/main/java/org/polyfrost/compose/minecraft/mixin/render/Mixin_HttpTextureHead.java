@@ -2,6 +2,7 @@ package org.polyfrost.compose.minecraft.mixin.render;
 
 //? if < 1.21.4 {
 /*import net.minecraft.client.renderer.texture.HttpTexture;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.compose.minecraft.mc.HeadTexture;
 import org.polyfrost.compose.minecraft.mc.SkinHead;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,11 +19,11 @@ import com.mojang.blaze3d.platform.NativeImage;
 @Mixin(HttpTexture.class)
 public class Mixin_HttpTextureHead implements HeadTexture {
     @Unique
-    private volatile SkinHead polycompose$head;
+    private volatile @Nullable SkinHead polycompose$head;
 
     //? if = 1.8.9 {
     /^@Inject(method = "setImage", at = @At("HEAD"))
-    private void polycompose$keepHead(BufferedImage image, CallbackInfo ci) {
+    private void polycompose$keepHead(@Nullable BufferedImage image, CallbackInfo ci) {
         if (image != null) polycompose$head = HeadTexture.read(image);
     }
     ^///?} else {
@@ -33,7 +34,7 @@ public class Mixin_HttpTextureHead implements HeadTexture {
     //?}
 
     @Override
-    public SkinHead polycompose$getHead() {
+    public @Nullable SkinHead polycompose$getHead() {
         return polycompose$head;
     }
 }

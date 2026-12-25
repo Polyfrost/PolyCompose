@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontResourceLoaderWithResolver
 import org.polyfrost.compose.backend.PolyText
 
+// implements the deprecated Font.ResourceLoader for Compose code that still uses it
 @Suppress("DEPRECATION")
 public class FontLoader : Font.ResourceLoader, FontResourceLoaderWithResolver {
     override val fontFamilyResolver: FontFamily.Resolver = PolyText.createFontFamilyResolver()

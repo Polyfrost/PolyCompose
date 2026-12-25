@@ -30,9 +30,9 @@ public class PolyApplier(root: PolyNode) : AbstractApplier<PolyNode>(root) {
 
     override fun remove(index: Int, count: Int) {
         repeat(count) {
-            current.children.removeAt(index).also {
-                it.parent = null
-                it.detach()
+            current.children.removeAt(index).also { removed ->
+                removed.parent = null
+                removed.detach()
             }
         }
         tracker.layout++
