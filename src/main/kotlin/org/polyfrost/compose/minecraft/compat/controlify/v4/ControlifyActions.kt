@@ -252,14 +252,17 @@ internal object ControllerInputs {
         subscriptions.remove(uid)?.close()
         values.remove(uid)
         try {
-            val pipeline = (controller.input() as? InputComponentImpl)?.inputPipeline() ?: return
-            val held = ConcurrentHashMap<Identifier, Float>()
-            values[uid] = held
-            subscriptions[uid] = pipeline.sourceProcessedPhysicalSignals().subscribe { signal ->
+            val component = controller.input() as? InputComponentImpl ?: return
+            val held = HeldInputs(component.controllerMapping())
+            values[uid] = held.values
+            subscriptions[uid] = component.inputPipeline().sourceProcessedPhysicalSignals().subscribe { signal ->
+                if (held.remap(component.controllerMapping())) {
+                    for (tracker in presses) tracker.forget(uid)
+                }
                 if (signal is PhysicalInputSignal.AxisMoved) {
                     val input = signal.input()
                     val value = signal.value()
-                    val before = (if (value > 0f) held.put(input, value) else held.remove(input)) ?: 0f
+                    val before = held.move(input, value)
                     for (tracker in presses) tracker.record(uid, input, before, value)
                 }
             }
@@ -296,6 +299,20 @@ internal object ControllerInputs {
         for ((input, value) in held) if (value > threshold && input.namespace == "controlify") active += input.path
         return active
     }
+}
+
+/** Input values read under one controller mapping. They are dropped when it changes, because releases may then arrive under another ID or not at all. */
+internal class HeldInputs(private var mapping: Any?) {
+    val values = ConcurrentHashMap<Identifier, Float>()
+
+    fun remap(current: Any?): Boolean {
+        if (current === mapping) return false
+        mapping = current
+        values.clear()
+        return true
+    }
+
+    fun move(input: Identifier, value: Float): Float = (if (value > 0f) values.put(input, value) else values.remove(input)) ?: 0f
 }
 
 internal object ComposeGuiActions {

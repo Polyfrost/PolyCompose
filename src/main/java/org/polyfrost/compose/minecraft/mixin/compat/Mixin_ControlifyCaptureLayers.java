@@ -17,10 +17,10 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(value = ActionSpec.class, remap = false)
 @MixinEnvironment("mixins.polycompose.optional.json")
 @IfModLoaded(value = "controlify", minVersion = "4.0.0")
-public class Mixin_ControlifyCapturePause {
+public class Mixin_ControlifyCaptureLayers {
     @ModifyReturnValue(method = "layers", at = @At("RETURN"))
-    private Set<Identifier> polycompose$pauseDuringCapture(Set<Identifier> original) {
-        if (!GameplayCapture.PAUSE.equals(((ActionSpec) (Object) this).id())) return original;
+    private Set<Identifier> polycompose$reachableDuringCapture(Set<Identifier> original) {
+        if (!GameplayCapture.staysReachable(((ActionSpec) (Object) this).id())) return original;
         Set<Identifier> layers = new HashSet<>(original);
         layers.add(GameplayCapture.LAYER);
         return layers;
