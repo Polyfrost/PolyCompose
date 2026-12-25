@@ -11,13 +11,10 @@ import dev.isxander.controlify.controller.input.GamepadInputs
 import dev.isxander.controlify.screenop.ScreenProcessor
 import dev.isxander.controlify.virtualmouse.VirtualMouseHandler
 import java.util.Optional
-import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
-import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.host.controller.ControllerButton
-import org.polyfrost.compose.host.controller.ControllerGuide
 import org.polyfrost.compose.host.controller.NavigationDirection
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.compose.minecraft.screen.ScreenNavigator
@@ -31,6 +28,8 @@ internal class ComposeScreenProcessor(screen: ComposeScreen) : ScreenProcessor<C
         Direction(ControlifyBindings.GUI_NAVI_LEFT, GamepadInputs.DPAD_LEFT_BUTTON, NavigationDirection.Left),
         Direction(ControlifyBindings.GUI_NAVI_RIGHT, GamepadInputs.DPAD_RIGHT_BUTTON, NavigationDirection.Right),
     )
+
+    private val guide = ScreenGuide()
 
     override fun handleComponentNavOverride(controller: ControllerEntity): Boolean = false
 
@@ -93,56 +92,21 @@ internal class ComposeScreenProcessor(screen: ComposeScreen) : ScreenProcessor<C
         tickDelta: Float,
         vmouse: Optional<VirtualMouseHandler>,
     ) {
-        if (vmouse.isPresent || !controller.settings().generic.guide.showScreenGuides) return
-        val placement = screen.controllerGuide
-        if (placement == ControllerGuide.Hidden) return
-        val font = Minecraft.getInstance().font
-        val hints = ArrayList<Component>()
-        hints += hint(ControlifyBindings.GUI_PRESS.inputGlyph(), SELECT)
-        hints += hint(ControlifyBindings.GUI_BACK.inputGlyph(), BACK)
-        for (hint in screen.controllerHints()) {
-            val glyph = ComposeGuiBindings.glyph(controller, hint.button) ?: continue
-            hints += hint(glyph, Component.literal(hint.label))
-        }
-        hints += hint(ControlifyBindings.GUI_SECONDARY_NAVI_DOWN.inputGlyph(), SCROLL)
-        hints += hint(ControlifyBindings.VMOUSE_TOGGLE.inputGlyph(), CURSOR)
-        val lines = wrap(hints, screen.width - GUIDE_MARGIN * 2) { font.width(it) }
-        val top = placement == ControllerGuide.TopLeft || placement == ControllerGuide.TopRight
-        lines.forEachIndexed { index, line ->
-            val width = font.width(line)
-            val x = when (placement) {
-                ControllerGuide.BottomCenter -> (screen.width - width) / 2
-                ControllerGuide.BottomRight, ControllerGuide.TopRight -> screen.width - width - GUIDE_MARGIN
-                else -> GUIDE_MARGIN
-            }
-            val row = if (top) index else lines.size - 1 - index
-            val y = if (top) GUIDE_MARGIN + row * (font.lineHeight + GUIDE_LINE_GAP)
-            else screen.height - GUIDE_MARGIN - font.lineHeight - row * (font.lineHeight + GUIDE_LINE_GAP)
-            //? if >= 26.1 {
-            graphics.text(font, line, x, y, -1, true)
-            //?} else
-            //graphics.drawString(font, line, x, y, -1, true)
-        }
+        if (vmouse.isPresent || !Controlify.instance().currentInputMode().isController || !controller.settings().generic.guide.showScreenGuides) return
+        guide.draw(screen, graphics) { hints(controller) }
     }
 
-    private fun hint(glyph: Component, label: Component): Component = Component.empty().append(glyph).append(" ").append(label)
-
-    private fun wrap(hints: List<Component>, maxWidth: Int, width: (Component) -> Int): List<Component> {
-        val lines = ArrayList<MutableComponent>()
-        var current: MutableComponent? = null
-        var currentWidth = 0
-        for (hint in hints) {
-            val hintWidth = width(hint)
-            val line = current
-            if (line != null && currentWidth + GUIDE_SPACING + hintWidth <= maxWidth) {
-                line.append(GAP).append(hint)
-                currentWidth += GUIDE_SPACING + hintWidth
-            } else {
-                current = Component.empty().append(hint).also { lines += it }
-                currentWidth = hintWidth
-            }
+    private fun hints(controller: ControllerEntity): List<Component> {
+        val hints = ArrayList<Component>()
+        hints += ScreenGuide.hint(ControlifyBindings.GUI_PRESS.inputGlyph(), ScreenGuide.SELECT)
+        hints += ScreenGuide.hint(ControlifyBindings.GUI_BACK.inputGlyph(), ScreenGuide.BACK)
+        for (hint in screen.controllerHints()) {
+            val glyph = ComposeGuiBindings.glyph(controller, hint.button) ?: continue
+            hints += ScreenGuide.hint(glyph, Component.literal(hint.label))
         }
-        return lines
+        hints += ScreenGuide.hint(ControlifyBindings.GUI_SECONDARY_NAVI_DOWN.inputGlyph(), ScreenGuide.SCROLL)
+        hints += ScreenGuide.hint(ControlifyBindings.VMOUSE_TOGGLE.inputGlyph(), ScreenGuide.CURSOR)
+        return hints
     }
 
     private fun fallbackTrigger(button: ControllerButton, now: ControllerStateView, then: ControllerStateView): Boolean {
@@ -165,15 +129,6 @@ internal class ComposeScreenProcessor(screen: ComposeScreen) : ScreenProcessor<C
 
     private companion object {
         const val TRIGGER_THRESHOLD = 0.5f
-        const val GUIDE_MARGIN = 4
-        const val GUIDE_LINE_GAP = 2
-        const val GUIDE_SPACING = 12
-
-        val SELECT: Component = Component.translatableWithFallback("polycompose.controller.select", "Select")
-        val BACK: Component = Component.translatable("gui.back")
-        val SCROLL: Component = Component.translatableWithFallback("polycompose.controller.scroll", "Scroll")
-        val CURSOR: Component = Component.translatableWithFallback("polycompose.controller.cursor", "Cursor")
-        val GAP: Component = Component.literal("   ")
     }
 }
 *///?}

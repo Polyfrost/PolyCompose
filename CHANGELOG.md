@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed the controller button guide showing on Compose screens while playing with keyboard and mouse
 - Fixed heads staying on the default skin after leaving a server that had no skin for the player
 - Fixed your own head keeping the skin a server gave you after you leave
 - Fixed the title screen panorama jumping on 1.8.9
