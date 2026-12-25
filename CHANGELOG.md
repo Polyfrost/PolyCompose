@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-25
+
 ### Added
 
 - API: Added `McPlayerFaces.updateSkin`, so a skin changed while the game runs shows on player heads
