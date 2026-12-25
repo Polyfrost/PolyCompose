@@ -207,6 +207,9 @@ object GlHost {
 
     private var drawnBeforeBlit = false
 
+    @JvmField
+    internal var gameDrawn = false
+
     /** Whether this frame's screen was blurred, so a blurred copy from an earlier frame is never shown */
     var backdropFresh = false
         private set
@@ -277,6 +280,9 @@ object GlHost {
         if (!legacyGl) return
         drawnBeforeBlit = true
         presentHookSeen = true
+        // when a mod like Dynamic FPS skips a frame, the last one is still there with the overlays already on it
+        if (!gameDrawn) return
+        gameDrawn = false
         //? if = 1.8.9 {
         /*draw(mainDrawFbo())
         *///?} elif < 1.21.8 {
