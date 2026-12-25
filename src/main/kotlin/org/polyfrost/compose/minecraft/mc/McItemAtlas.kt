@@ -725,7 +725,12 @@ internal object McItemAtlas {
         val entries = atlasState.entries
         for (index in entries.indices) {
             val entry = entries[index]
-            if (entry.failed) continue
+            if (entry.failed) {
+                // its cell can still hold the icon that was there before
+                if (!entry.identityInitialized) changed.add(entry)
+                entry.identityInitialized = true
+                continue
+            }
             var resolvedChanged = false
             if (rebuild || !entry.identityInitialized || variantChanged(entry) || entry.resolvedTick != clientTick) {
                 resolvedChanged = try {

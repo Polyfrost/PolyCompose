@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed text on open Compose screens and HUDs keeping its old size and fallback font after a font is registered or a resource pack changes the game font
 - Fixed a crash in mods that draw player heads when another mod had already unloaded the skin
 - Fixed `McContent`, `EntityPreview`, and `PlayerPreview` still rendering while scrolled out of view
+- Fixed item icons that failed to draw sometimes showing another item on 1.8.9 and 1.21.1
 
 ## [3.3.0] - 2026-12-25
 
