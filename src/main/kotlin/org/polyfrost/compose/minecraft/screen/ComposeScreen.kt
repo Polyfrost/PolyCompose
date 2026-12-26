@@ -33,6 +33,8 @@ import java.util.Collections
 import java.util.function.Consumer
 import kotlin.math.abs
 import kotlin.math.round
+//? if > 1.8.9 && < 1.20.5
+//import kotlin.math.sign
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import org.apache.logging.log4j.LogManager
@@ -1103,7 +1105,9 @@ abstract class ComposeScreen(
     //?} elif > 1.8.9 {
     /*override fun mouseScrolled(x: Double, y: Double, scrollY: Double): Boolean {
         tapClean = false
-        sendScrollEvent(0.0, scrollY)
+        val raw = if (client.options.discreteMouseScroll().get()) sign(RawScroll.x) else RawScroll.x
+        val scrollX = raw * client.options.mouseWheelSensitivity().get()
+        sendScrollEvent(scrollX, if (RawScroll.y == 0.0 && scrollY == scrollX) 0.0 else scrollY)
         return super.mouseScrolled(x, y, scrollY)
     }
     *///?} else {
