@@ -518,6 +518,18 @@ class GlRenderer private constructor(
         )
     }
 
+    /**
+     * Whether the clip hides all of a box at the origin.
+     */
+    internal fun isClippedAway(w: Float, h: Float): Boolean {
+        val s = state
+        val clip = s.clip ?: return false
+        if (s.rot != null || s.proj != null) return false
+        val x = s.tx + w * s.sx
+        val y = s.ty + h * s.sy
+        return minOf(maxOf(s.tx, x), clip[2]) <= maxOf(minOf(s.tx, x), clip[0]) || minOf(maxOf(s.ty, y), clip[3]) <= maxOf(minOf(s.ty, y), clip[1])
+    }
+
     override fun texture(target: RenderTarget, x: Float, y: Float, w: Float, h: Float, u0: Float, v0: Float, u1: Float, v1: Float, alpha: Float) {
         beginDraw()
         val a = ColorMath.alphaByte(alpha * state.alpha)

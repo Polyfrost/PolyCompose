@@ -21,7 +21,13 @@ import org.polyfrost.compose.backend.drawPoly
 import org.polyfrost.compose.host.HostCallbacks
 import org.polyfrost.compose.minecraft.canvas.PolyOffscreen
 import org.polyfrost.compose.minecraft.platform.McWindow
+import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.render.RenderContext
+
+//? if >= 1.21.8 {
+import org.polyfrost.compose.minecraft.render.blaze.BlazeRenderer
+//?} else
+//import org.polyfrost.compose.minecraft.render.gl.GlRenderer
 
 object McContentDefaults {
     const val MAX_PX: Int = 1024
@@ -56,8 +62,7 @@ fun McContent(
         modifier
             .onGloballyPositioned(slot::measure)
             .drawBehind {
-                if (slot.version.longValue < 0L || !slot.visible) return@drawBehind
-                slot.lastDrawNanos = System.nanoTime()
+                if (slot.version.longValue < 0L) return@drawBehind
                 val w = size.width
                 val h = size.height
                 drawPoly { slot.draw(it, w, h) }
@@ -78,6 +83,9 @@ private const val MAX_RETRY_SHIFT = 6
 
 private object Unset
 
+//~ if < 1.21.8 'BlazeRenderer' -> 'GlRenderer'
+private fun PolyRenderer.clipsAway(w: Float, h: Float) = this is BlazeRenderer && isClippedAway(w, h)
+
 internal class McContentSlot {
     var render: ((RenderTarget, Int, Int) -> Boolean)? = null
     var live = true
@@ -89,10 +97,6 @@ internal class McContentSlot {
         private set
 
     var lastDrawNanos = 0L
-
-    var visible = true
-        private set
-    private var coordinates: LayoutCoordinates? = null
 
     private var key: Any? = Unset
     private var fractionW = 0f
@@ -114,18 +118,11 @@ internal class McContentSlot {
     }
 
     fun measure(coordinates: LayoutCoordinates) {
-        this.coordinates = coordinates
         var root = coordinates
         while (true) root = root.parentLayoutCoordinates ?: break
         val rootW = root.size.width
         val rootH = root.size.height
         if (rootW <= 0 || rootH <= 0) return
-        val shown = !root.localBoundingBoxOf(coordinates).isEmpty
-        if (shown != visible) {
-            visible = shown
-            // nothing else redraws content that has been hidden for a while
-            if (shown) bump(System.nanoTime())
-        }
         val w = coordinates.size.width.toFloat() / rootW
         val h = coordinates.size.height.toFloat() / rootH
         if (w != fractionW || h != fractionH) {
@@ -136,6 +133,9 @@ internal class McContentSlot {
     }
 
     fun draw(ctx: RenderContext, w: Float, h: Float) {
+        // scroll containers also draw their content while it's scrolled out of view
+        if (ctx.renderer.clipsAway(w, h)) return
+        lastDrawNanos = System.nanoTime()
         if (!hasContent || w <= 0f || h <= 0f) return
         val target = offscreen ?: return
         val alpha = if (fadeInNanos <= 0L) 1f else ((System.nanoTime() - contentSince).toFloat() / fadeInNanos).coerceIn(0f, 1f)
@@ -143,8 +143,6 @@ internal class McContentSlot {
     }
 
     fun tick(now: Long, viewportW: Int, viewportH: Int) {
-        // Compose doesn't report it when a parent only stops clipping
-        if (!visible) coordinates?.takeIf { it.isAttached }?.let(::measure)
         val drawnAt = lastDrawNanos
         if (drawnAt == 0L) return
         val since = now - drawnAt
