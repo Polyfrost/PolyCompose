@@ -26,7 +26,7 @@ internal class SceneFrames(private val schedule: () -> Unit) {
         inFrame = true
         try {
             profile.measure(ProfilePhase.Compose) { recomposer.performFrame(nanos) }
-            profile.measure(ProfilePhase.Layout) { retryingDisposedLayers { scene.measureAndLayout() } }
+            profile.measure(ProfilePhase.Layout) { retryingDisposedLayers { sharedObservation { scene.measureAndLayout() } } }
         } finally {
             inFrame = false
         }
@@ -36,7 +36,7 @@ internal class SceneFrames(private val schedule: () -> Unit) {
     fun draw(scene: ComposeScene, canvas: Canvas) {
         inFrame = true
         try {
-            retryingDisposedLayers { scene.draw(canvas) }
+            retryingDisposedLayers { sharedObservation { scene.draw(canvas) } }
         } finally {
             inFrame = false
         }
@@ -47,7 +47,7 @@ internal class SceneFrames(private val schedule: () -> Unit) {
         if (!scheduler.hasWork) return
         inFrame = true
         try {
-            retryingDisposedLayers { scheduler.run() }
+            retryingDisposedLayers { sharedObservation { scheduler.run() } }
         } finally {
             inFrame = false
         }
@@ -58,6 +58,9 @@ internal class SceneFrames(private val schedule: () -> Unit) {
 private const val DISPOSED_LAYER_RETRIES = 3
 
 private const val DISPOSED_OWNER_MESSAGE = "RootNodeOwner is already disposed"
+
+// Every node's observeReads reuses this one transparent snapshot instead of allocating its own.
+internal inline fun <T> sharedObservation(block: () -> T): T = Snapshot.withoutReadObservation(block)
 
 internal inline fun <T> retryingDisposedLayers(block: () -> T): T {
     var attempt = 0
