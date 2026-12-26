@@ -1834,6 +1834,14 @@ internal object RawScroll {
         this.y = y
         return GameKeyRouter.consumeScroll(x, y)
     }
+
+    //? if > 1.8.9 && < 1.20.5 {
+    /*@JvmStatic
+    fun clear() {
+        x = 0.0
+        y = 0.0
+    }
+    *///?}
 }
 
 object RawKeys {

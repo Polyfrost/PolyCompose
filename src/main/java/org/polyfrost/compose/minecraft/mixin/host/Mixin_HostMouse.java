@@ -54,6 +54,13 @@ public class Mixin_HostMouse {
         if (!GameKeyRouter.getScrollAfterOthers() && window == McWindow.handle() && RawScroll.consume(x, y)) ci.cancel();
     }
 
+    //? if < 1.20.5 {
+    /*@Inject(method = "onScroll", at = @At("RETURN"))
+    private void polycompose$endScroll(long window, double x, double y, CallbackInfo ci) {
+        RawScroll.clear();
+    }
+    *///?}
+
     @Unique
     private static boolean polycompose$buttonConsumed(int button, int action) {
         if (action != InputConstants.PRESS && action != InputConstants.RELEASE) return false;
