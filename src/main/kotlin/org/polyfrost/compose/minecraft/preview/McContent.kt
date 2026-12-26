@@ -21,7 +21,13 @@ import org.polyfrost.compose.backend.drawPoly
 import org.polyfrost.compose.host.HostCallbacks
 import org.polyfrost.compose.minecraft.canvas.PolyOffscreen
 import org.polyfrost.compose.minecraft.platform.McWindow
+import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.render.RenderContext
+
+//? if >= 1.21.8 {
+import org.polyfrost.compose.minecraft.render.blaze.BlazeRenderer
+//?} else
+//import org.polyfrost.compose.minecraft.render.gl.GlRenderer
 
 object McContentDefaults {
     const val MAX_PX: Int = 1024
@@ -57,7 +63,6 @@ fun McContent(
             .onGloballyPositioned(slot::measure)
             .drawBehind {
                 if (slot.version.longValue < 0L) return@drawBehind
-                slot.lastDrawNanos = System.nanoTime()
                 val w = size.width
                 val h = size.height
                 drawPoly { slot.draw(it, w, h) }
@@ -77,6 +82,9 @@ private const val MAX_RETRY_NANOS = 60_000_000_000L
 private const val MAX_RETRY_SHIFT = 6
 
 private object Unset
+
+//~ if < 1.21.8 'BlazeRenderer' -> 'GlRenderer'
+private fun PolyRenderer.clipsAway(w: Float, h: Float) = this is BlazeRenderer && isClippedAway(w, h)
 
 internal class McContentSlot {
     var render: ((RenderTarget, Int, Int) -> Boolean)? = null
@@ -125,6 +133,9 @@ internal class McContentSlot {
     }
 
     fun draw(ctx: RenderContext, w: Float, h: Float) {
+        // scroll containers also draw their content while it's scrolled out of view
+        if (ctx.renderer.clipsAway(w, h)) return
+        lastDrawNanos = System.nanoTime()
         if (!hasContent || w <= 0f || h <= 0f) return
         val target = offscreen ?: return
         val alpha = if (fadeInNanos <= 0L) 1f else ((System.nanoTime() - contentSince).toFloat() / fadeInNanos).coerceIn(0f, 1f)

@@ -31,7 +31,7 @@ object OffscreenReadback {
         //? if >= 1.21.8 {
         null
         //?} else {
-        /*if (GpuBackend.isVulkan) "Readback needs OpenGL before Minecraft 1.21.8, and a non-OpenGL backend is active" else null
+        /*if (GpuBackend.isVulkan || GpuBackend.isVulkanMod) "Readback needs OpenGL before Minecraft 1.21.8, and a non-OpenGL backend is active" else null
         *///?}
     }
 
