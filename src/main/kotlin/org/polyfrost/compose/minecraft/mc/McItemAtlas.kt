@@ -61,6 +61,9 @@ import net.minecraft.client.resources.model.ModelResourceLocation
 import net.minecraft.world.item.Items
 *///?}
 
+//? if forgelike && < 1.21.4
+//import com.mojang.blaze3d.vertex.PoseStack
+
 //? if < 1.21.4 && >= 1.21
 //import net.minecraft.resources.Identifier
 
@@ -847,33 +850,28 @@ internal object McItemAtlas {
         random.setSeed(42L)
         var quadCount = 0
         val directions = Direction.entries
-        var directionIndex = 0
-        while (directionIndex < directions.size) {
-            val quads = guiModel.getQuads(null, directions[directionIndex++], random)
-            var quadIndex = 0
-            while (quadIndex < quads.size) {
-                val quad = quads[quadIndex++]
-                if (animatedSprite(quad.sprite)) animated = true
-                scratch.ref(quad)
-                scratch.int(if (quad.isTinted) 1 else 0)
-                if (quad.isTinted) tinted = true
-                //? if forge
-                //if (quad.isTinted) scratch.int(renderer.itemColors.getColor(stack, quad.tintIndex))
-                quadCount++
+        //? if forgelike {
+        /^val passes = guiModel.applyTransform(ItemDisplayContext.GUI, PoseStack(), false).getRenderPasses(stack, true)
+        ^///?} else
+        val passes = listOf(guiModel)
+        for (pass in passes) {
+            var directionIndex = 0
+            while (directionIndex <= directions.size) {
+                val quads = pass.getQuads(null, directions.getOrNull(directionIndex++), random)
+                var quadIndex = 0
+                while (quadIndex < quads.size) {
+                    val quad = quads[quadIndex++]
+                    if (animatedSprite(quad.sprite)) animated = true
+                    scratch.ref(quad)
+                    scratch.int(if (quad.isTinted) 1 else 0)
+                    if (quad.isTinted) {
+                        tinted = true
+                        scratch.int(renderer.itemColors.getColor(stack, quad.tintIndex))
+                    }
+                    quadCount++
+                }
+                random.setSeed(42L)
             }
-            random.setSeed(42L)
-        }
-        val quads = guiModel.getQuads(null, null, random)
-        var quadIndex = 0
-        while (quadIndex < quads.size) {
-            val quad = quads[quadIndex++]
-            if (animatedSprite(quad.sprite)) animated = true
-            scratch.ref(quad)
-            scratch.int(if (quad.isTinted) 1 else 0)
-            if (quad.isTinted) tinted = true
-            //? if forge
-            //if (quad.isTinted) scratch.int(renderer.itemColors.getColor(stack, quad.tintIndex))
-            quadCount++
         }
         scratch.int(quadCount)
         //~ if < 1.20.5 'stack.components' -> 'stack.tag'
