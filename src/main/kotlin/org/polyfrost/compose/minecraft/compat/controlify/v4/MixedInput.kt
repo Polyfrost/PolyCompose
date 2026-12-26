@@ -85,7 +85,10 @@ internal object MixedInput : GameInputLayer {
     }
 
     private fun usedKeyboardMouse() {
-        if (mode == InputMode.MIXED) Controllers.reportActive(false)
+        if (mode != InputMode.MIXED) return
+        pressed = false
+        presses.clear()
+        Controllers.reportActive(false)
     }
 
     private fun pointerIsReal(): Boolean = quietTicks >= GRACE_TICKS || screen?.isVirtualMouseEnabled != true
