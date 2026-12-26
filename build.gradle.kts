@@ -310,6 +310,14 @@ tasks.processResources {
     if (loader != "neoforge" || controlifyVersion == null) {
         exclude("META-INF/services/dev.isxander.controlify.api.entrypoint.ControlifyEntrypoint")
     }
+    if (isForgeLike) {
+        val compiledAgainst = "\"[${polyfrost.prop("deps.$loader")},)\""
+        val minimum = "\"[${polyfrost.prop("mod.min_loader")},)\""
+        inputs.property("minimumLoader", minimum)
+        filesMatching("META-INF/*mods.toml") {
+            filter { it.replace(compiledAgainst, minimum) }
+        }
+    }
     if (sc.eval(mcVersion, ">= 26.4")) {
         // Stonecutter doesn't process JSON, and 26.4 renamed vanilla's fullscreen vertex shader
         filesMatching("assets/polycompose/post_effect/*.json") {
