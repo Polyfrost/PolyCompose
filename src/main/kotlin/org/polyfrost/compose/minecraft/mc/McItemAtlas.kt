@@ -851,6 +851,8 @@ internal object McItemAtlas {
                 scratch.ref(quad)
                 scratch.int(if (quad.isTinted) 1 else 0)
                 if (quad.isTinted) tinted = true
+                //? if forge
+                //if (quad.isTinted) scratch.int(renderer.itemColors.getColor(stack, quad.tintIndex))
                 quadCount++
             }
             random.setSeed(42L)
@@ -863,6 +865,8 @@ internal object McItemAtlas {
             scratch.ref(quad)
             scratch.int(if (quad.isTinted) 1 else 0)
             if (quad.isTinted) tinted = true
+            //? if forge
+            //if (quad.isTinted) scratch.int(renderer.itemColors.getColor(stack, quad.tintIndex))
             quadCount++
         }
         scratch.int(quadCount)
