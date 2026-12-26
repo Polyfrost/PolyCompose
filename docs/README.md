@@ -29,7 +29,9 @@ ordering = "AFTER"
 side = "CLIENT"
 ```
 
-Forge 1.20.1 reads `META-INF/mods.toml`, which has `mandatory = true` in place of `type`. Keep `ordering = "AFTER"` on both, because PolyCompose starts in its mod constructor and yours has to run after it.
+Keep `ordering = "AFTER"`, because PolyCompose starts in its mod constructor and yours has to run after it.
+
+Forge 1.20.1 reads `META-INF/mods.toml`, which has `mandatory = true` in place of `type`. Forge runs mod constructors in parallel and `ordering` doesn't change that, so don't use Compose in yours. Set it up in `FMLClientSetupEvent` or later.
 
 PolyCompose ships the Compose runtime itself, so don't bundle Compose in your own jar. Apply the Kotlin Compose compiler plugin with the same Kotlin version PolyCompose is built with (2.5.0), and keep Compose on `compileOnly`.
 
