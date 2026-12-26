@@ -1832,7 +1832,10 @@ internal object RawScroll {
     fun consume(x: Double, y: Double): Boolean {
         this.x = x
         this.y = y
-        return GameKeyRouter.consumeScroll(x, y)
+        val consumed = GameKeyRouter.consumeScroll(x, y)
+        //? if > 1.8.9 && < 1.20.5
+        //if (consumed) clear()
+        return consumed
     }
 
     //? if > 1.8.9 && < 1.20.5 {
