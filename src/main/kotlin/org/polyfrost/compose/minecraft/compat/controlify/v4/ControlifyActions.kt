@@ -153,6 +153,7 @@ internal object ControlifyActions : ControllerBackend {
     fun onTick() {
         val controller = currentController()
         controller?.let(ControllerInputs::attach)
+        ControlifyApi.get().connectedControllers.forEach(ControllerInputs::attach)
         pressed = if (controller == null) emptySet() else accessors.filterValues { it.onOrNull(controller)?.pulse()?.consumeAllPulses() == true }.keys
         val tapped = if (controller == null) emptySet() else rawPresses.drain(controller)
         rawPressed = if (rawUsed) tapped else emptySet()
