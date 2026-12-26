@@ -23,7 +23,7 @@ internal object McResources {
     fun location(namespace: String, path: String): Identifier =
         //? if = 1.8.9 {
         /*NamespacedIdentifiers.from(namespace, path)
-        *///?} elif < 1.21 && fabric {
+        *///?} elif < 1.21 {
         /*Identifier(namespace, path)
         *///?} else
         Identifier.fromNamespaceAndPath(namespace, path)
