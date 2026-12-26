@@ -258,7 +258,6 @@ fun bundleMergedLibraries() {
     }
     dependencies {
         ownLibraries(project(":core"))
-        for (module in twelvemonkeysModules) ownLibraries("com.twelvemonkeys.$module:$twelvemonkeys")
         ownLibraries("org.jetbrains.kotlinx:atomicfu-jvm:${dep("atomicfu")}")
     }
 
@@ -267,9 +266,15 @@ fun bundleMergedLibraries() {
     apply(from = rootDir.resolve("gradle/merge-libraries.gradle.kts"))
 
     val mergedJar = files(tasks.named("mergeLibraries"))
+    val libraryRuntime = if (sc.eval(mcVersion, "< 1.21.9")) "additionalRuntimeClasspath" else "runtimeOnly"
     dependencies {
         runtimeOnly(mergedJar)
         "jarJar"(mergedJar)
+        for (module in twelvemonkeysModules) {
+            val library = "com.twelvemonkeys.$module:$twelvemonkeys"
+            libraryRuntime(library) { isTransitive = false }
+            "jarJar"(library) { isTransitive = false }
+        }
     }
 }
 
