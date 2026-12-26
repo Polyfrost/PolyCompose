@@ -11,6 +11,8 @@ import org.polyfrost.compose.minecraft.profile.ProfilerHooks
 import org.polyfrost.compose.minecraft.screen.ScreenNavigator
 import org.polyfrost.compose.minecraft.warmup.Warmup
 import org.polyfrost.compose.render.FontManager
+//? if forgelike
+//import org.polyfrost.compose.render.PolyBitmap
 
 //? if !forgelike {
 object PolyComposeClient : ClientModInitializer {
@@ -24,6 +26,8 @@ object PolyComposeClient : ClientModInitializer {
     internal fun start() {
         ComposeClasspathCheck.verify()
         PolyCompose.install()
+        //? if forgelike
+        //PolyBitmap.registerImageReaders()
         registerFonts()
         McFontService.init()
         BackStack.owner = { McScreens.current() }
