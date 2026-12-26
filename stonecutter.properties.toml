@@ -60,6 +60,7 @@ deps.controlify = "rrwWAirw"
 mod.mc_compat = ">=26.1 <=26.1.2"
 deps.fabric_resource_loader = "v1"
 deps.controlify = "3.5.3+mc26.1"
+deps.controlify4 = "4.1.0+mc26.1.2"
 
 ["26.1-neoforge"]
 mod.min_loader = "26.1.0.19-beta"
@@ -72,6 +73,7 @@ mod.mc_compat = "26.2.x"
 deps.fabric_api = "0.159.0+26.2"
 deps.fabric_resource_loader = "v1"
 deps.controlify = "3.5.3+mc26.2"
+deps.controlify4 = "4.1.0+mc26.2"
 
 ["26.2-neoforge"]
 mod.min_loader = "26.2.0.57"
@@ -82,6 +84,7 @@ deps.kotlinforforge = "6.6.0"
 mod.mc_compat = "26.3.x"
 deps.fabric_resource_loader = "v1"
 deps.controlify = "3.5.3+mc26.3"
+deps.controlify4 = "4.1.0+mc26.3"
 
 ["26.3-neoforge"]
 mod.min_loader = "26.3.0.76"
@@ -90,6 +93,7 @@ deps.kotlinforforge = "6.6.0"
 
 ["26.4"]
 deps.fabric_resource_loader = "v1"
+deps.controlify4 = "4.1.0+mc26.4"
 
 ["26.4-neoforge"]
 mod.min_loader = "26.4.0.34-beta"

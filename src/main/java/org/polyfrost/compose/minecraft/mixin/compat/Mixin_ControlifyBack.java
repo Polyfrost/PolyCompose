@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Pseudo
 @Mixin(targets = "dev.isxander.controlify.screenop.ScreenProcessor", remap = false)
 @MixinEnvironment("mixins.polycompose.optional.json")
-@IfModLoaded("controlify")
+@IfModLoaded(value = "controlify", maxVersion = "4.0.0-", maxInclusive = false)
 public class Mixin_ControlifyBack {
     @WrapOperation(
             method = "handleButtons",

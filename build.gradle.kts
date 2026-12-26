@@ -25,8 +25,10 @@ val compose = dep("compose")
 val twelvemonkeys = dep("twelvemonkeys")
 val fabricLanguageKotlinVersion = dep("fabric_language_kotlin")
 val controlifyVersion = polyfrost.propOrNull("deps.controlify")
+val controlify4Version = polyfrost.propOrNull("deps.controlify4")
 
 sc.constants["controlify"] = controlifyVersion != null && loader != "forge"
+sc.constants["controlify4"] = controlify4Version != null && loader != "forge"
 
 group = polyfrost.prop("mod.group")
 
@@ -53,9 +55,6 @@ polyfrost {
         }
         onlyOn("fabric") {
             field("custom.modmenu")
-            if (controlifyVersion != null) {
-                entrypoint("controlify", "org.polyfrost.compose.minecraft.compat.controlify.PolyComposeControlify", adapter = "kotlin")
-            }
         }
     }
     publishing {
@@ -103,7 +102,10 @@ dependencies {
         }
         "modImplementation"("net.fabricmc:fabric-language-kotlin:$fabricLanguageKotlinVersion")
     } else if (isForgeLike) {
-        if (loader == "neoforge") controlifyVersion?.let { compileOnly("maven.modrinth:controlify:$it") { isTransitive = false } }
+        if (loader == "neoforge") {
+            controlify4Version?.let { compileOnly("maven.modrinth:DOUdJVEm:$it") { isTransitive = false } }
+            controlifyVersion?.let { compileOnly("maven.modrinth:controlify:$it") { isTransitive = false } }
+        }
     } else {
         api("net.fabricmc:fabric-language-kotlin:$fabricLanguageKotlinVersion") { isTransitive = false }
         val fabricApi = project.extensions.getByType<FabricApiExtension>()
@@ -114,6 +116,9 @@ dependencies {
             "modImplementation"(dependency)
             "include"(dependency)
         }
+        // Both Controlify versions have a ControlifyApi class. The first one wins, and only the v4 code calls it.
+        // The project ID stands in for the slug, so Gradle doesn't merge the two versions into one
+        controlify4Version?.let { "modCompileOnly"("maven.modrinth:DOUdJVEm:$it") { isTransitive = false } }
         controlifyVersion?.let { "modCompileOnly"("maven.modrinth:controlify:$it") { isTransitive = false } }
     }
 
@@ -307,9 +312,6 @@ tasks.processResources {
             exclude("META-INF/MANIFEST.MF", "META-INF/INDEX.LIST", "META-INF/versions/**")
         }
     }
-    if (loader != "neoforge" || controlifyVersion == null) {
-        exclude("META-INF/services/dev.isxander.controlify.api.entrypoint.ControlifyEntrypoint")
-    }
     if (isForgeLike) {
         val compiledAgainst = "\"[${polyfrost.prop("deps.$loader")},)\""
         val minimum = "\"[${polyfrost.prop("mod.min_loader")},)\""
@@ -324,6 +326,8 @@ tasks.processResources {
             filter { it.replace("minecraft:core/screenquad", "minecraft:core/screentriangle") }
         }
     }
+    if (controlifyVersion == null) exclude("META-INF/services/dev.isxander.controlify.api.entrypoint.ControlifyEntrypoint")
+    if (controlify4Version == null) exclude("META-INF/services/dev.isxander.controlify.api.ControlifyEntrypoint")
     if (sc.eval(mcVersion, "< 1.21.8")) {
         exclude("assets/polycompose/post_effect/**")
         exclude("assets/polycompose/shaders/core/**", "assets/polycompose/shaders/post/**")

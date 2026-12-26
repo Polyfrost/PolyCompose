@@ -1,0 +1,11 @@
+{
+  "polycompose:gui_scroll_up": "continuous",
+  "polycompose:gui_scroll_down": "continuous",
+  "polycompose:gui_scroll_left": "continuous",
+  "polycompose:gui_scroll_right": "continuous",
+  "polycompose:gui_left_trigger": "span",
+  "polycompose:gui_right_trigger": "span",
+  "polycompose:gui_right_stick": "span",
+  "polycompose:gui_start": "span",
+  "polycompose:gui_back": "span"
+}
