@@ -821,7 +821,15 @@ abstract class ComposeScreen(
         withScene { scene ->
             if (recomposer != null) frames.advance(recomposer, scene, System.nanoTime(), null)
         }
-        if (!GlHost.paintOffscreen(paintFrame) && renderer != null) paint(RenderContext(renderer), surfaceScale())
+        if (!GlHost.paintOffscreen(paintFrame) && renderer != null) {
+            // paint scales to device pixels, which would add up in a renderer used for several frames
+            renderer.save()
+            try {
+                paint(RenderContext(renderer), surfaceScale())
+            } finally {
+                renderer.restore()
+            }
+        }
         runPrefetch()
         if (scenePoisoned || liveScene() == null) {
             disposeScene()
