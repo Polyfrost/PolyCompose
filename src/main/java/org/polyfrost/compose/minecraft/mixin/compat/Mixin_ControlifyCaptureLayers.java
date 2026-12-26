@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Pseudo
 @Mixin(value = ActionSpec.class, remap = false)
 @MixinEnvironment("mixins.polycompose.optional.json")
-@IfModLoaded(value = "controlify", minVersion = "4.0.0")
+@IfModLoaded(value = "controlify", minVersion = "4.0.0-")
 public class Mixin_ControlifyCaptureLayers {
     @ModifyReturnValue(method = "layers", at = @At("RETURN"))
     private Set<Identifier> polycompose$reachableDuringCapture(Set<Identifier> original) {

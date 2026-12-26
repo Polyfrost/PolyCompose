@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Pseudo
 @Mixin(value = ActionDispatcher.class, remap = false)
 @MixinEnvironment("mixins.polycompose.optional.json")
-@IfModLoaded(value = "controlify", minVersion = "4.0.0")
+@IfModLoaded(value = "controlify", minVersion = "4.0.0-")
 // The maps hold Set<ActionImpl> values, but their getters return Object in bytecode
 @SuppressWarnings("unchecked")
 public class Mixin_ControlifyCapturePresses {

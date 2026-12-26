@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(value = RadialIconManager.class, remap = false)
 @MixinEnvironment("mixins.polycompose.optional.json")
-@IfModLoaded(value = "controlify", minVersion = "4.0.0")
+@IfModLoaded(value = "controlify", minVersion = "4.0.0-")
 public class Mixin_ControlifyRadial {
     @Inject(method = "isRadialCandidate", at = @At("HEAD"), cancellable = true)
     private void polycompose$radialRuntimeActions(Identifier actionId, CallbackInfoReturnable<Boolean> cir) {

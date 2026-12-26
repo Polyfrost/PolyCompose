@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(value = ActivatorConfigManager.class, remap = false)
 @MixinEnvironment("mixins.polycompose.optional.json")
-@IfModLoaded(value = "controlify", minVersion = "4.0.0")
+@IfModLoaded(value = "controlify", minVersion = "4.0.0-")
 public class Mixin_ControlifyActivators {
     @Unique
     private static final SpanLeafConfig POLYCOMPOSE$HOLD = new SpanLeafConfig(Gesture.HOLD, true, true);

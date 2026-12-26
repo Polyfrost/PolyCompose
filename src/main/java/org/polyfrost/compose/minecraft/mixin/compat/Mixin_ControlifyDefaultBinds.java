@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Pseudo
 @Mixin(value = DefaultBindManager.class, remap = false)
 @MixinEnvironment("mixins.polycompose.optional.json")
-@IfModLoaded(value = "controlify", minVersion = "4.0.0")
+@IfModLoaded(value = "controlify", minVersion = "4.0.0-")
 public class Mixin_ControlifyDefaultBinds {
     @ModifyReturnValue(method = "getDefaultBindProvider", at = @At("RETURN"))
     private DefaultBindProvider polycompose$defaultsForRuntimeActions(DefaultBindProvider provider) {
