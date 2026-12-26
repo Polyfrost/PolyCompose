@@ -50,6 +50,8 @@ internal object ControlifyActions : ControllerBackend {
     @Volatile
     private var locked = false
 
+    private var openRegistry: ActionSpecRegistry? = null
+
     @Volatile
     var captureLayer: Identifier? = null
 
@@ -71,7 +73,7 @@ internal object ControlifyActions : ControllerBackend {
         synchronized(pending) {
             if (!locked) {
                 pending.putIfAbsent(spec.id, spec)
-            } else if (!accessors.containsKey(spec.id)) {
+            } else if (!accessors.containsKey(spec.id) && !registerInOpenRegistry(spec)) {
                 LOGGER.debug("Controlify actions are locked, {} reads its default button directly", spec.id)
                 rawUsed = true
             }
@@ -87,32 +89,55 @@ internal object ControlifyActions : ControllerBackend {
     fun registerPending(registry: ActionSpecRegistry) {
         val specs = synchronized(pending) {
             locked = true
+            openRegistry = registry
             pending.values.toList().also { pending.clear() }
         }
         for (spec in specs) {
-            val id = Identifier.tryParse(spec.id)
-            if (id == null) {
-                LOGGER.warn("{} is not a valid controller action ID, it reads its default button directly", spec.id)
-                rawUsed = true
-                continue
-            }
             try {
-                defaults[id] = bindingsFor(spec.defaultButton)
-                if (spec.radial && spec.context != ControllerContext.Screens) radial += id
-                accessors[spec.id] = registry.register(
-                    ActionSpec.builder()
-                        .id(id)
-                        .name(Component.translatable(spec.name))
-                        .category(Component.translatableWithFallback(spec.category, LoadedMods.name(spec.category) ?: spec.category))
-                        .layer(*layersFor(spec.context))
-                        .build(),
-                )
+                register(registry, spec)
             } catch (e: RuntimeException) {
-                defaults.remove(id)
-                radial.remove(id)
                 rawUsed = true
                 LOGGER.warn("Could not register the controller action {}, it reads its default button directly", spec.id, e)
             }
+        }
+    }
+
+    private fun registerInOpenRegistry(spec: ControllerActionSpec): Boolean {
+        val registry = openRegistry ?: return false
+        return try {
+            register(registry, spec)
+        } catch (_: IllegalStateException) {
+            openRegistry = null
+            false
+        } catch (e: RuntimeException) {
+            LOGGER.warn("Could not register the controller action {}", spec.id, e)
+            false
+        }
+    }
+
+    private fun register(registry: ActionSpecRegistry, spec: ControllerActionSpec): Boolean {
+        val id = Identifier.tryParse(spec.id)
+        if (id == null) {
+            LOGGER.warn("{} is not a valid controller action ID, it reads its default button directly", spec.id)
+            rawUsed = true
+            return false
+        }
+        defaults[id] = bindingsFor(spec.defaultButton)
+        if (spec.radial && spec.context != ControllerContext.Screens) radial += id
+        try {
+            accessors[spec.id] = registry.register(
+                ActionSpec.builder()
+                    .id(id)
+                    .name(Component.translatable(spec.name))
+                    .category(Component.translatableWithFallback(spec.category, LoadedMods.name(spec.category) ?: spec.category))
+                    .layer(*layersFor(spec.context))
+                    .build(),
+            )
+            return true
+        } catch (e: RuntimeException) {
+            defaults.remove(id)
+            radial.remove(id)
+            throw e
         }
     }
 
@@ -253,6 +278,10 @@ internal object ControllerInputs {
 
         fun forget(uid: String) {
             pending.remove(uid)
+        }
+
+        fun clear() {
+            pending.clear()
         }
     }
 
