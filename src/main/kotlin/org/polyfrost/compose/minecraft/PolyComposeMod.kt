@@ -2,6 +2,8 @@ package org.polyfrost.compose.minecraft
 
 //? if forgelike {
 /*import net.neoforged.fml.common.Mod
+//? if forge
+//import net.neoforged.fml.loading.FMLEnvironment
 
 //? if neoforge {
 /^import net.neoforged.api.distmarker.Dist
@@ -11,6 +13,8 @@ package org.polyfrost.compose.minecraft
 @Mod("polycompose")
 class PolyComposeMod {
     init {
+        //? if forge
+        //if (FMLEnvironment.dist.isClient)
         PolyComposeClient.start()
     }
 }
