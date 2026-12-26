@@ -85,7 +85,7 @@ class PolyComposeControlify : ControlifyEntrypoint {
 
     private fun routeHudScroll(controller: Controller) {
         val screen = McScreens.current() ?: return
-        if (screen is ComposeScreen || !McWindow.isActive()) return
+        if (screen is ComposeScreen || !McWindow.isActive() || MixedInput.screen?.isVirtualMouseEnabled == true) return
         val stick = ComposeGuiActions.scroll(controller)
         if (stick.x == 0f && stick.y == 0f) return
         HudInput.consumeScroll((-stick.x * HUD_SCROLL_NOTCHES).toDouble(), (-stick.y * HUD_SCROLL_NOTCHES).toDouble())
