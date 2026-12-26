@@ -15,6 +15,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.host.controller.ControllerButton
+import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.host.controller.NavigationDirection
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.compose.minecraft.screen.ScreenNavigator
@@ -92,7 +93,7 @@ internal class ComposeScreenProcessor(screen: ComposeScreen) : ScreenProcessor<C
         tickDelta: Float,
         vmouse: Optional<VirtualMouseHandler>,
     ) {
-        if (vmouse.isPresent || !Controlify.instance().currentInputMode().isController || !controller.settings().generic.guide.showScreenGuides) return
+        if (vmouse.isPresent || !Controllers.isActive || !controller.settings().generic.guide.showScreenGuides) return
         guide.draw(screen, graphics) { hints(controller) }
     }
 

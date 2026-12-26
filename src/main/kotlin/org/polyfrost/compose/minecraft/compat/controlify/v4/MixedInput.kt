@@ -21,6 +21,7 @@ internal object MixedInput : GameInputLayer {
     private var cursorX = Double.NaN
     private var cursorY = Double.NaN
     private var cursorScreen: Any? = null
+    private var pressed = false
     private val presses = ControllerInputs.Presses(ControllerInputs.ACTIVE_THRESHOLD)
 
     @Volatile
@@ -57,12 +58,20 @@ internal object MixedInput : GameInputLayer {
         }
     }
 
+    fun notePresses(controller: Controller) {
+        val tapped = presses.drain(controller).isNotEmpty()
+        if (!tapped || mode != InputMode.MIXED || !McWindow.isActive()) return
+        pressed = true
+        quietTicks = 0
+        Controllers.reportActive(true)
+    }
+
     fun onControllerUpdate(controller: Controller) {
-        val tapped = presses.drain(controller)
+        notePresses(controller)
+        val pressed = this.pressed
+        this.pressed = false
         if (mode != InputMode.MIXED) return
-        val focused = McWindow.isActive()
-        val pressed = focused && tapped.isNotEmpty()
-        if (pressed || focused && ControllerInputs.activeInputs(controller).isNotEmpty()) {
+        if (pressed || McWindow.isActive() && ControllerInputs.activeInputs(controller).isNotEmpty()) {
             quietTicks = 0
         } else if (quietTicks < GRACE_TICKS) {
             quietTicks++
@@ -73,10 +82,6 @@ internal object MixedInput : GameInputLayer {
         } else if (moved && pointerIsReal()) {
             usedKeyboardMouse()
         }
-    }
-
-    fun usedController() {
-        if (mode == InputMode.MIXED) Controllers.reportActive(true)
     }
 
     private fun usedKeyboardMouse() {

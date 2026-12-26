@@ -1,7 +1,6 @@
 package org.polyfrost.compose.minecraft.compat.controlify.v4
 
 //? if controlify4 {
-import dev.isxander.controlify.api.ControlifyApi
 import dev.isxander.controlify.api.action.ActionAccessor
 import dev.isxander.controlify.api.action.BuiltinActions
 import dev.isxander.controlify.api.controller.Controller
@@ -15,6 +14,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.host.controller.ControllerButton
+import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.host.controller.NavigationDirection
 import org.polyfrost.compose.minecraft.compat.controlify.ControllerBridge
 import org.polyfrost.compose.minecraft.compat.controlify.ScreenGuide
@@ -22,9 +22,7 @@ import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.compose.minecraft.screen.ScreenNavigator
 
 internal class ComposeScreenBehaviour(private val context: ScreenContext<out ComposeScreen>) : ScreenBehaviour {
-    private class Direction(val action: ActionAccessor, val direction: NavigationDirection) {
-        var held = false
-    }
+    private class Direction(val action: ActionAccessor, val direction: NavigationDirection)
 
     private val directions = listOf(
         Direction(BuiltinActions.GUI_NAVI_UP, NavigationDirection.Up),
@@ -39,6 +37,7 @@ internal class ComposeScreenBehaviour(private val context: ScreenContext<out Com
         get() = context.screen()
 
     override fun handleNavigation(controller: Controller, next: Runnable) {
+        MixedInput.notePresses(controller)
         if (!context.isVirtualMouseEnabled) {
             ScreenNavigator.trackFromControlify(screen)
             navigate(controller)
@@ -48,11 +47,8 @@ internal class ComposeScreenBehaviour(private val context: ScreenContext<out Com
     }
 
     private fun navigate(controller: Controller) {
-        val wasHeld = directions.map { it.held }
-        for (direction in directions) direction.held = direction.action.on(controller).latch().isLatchActive
-        for ((i, direction) in directions.withIndex()) {
+        for (direction in directions) {
             if (!direction.action.on(controller).pulse().consumeAllPulses()) continue
-            if (!wasHeld[i]) MixedInput.usedController()
             if (ScreenNavigator.move(screen, direction.direction)) context.notifyNavigation(controller)
             return
         }
@@ -104,7 +100,7 @@ internal class ComposeScreenBehaviour(private val context: ScreenContext<out Com
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor, tickDelta: Float, controller: Controller, next: Runnable) {
         next.run()
-        if (context.isVirtualMouseEnabled || !ControlifyApi.get().currentInputMode().isController || !showScreenGuides(controller)) return
+        if (context.isVirtualMouseEnabled || !Controllers.isActive || !showScreenGuides(controller)) return
         guide.draw(screen, graphics) { hints(controller) }
     }
 
