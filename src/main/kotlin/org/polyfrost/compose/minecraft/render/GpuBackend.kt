@@ -80,7 +80,7 @@ object GpuBackend {
         //?} else if >= 26.1 {
         /*return runCatching { RenderSystem.getDevice().backend }.getOrNull()
         *///?} else if >= 1.21.5 {
-        /*return runCatching { RenderSystem.getDevice() }.getOrNull()
+        /*return runCatching { RenderSystem.getDevice().unwrapped() }.getOrNull()
         *///?} else
         //return null
     }

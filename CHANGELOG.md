@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- NeoForge support for 1.21.1, 1.21.11 and 26.1-26.4
+- 1.20.1 support on Fabric and Forge
 - Added Controlify 4.0 support on 26.1 and newer. Controlify 3 still works on 26.1–26.3
 - Controller scrolling can be rebound with Controlify 4 (Menu: scroll up/down/left/right)
 

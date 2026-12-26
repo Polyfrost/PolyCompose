@@ -1,6 +1,8 @@
+import dev.kikugie.loomx.LoomCompatProjectExtension
 import net.fabricmc.loom.api.fabricapi.FabricApiExtension
 import net.fabricmc.loom.build.nesting.NestableJarGenerationTask
 import net.fabricmc.loom.task.NestJarsAction
+import net.neoforged.moddevgradle.dsl.NeoForgeExtension
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.nio.file.FileSystems
@@ -13,7 +15,9 @@ plugins {
 }
 
 val mcVersion = sc.current.version
-val isOrnithe = sc.current.project.endsWith("-ornithe")
+val loader = sc.current.project.substringAfterLast('-')
+val isOrnithe = loader == "ornithe"
+val isForgeLike = loader == "neoforge" || loader == "forge"
 
 fun dep(name: String): String = polyfrost.prop("deps.$name")
 
@@ -23,19 +27,18 @@ val fabricLanguageKotlinVersion = dep("fabric_language_kotlin")
 val controlifyVersion = polyfrost.propOrNull("deps.controlify")
 val controlify4Version = polyfrost.propOrNull("deps.controlify4")
 
-sc.constants["controlify"] = controlifyVersion != null
-sc.constants["controlify4"] = controlify4Version != null
+sc.constants["controlify"] = controlifyVersion != null && loader != "forge"
+sc.constants["controlify4"] = controlify4Version != null && loader != "forge"
 
 group = polyfrost.prop("mod.group")
 
 polyfrost {
     fabricApi = false
-    javaSource = 21
+    if (mcVersion != "1.20.1") javaSource = 21
     jarName = "{id}-{mc}-{loaderId}"
     jarVersion = "{version}"
     jarLicense = false
     buildInfo = false
-    classTweaker = "polycompose.classtweaker"
     mixinConstraints()
     lint {
         ignoreLangKeys("polycompose.ui.disable")
@@ -79,6 +82,8 @@ configurations.configureEach {
 }
 
 val stbNatives = configurations.create("stbNatives") { isTransitive = false }
+val twelvemonkeysModules = listOf("imageio:imageio-webp", "imageio:imageio-bmp", "imageio:imageio-core", "imageio:imageio-metadata", "common:common-lang", "common:common-io", "common:common-image")
+val library = if (isForgeLike) "compileOnlyApi" else "api"
 
 interface Injected {
     @get:Inject val archives: ArchiveOperations
@@ -86,16 +91,21 @@ interface Injected {
 
 dependencies {
     if (isOrnithe) {
-        modApi("pl.tomgirl:pylon:${dep("pylon")}")
-        modCompileOnly("dev.rdh:argentum:${dep("argentum")}") { isTransitive = false }
+        "modApi"("pl.tomgirl:pylon:${dep("pylon")}")
+        "modCompileOnly"("dev.rdh:argentum:${dep("argentum")}") { isTransitive = false }
         val lwjglStb = "org.lwjgl:lwjgl-stb:3.4.3"
         api(lwjglStb) { isTransitive = false }
-        include(lwjglStb)
+        "include"(lwjglStb)
         val stbPlatforms = listOf("linux", "linux-arm32", "linux-arm64", "linux-ppc64le", "linux-riscv64", "freebsd", "macos", "macos-arm64", "windows", "windows-x86", "windows-arm64")
         for (natives in stbPlatforms) {
             stbNatives("$lwjglStb:natives-$natives")
         }
-        modImplementation("net.fabricmc:fabric-language-kotlin:$fabricLanguageKotlinVersion")
+        "modImplementation"("net.fabricmc:fabric-language-kotlin:$fabricLanguageKotlinVersion")
+    } else if (isForgeLike) {
+        if (loader == "neoforge") {
+            controlify4Version?.let { compileOnly("maven.modrinth:DOUdJVEm:$it") { isTransitive = false } }
+            controlifyVersion?.let { compileOnly("maven.modrinth:controlify:$it") { isTransitive = false } }
+        }
     } else {
         api("net.fabricmc:fabric-language-kotlin:$fabricLanguageKotlinVersion") { isTransitive = false }
         val fabricApi = project.extensions.getByType<FabricApiExtension>()
@@ -103,29 +113,31 @@ dependencies {
             // FabricApiExtension.module is marked @ApiStatus.Experimental
             @Suppress("UnstableApiUsage")
             val dependency = fabricApi.module(module, dep("fabric_api"))
-            modImplementation(dependency)
-            include(dependency)
+            "modImplementation"(dependency)
+            "include"(dependency)
         }
         // Both Controlify versions have a ControlifyApi class. The first one wins, and only the v4 code calls it.
         // The project ID stands in for the slug, so Gradle doesn't merge the two versions into one
-        controlify4Version?.let { modCompileOnly("maven.modrinth:DOUdJVEm:$it") { isTransitive = false } }
-        controlifyVersion?.let { modCompileOnly("maven.modrinth:controlify:$it") { isTransitive = false } }
+        controlify4Version?.let { "modCompileOnly"("maven.modrinth:DOUdJVEm:$it") { isTransitive = false } }
+        controlifyVersion?.let { "modCompileOnly"("maven.modrinth:controlify:$it") { isTransitive = false } }
     }
 
-    api("org.jetbrains.compose.runtime:runtime-desktop:$compose")
-    api("org.jetbrains.compose.foundation:foundation-desktop:$compose")
-    api("org.jetbrains.compose.material:material-desktop:$compose")
-    api(project(":compose-ui"))
-    api("org.jetbrains.compose.ui:ui-util-desktop:$compose")
-    api("org.jetbrains.compose.ui:ui-backhandler-desktop:$compose")
-    api("org.jetbrains.androidx.navigation:navigation-compose:${dep("compose_navigation")}")
-    api("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:${dep("lifecycle")}")
-    api("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:${dep("viewmodel")}")
+    library("org.jetbrains.compose.runtime:runtime-desktop:$compose")
+    library("org.jetbrains.compose.foundation:foundation-desktop:$compose")
+    library("org.jetbrains.compose.material:material-desktop:$compose")
+    library(project(":compose-ui"))
+    library("org.jetbrains.compose.ui:ui-util-desktop:$compose")
+    library("org.jetbrains.compose.ui:ui-backhandler-desktop:$compose")
+    library("org.jetbrains.androidx.navigation:navigation-compose:${dep("compose_navigation")}")
+    library("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:${dep("lifecycle")}")
+    library("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:${dep("viewmodel")}")
 
-    api(project(":core"))
-    include(project(":core"))
-    for (module in listOf("imageio:imageio-webp", "imageio:imageio-bmp", "imageio:imageio-core", "imageio:imageio-metadata", "common:common-lang", "common:common-io", "common:common-image")) {
-        include("com.twelvemonkeys.$module:$twelvemonkeys")
+    library(project(":core"))
+    if (!isForgeLike) {
+        "include"(project(":core"))
+        for (module in twelvemonkeysModules) {
+            "include"("com.twelvemonkeys.$module:$twelvemonkeys")
+        }
     }
 }
 
@@ -183,58 +195,104 @@ val supersededBundleJars = bundleArtifacts.map { artifacts ->
     }.map { it.second.name }
 }
 
-val processComposeBundle = tasks.register<NestableJarGenerationTask>("processComposeBundle") {
-    from(composeBundle)
-    outputDirectory = layout.buildDirectory.dir(name)
-    uncompressNestedJars = true
+fun bundleNestedLibraries() {
+    val processComposeBundle = tasks.register<NestableJarGenerationTask>("processComposeBundle") {
+        from(composeBundle)
+        outputDirectory = layout.buildDirectory.dir(name)
+        uncompressNestedJars = true
 
-    val nestedVersionTag = 1
-    val nestedJars = outputDirectory
-    inputs.property("nestedVersionTag", nestedVersionTag)
-    doLast {
-        val versionField = Regex("\"version\"\\s*:\\s*\"([^\"]+)\"")
-        fun tagged(version: String): String {
-            val core = version.substringBefore('+')
-            val build = version.substringAfter('+', "")
-            val tagged = if ('-' in core) "$core.polycompose.$nestedVersionTag" else "$core.$nestedVersionTag+polycompose"
-            val separator = if ('+' in tagged) "." else "+"
-            return if (build.isEmpty()) tagged else "$tagged$separator$build"
+        val nestedVersionTag = 1
+        val nestedJars = outputDirectory
+        inputs.property("nestedVersionTag", nestedVersionTag)
+        doLast {
+            val versionField = Regex("\"version\"\\s*:\\s*\"([^\"]+)\"")
+            fun tagged(version: String): String {
+                val core = version.substringBefore('+')
+                val build = version.substringAfter('+', "")
+                val tagged = if ('-' in core) "$core.polycompose.$nestedVersionTag" else "$core.$nestedVersionTag+polycompose"
+                val separator = if ('+' in tagged) "." else "+"
+                return if (build.isEmpty()) tagged else "$tagged$separator$build"
+            }
+            for (jar in nestedJars.get().asFile.listFiles { file -> file.name.endsWith(".jar") }.orEmpty()) {
+                FileSystems.newFileSystem(jar.toPath()).use { zip ->
+                    val modJson = zip.getPath("fabric.mod.json")
+                    if (!Files.exists(modJson)) return@use
+                    val json = Files.readString(modJson)
+                    if ("fabric-loom:generated" !in json) return@use
+                    val version = checkNotNull(versionField.find(json)?.groups?.get(1)) { "No version in ${jar.name}!/fabric.mod.json" }
+                    val modified = Files.getLastModifiedTime(modJson)
+                    Files.writeString(modJson, json.replaceRange(version.range, tagged(version.value)))
+                    Files.setLastModifiedTime(modJson, modified)
+                }
+            }
         }
-        for (jar in nestedJars.get().asFile.listFiles { file -> file.name.endsWith(".jar") }.orEmpty()) {
-            FileSystems.newFileSystem(jar.toPath()).use { zip ->
-                val modJson = zip.getPath("fabric.mod.json")
-                if (!Files.exists(modJson)) return@use
-                val json = Files.readString(modJson)
-                if ("fabric-loom:generated" !in json) return@use
-                val version = checkNotNull(versionField.find(json)?.groups?.get(1)) { "No version in ${jar.name}!/fabric.mod.json" }
-                val modified = Files.getLastModifiedTime(modJson)
-                Files.writeString(modJson, json.replaceRange(version.range, tagged(version.value)))
-                Files.setLastModifiedTime(modJson, modified)
+
+        val supersededJars = supersededBundleJars
+        val artifacts = bundleArtifacts
+        doLast {
+            for (name in supersededJars.get()) nestedJars.get().asFile.resolve(name).delete()
+        }
+        doFirst {
+            val collisions = artifacts.get()
+                .groupBy { it.file.name }
+                .filterValues { it.size > 1 }
+            check(collisions.isEmpty()) {
+                "Nested jar filename collisions in the Compose bundle, exclude the redundant artifacts:\n" +
+                    collisions.entries.joinToString("\n") { (name, artifacts) ->
+                        "  $name -> ${artifacts.map { it.id.componentIdentifier.displayName }}"
+                    }
             }
         }
     }
 
-    val supersededJars = supersededBundleJars
-    val artifacts = bundleArtifacts
-    doLast {
-        for (name in supersededJars.get()) nestedJars.get().asFile.resolve(name).delete()
+    the<LoomCompatProjectExtension>().modJar.configure {
+        dependsOn(processComposeBundle, "verifySkikoRemap")
+        NestJarsAction.addToTask(this, fileTree(processComposeBundle.flatMap { it.outputDirectory }).matching { include("*.jar") })
     }
-    doFirst {
-        val collisions = artifacts.get()
-            .groupBy { it.file.name }
-            .filterValues { it.size > 1 }
-        check(collisions.isEmpty()) {
-            "Nested jar filename collisions in the Compose bundle, exclude the redundant artifacts:\n" +
-                collisions.entries.joinToString("\n") { (name, artifacts) ->
-                    "  $name -> ${artifacts.map { it.id.componentIdentifier.displayName }}"
-                }
+}
+
+fun bundleMergedLibraries() {
+    val ownLibraries = configurations.create("ownLibraries") {
+        isCanBeConsumed = false
+        isTransitive = false
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        }
+    }
+    dependencies {
+        ownLibraries(project(":core"))
+        ownLibraries("org.jetbrains.kotlinx:atomicfu-jvm:${dep("atomicfu")}")
+    }
+
+    extra["mergedLibraries"] = ownLibraries.elements.zip(composeBundle.elements) { own, compose -> own + compose }
+        .zip(supersededBundleJars) { jars, superseded -> jars.filter { it.asFile.name !in superseded } }
+    apply(from = rootDir.resolve("gradle/merge-libraries.gradle.kts"))
+
+    val mergedJar = files(tasks.named("mergeLibraries"))
+    val libraryRuntime = if (sc.eval(mcVersion, "< 1.21.9")) "additionalRuntimeClasspath" else "runtimeOnly"
+    dependencies {
+        runtimeOnly(mergedJar)
+        "jarJar"(mergedJar)
+        for (module in twelvemonkeysModules) {
+            val library = "com.twelvemonkeys.$module:$twelvemonkeys"
+            libraryRuntime(library) { isTransitive = false }
+            "jarJar"(library) { isTransitive = false }
         }
     }
 }
 
-loomx.modJar.configure {
-    dependsOn(processComposeBundle, "verifySkikoRemap")
-    NestJarsAction.addToTask(this, fileTree(processComposeBundle.flatMap { it.outputDirectory }).matching { include("*.jar") })
+if (isForgeLike) bundleMergedLibraries() else bundleNestedLibraries()
+
+if (loader == "neoforge" && sc.eval(mcVersion, ">= 1.21.8")) {
+    configure<NeoForgeExtension> { interfaceInjectionData.from(rootDir.resolve("gradle/interface-injections.json")) }
+}
+
+if (isForgeLike) {
+    if (loader == "neoforge") configure<NeoForgeExtension> { addModdingDependenciesTo(sourceSets.test.get()) }
+    dependencies { testRuntimeOnly("org.junit.platform:junit-platform-launcher:${dep("junit")}") }
+    tasks.test { failOnNoDiscoveredTests = false }
 }
 
 tasks.withType<KotlinCompile>().configureEach {
@@ -244,7 +302,13 @@ tasks.withType<KotlinCompile>().configureEach {
             "-Xwarning-level=CAN_BE_VAL:disabled", // KT-90674
             "-Xreturn-value-checker=disable",
         )
+        if (isForgeLike) freeCompilerArgs.add("-Xwarning-level=DEPRECATION:disabled")
     }
+}
+
+if (loader == "forge") {
+    configurations.named("reobfApiElements") { extendsFrom(configurations.compileOnlyApi.get()) }
+    tasks.compileJava { options.compilerArgs.add("-AMSG_MIXIN_SOFT_TARGET_IS_PUBLIC=note") }
 }
 
 tasks.processResources {
@@ -252,6 +316,14 @@ tasks.processResources {
         val archives = objects.newInstance<Injected>().archives
         from(stbNatives.elements.map { jars -> jars.map { archives.zipTree(it) } }) {
             exclude("META-INF/MANIFEST.MF", "META-INF/INDEX.LIST", "META-INF/versions/**")
+        }
+    }
+    if (isForgeLike) {
+        val compiledAgainst = "\"[${polyfrost.prop("deps.$loader")},)\""
+        val minimum = "\"[${polyfrost.prop("mod.min_loader")},)\""
+        inputs.property("minimumLoader", minimum)
+        filesMatching("META-INF/*mods.toml") {
+            filter { it.replace(compiledAgainst, minimum) }
         }
     }
     if (sc.eval(mcVersion, ">= 26.4")) {

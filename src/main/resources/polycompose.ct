@@ -23,8 +23,16 @@ classTweaker v1 official
 #accessible field net/minecraft/client/renderer/texture/DynamicTexture height I
 #?}
 
-#? if < 1.21.4 {
+#? if < 1.21.4 && !forgelike {
 #inject-interface net/minecraft/client/renderer/texture/HttpTexture org/polyfrost/compose/minecraft/mc/HeadTexture
+#?}
+
+#? if > 1.8.9 && < 1.20.5 {
+#accessible field net/minecraft/client/gui/screens/TitleScreen panorama Lnet/minecraft/client/renderer/PanoramaRenderer;
+#?}
+
+#? if > 1.8.9 && < 1.21.4 {
+#accessible field net/minecraft/client/renderer/entity/ItemRenderer itemColors Lnet/minecraft/client/color/item/ItemColors;
 #?}
 
 #? if > 1.8.9 && < 1.21.9 {
@@ -52,15 +60,9 @@ classTweaker v1 official
 #? if >= 26.1 {
 accessible field net/minecraft/client/gui/GuiGraphicsExtractor guiRenderState Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
 accessible field net/minecraft/client/renderer/state/gui/GuiRenderState firstStratumAfterBlur I
-inject-interface net/minecraft/client/renderer/state/gui/GuiRenderState org/polyfrost/compose/minecraft/render/blaze/StackingGuiRenderState
-inject-interface net/minecraft/client/renderer/state/gui/BlitRenderState org/polyfrost/compose/minecraft/render/blaze/WarpedBlit
-inject-interface net/minecraft/client/renderer/state/gui/GuiItemRenderState org/polyfrost/compose/minecraft/render/blaze/GuiItemTintState
 #?} elif >= 1.21.8 {
 #accessible field net/minecraft/client/gui/GuiGraphics guiRenderState Lnet/minecraft/client/gui/render/state/GuiRenderState;
 #accessible field net/minecraft/client/gui/render/state/GuiRenderState firstStratumAfterBlur I
-#inject-interface net/minecraft/client/gui/render/state/GuiRenderState org/polyfrost/compose/minecraft/render/blaze/StackingGuiRenderState
-#inject-interface net/minecraft/client/gui/render/state/BlitRenderState org/polyfrost/compose/minecraft/render/blaze/WarpedBlit
-#inject-interface net/minecraft/client/gui/render/state/GuiItemRenderState org/polyfrost/compose/minecraft/render/blaze/GuiItemTintState
 #?}
 
 #? if >= 1.21.8 {
@@ -70,6 +72,19 @@ accessible field com/mojang/blaze3d/vertex/BufferBuilder vertexSize I
 accessible field com/mojang/blaze3d/vertex/BufferBuilder elementsToFill I
 accessible field net/minecraft/client/renderer/PostChain passes Ljava/util/List;
 accessible field net/minecraft/client/renderer/PostPass customUniforms Ljava/util/Map;
+#?}
+
+#? if >= 26.1 && !forgelike {
+inject-interface net/minecraft/client/renderer/state/gui/GuiRenderState org/polyfrost/compose/minecraft/render/blaze/StackingGuiRenderState
+inject-interface net/minecraft/client/renderer/state/gui/BlitRenderState org/polyfrost/compose/minecraft/render/blaze/WarpedBlit
+inject-interface net/minecraft/client/renderer/state/gui/GuiItemRenderState org/polyfrost/compose/minecraft/render/blaze/GuiItemTintState
+#?} elif >= 1.21.8 && !forgelike {
+#inject-interface net/minecraft/client/gui/render/state/GuiRenderState org/polyfrost/compose/minecraft/render/blaze/StackingGuiRenderState
+#inject-interface net/minecraft/client/gui/render/state/BlitRenderState org/polyfrost/compose/minecraft/render/blaze/WarpedBlit
+#inject-interface net/minecraft/client/gui/render/state/GuiItemRenderState org/polyfrost/compose/minecraft/render/blaze/GuiItemTintState
+#?}
+
+#? if >= 1.21.8 && !forgelike {
 inject-interface net/minecraft/client/gui/render/GuiRenderer org/polyfrost/compose/minecraft/render/blaze/KeptMeshScissor
 #?}
 

@@ -27,7 +27,6 @@ import java.util.function.IntSupplier
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite
 import net.minecraft.client.renderer.texture.TextureAtlasSprite
-import net.minecraft.resources.Identifier
 //?}
 
 //? if >= 1.21.11 {
@@ -156,11 +155,12 @@ object McSprites {
         ensureReloadHook()
         revisionState.intValue
         val sprite = runCatching {
-            val key = Identifier.fromNamespaceAndPath(McResources.namespace(id), McResources.path(id))
+            val key = McResources.location(McResources.namespace(id), McResources.path(id))
             //? if >= 1.21.11 {
             Minecraft.getInstance().atlasManager.getAtlasOrThrow(AtlasIds.GUI).getSprite(key.withPrefix("mob_effect/"))
             //?} else {
-            /*val effect = BuiltInRegistries.MOB_EFFECT.getHolder(key).orElse(null) ?: return null
+            /*//~ if < 1.20.5 '.getHolder(key).orElse(null)' -> '.get(key)'
+            val effect = BuiltInRegistries.MOB_EFFECT.getHolder(key).orElse(null) ?: return null
             Minecraft.getInstance().mobEffectTextures.get(effect)
             *///?}
         }.getOrNull() ?: return null

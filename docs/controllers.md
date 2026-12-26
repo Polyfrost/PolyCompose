@@ -1,6 +1,6 @@
 # Controllers
 
-If the player has Controlify installed, every `ComposeScreen` works with a controller. This needs 1.21.1 or newer, since Controlify doesn't exist on 1.8.9.
+If the player has Controlify installed, every `ComposeScreen` works with a controller. This needs Minecraft 1.21.1 or newer on Fabric or NeoForge. Controlify 3 works on 1.21.1-26.3, and Controlify 4 on 26.1-26.4.
 
 ## What you get for free
 

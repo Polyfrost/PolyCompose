@@ -2,6 +2,7 @@ package org.polyfrost.compose.minecraft.mixin.fixes;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import org.polyfrost.compose.render.EmojiProperties;
 import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -41,7 +42,7 @@ public class Mixin_ComposeStringHelpers {
     @AllowInjector.OriginalCall(reason = SKIKO_TEXT)
     @WrapMethod(method = "canBeEmojiOrPictographic")
     private static boolean polycompose$canBeEmojiOrPictographic(String text, Operation<Boolean> original) {
-        return text.codePoints().anyMatch(cp -> Character.isEmoji(cp) || Character.isExtendedPictographic(cp) || cp == 0xFE0F);
+        return text.codePoints().anyMatch(cp -> EmojiProperties.isEmoji(cp) || EmojiProperties.isExtendedPictographic(cp) || cp == 0xFE0F);
     }
 
     @AllowInjector.OriginalCall(reason = SKIKO_TEXT)
