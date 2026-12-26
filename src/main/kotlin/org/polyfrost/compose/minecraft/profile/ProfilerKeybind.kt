@@ -19,7 +19,7 @@ import net.ornithemc.osl.keybinds.api.KeybindRegistry
 *///?}
 
 internal object ProfilerKeybind {
-    private const val NAME = "key.polycompose.profiler"
+    private const val NAME = "key.polycompose.toggle_profiler"
 
     private var mapping: KeyMapping? = null
     private var rawHeld = false

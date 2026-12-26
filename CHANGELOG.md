@@ -11,6 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added Controlify 4.0 support on 26.1 and newer. Controlify 3 still works on 26.1–26.3
 - Controller scrolling can be rebound with Controlify 4 (Menu: scroll up/down/left/right)
+
+### Fixed
+
+- Fixed the controller button guide showing on Compose screens while playing with keyboard and mouse
+- Fixed offscreen content such as OneConfig's config previews being drawn upside down with VulkanMod on 1.21.1
+- Fixed item icons being drawn upside down, swapped, or blank with VulkanMod on 1.21.1
+
+## [3.3.0] - 2026-12-25
+
+### Added
+
 - API: Added `McPlayerFaces.updateSkin`, so a skin changed while the game runs shows on player heads
 - API: Screens can override `ComposeScreen.clearsFocusOnOutsideClick` to keep the focus when clicking outside a text field
 
@@ -18,12 +29,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Clicking outside a text field on a Compose screen now unfocuses it
 - Improved player head loading performance on 1.8.9 and 1.21.1
+- The profiler overlay key is now unbound for everyone who still had it on F9 from an older version. If you set your own key, bind "Toggle profiler overlay" in Controls again
 - API: `SkinHeads.register` on 26.4 takes skin textures registered by mods, so player heads can show them
 - Moved the build to the shared Polyfrost Gradle plugin and fixed the problems its code checks found
 
 ### Fixed
 
-- Fixed the controller button guide showing on Compose screens while playing with keyboard and mouse
 - Fixed heads staying on the default skin after leaving a server that had no skin for the player
 - Fixed your own head keeping the skin a server gave you after you leave
 - Fixed the title screen panorama jumping on 1.8.9
