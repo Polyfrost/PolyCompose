@@ -289,6 +289,12 @@ if (loader == "neoforge" && sc.eval(mcVersion, ">= 1.21.8")) {
     configure<NeoForgeExtension> { interfaceInjectionData.from(rootDir.resolve("gradle/interface-injections.json")) }
 }
 
+if (isForgeLike) {
+    if (loader == "neoforge") configure<NeoForgeExtension> { addModdingDependenciesTo(sourceSets.test.get()) }
+    dependencies { testRuntimeOnly("org.junit.platform:junit-platform-launcher:${dep("junit")}") }
+    tasks.test { failOnNoDiscoveredTests = false }
+}
+
 tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
         freeCompilerArgs.addAll(
