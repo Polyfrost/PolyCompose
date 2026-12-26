@@ -3,6 +3,7 @@ import net.fabricmc.loom.api.fabricapi.FabricApiExtension
 import net.fabricmc.loom.build.nesting.NestableJarGenerationTask
 import net.fabricmc.loom.task.NestJarsAction
 import net.neoforged.moddevgradle.dsl.NeoForgeExtension
+import net.neoforged.moddevgradle.tasks.JarJar
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.nio.file.FileSystems
@@ -271,14 +272,21 @@ fun bundleMergedLibraries() {
     apply(from = rootDir.resolve("gradle/merge-libraries.gradle.kts"))
 
     val mergedJar = files(tasks.named("mergeLibraries"))
-    val libraryRuntime = if (sc.eval(mcVersion, "< 1.21.9")) "additionalRuntimeClasspath" else "runtimeOnly"
+    val runLibraries = JarJar.registerWithConfiguration(project, "runLibraries")
+    val runLibrariesJar = tasks.register<Jar>("runLibrariesJar") {
+        from(runLibraries)
+        archiveClassifier = "run-libraries"
+        destinationDirectory = layout.buildDirectory.dir(name)
+        manifest.attributes("FMLModType" to "GAMELIBRARY", "Automatic-Module-Name" to "org.polyfrost.polycompose.runlibraries")
+    }
     dependencies {
         runtimeOnly(mergedJar)
+        runtimeOnly(files(runLibrariesJar))
         "jarJar"(mergedJar)
         for (module in twelvemonkeysModules) {
-            val library = "com.twelvemonkeys.$module:$twelvemonkeys"
-            libraryRuntime(library) { isTransitive = false }
-            "jarJar"(library) { isTransitive = false }
+            for (configuration in listOf("runLibraries", "jarJar")) {
+                configuration("com.twelvemonkeys.$module:$twelvemonkeys") { isTransitive = false }
+            }
         }
     }
 }
