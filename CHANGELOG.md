@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed the title screen panorama jumping on 1.8.9
 - Fixed a false "Optional hook did not apply" warning about the HUD draw counter in the 1.8.9 log
 - Fixed the menu blur going missing when Blur+ is installed
+- Fixed Esc not closing a screen while part of it captures key presses, such as PolyCrosshair's crosshair editor
 
 ## [3.2.2] - 2026-12-19
 

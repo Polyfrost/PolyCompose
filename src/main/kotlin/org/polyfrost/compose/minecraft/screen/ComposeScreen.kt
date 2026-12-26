@@ -1354,10 +1354,6 @@ abstract class ComposeScreen(
                 consumedKeys += bindingKey
                 return true
             }
-            if (capturingInput) {
-                sendKeyPressedEvent(bindingKey, shortcutKey, modifiers)
-                return true
-            }
             if (sendKeyPressedEvent(bindingKey, shortcutKey, modifiers)) return true
             if (BackStack.closeTop() || handleKeyPressed(bindingKey, modifiers)) {
                 consumedKeys += bindingKey
