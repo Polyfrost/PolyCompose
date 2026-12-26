@@ -6,6 +6,8 @@ import org.jspecify.annotations.Nullable;
 //? if = 1.8.9
 //import org.polyfrost.compose.minecraft.legacy.LegacyPanoramaTracker;
 import org.polyfrost.compose.minecraft.platform.ScreenGuards;
+//? if > 1.8.9 && < 1.20.5
+//import org.polyfrost.compose.minecraft.screen.TitlePanorama;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -28,6 +30,8 @@ public class Mixin_ScreenGuard {
     private void polycompose$guardScreen(@Nullable Screen next, CallbackInfo ci) {
         //? if = 1.8.9
         //LegacyPanoramaTracker.capture(((Minecraft) (Object) this).screen);
+        //? if > 1.8.9 && < 1.20.5
+        //TitlePanorama.capture(((Minecraft) (Object) this).screen);
         if (!ScreenGuards.allows(next)) ci.cancel();
     }
 }

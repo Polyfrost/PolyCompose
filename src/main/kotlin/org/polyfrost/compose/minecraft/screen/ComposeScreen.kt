@@ -135,10 +135,6 @@ abstract class ComposeScreen(
     //? if = 1.8.9 {
     /*private var panorama: TitleScreen? = null
     private val panoramaGlState = StoredGLState()
-    *///?} elif < 1.20.5 {
-    /*init {
-        TitlePanorama.capture(McScreens.current())
-    }
     *///?}
 
     enum class RenderMode {

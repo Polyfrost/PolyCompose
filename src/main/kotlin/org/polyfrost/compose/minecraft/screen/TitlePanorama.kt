@@ -15,6 +15,7 @@ internal object TitlePanorama {
 
     private var renderer: PanoramaRenderer? = null
 
+    @JvmStatic
     fun capture(screen: Screen?) {
         if (screen is TitleScreen) renderer = screen.panorama
     }
