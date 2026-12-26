@@ -14,13 +14,18 @@ public object EmojiProperties {
     private val pictographic = find("isExtendedPictographic", UProperty.EXTENDED_PICTOGRAPHIC)
 
     @JvmStatic
-    public fun isEmoji(cp: Int): Boolean = emoji.invokeExact(cp) as Boolean
+    public fun isEmoji(cp: Int): Boolean = emoji.invokeExact(cp) as Boolean || isUnassignedPictographic(cp)
 
     @JvmStatic
-    public fun isEmojiPresentation(cp: Int): Boolean = presentation.invokeExact(cp) as Boolean
+    public fun isEmojiPresentation(cp: Int): Boolean = presentation.invokeExact(cp) as Boolean || isUnassignedPictographic(cp)
 
     @JvmStatic
     public fun isExtendedPictographic(cp: Int): Boolean = pictographic.invokeExact(cp) as Boolean
+
+    private fun isUnassignedPictographic(cp: Int): Boolean =
+        cp >= FIRST_PICTOGRAPHIC_PLANE && Character.getType(cp) == Character.UNASSIGNED.toInt() && isExtendedPictographic(cp)
+
+    private const val FIRST_PICTOGRAPHIC_PLANE = 0x10000
 
     private fun find(name: String, icuProperty: Int): MethodHandle {
         val lookup = MethodHandles.publicLookup()

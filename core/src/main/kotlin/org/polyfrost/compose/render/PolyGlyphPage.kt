@@ -505,8 +505,11 @@ public object PolyGlyphPage {
 
     internal const val SYSTEM_FONT: String = "polycompose:system"
 
+    private val IDEOGRAPHIC_PLANES = 0x20000..0x3FFFF
+
     internal fun isCjk(cp: Int): Boolean {
         if (cp < 0x1100) return false
+        if (cp in IDEOGRAPHIC_PLANES) return true
         return when (Character.UnicodeScript.of(cp)) {
             Character.UnicodeScript.HANGUL, Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA,
             Character.UnicodeScript.KATAKANA, Character.UnicodeScript.BOPOMOFO -> true
