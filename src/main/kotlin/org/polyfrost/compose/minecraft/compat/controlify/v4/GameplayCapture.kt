@@ -1,8 +1,10 @@
 package org.polyfrost.compose.minecraft.compat.controlify.v4
 
 //? if controlify4 {
+import dev.isxander.controlify.api.action.BuiltinActionLayers
 import dev.isxander.controlify.impl.action.ActionImpl
 import dev.isxander.controlify.impl.action.proxy.ActionProxyManagerImpl
+import dev.isxander.controlify.impl.controller.ControllerImpl
 import dev.isxander.controlify.impl.ingame.ControllerPlayerMovement
 import dev.isxander.controlify.impl.ingame.DualInput
 import java.lang.reflect.Field
@@ -43,6 +45,15 @@ internal object GameplayCapture {
 
     private fun pressesKey(action: Identifier): Boolean =
         ActionProxyManagerImpl.INSTANCE.isKeyMappingProxy(action) && !ControlifyActions.isRuntimeAction(action)
+
+    @JvmStatic
+    fun dropQueuedPresses(controller: ControllerImpl) {
+        if (!blocksGameplay()) return
+        for (action in controller.input().allActions) {
+            val layers = action.spec().layers()
+            if (BuiltinActionLayers.IN_GAME in layers && LAYER !in layers) action.state().consumeAllPulses()
+        }
+    }
 
     fun releaseToggles() {
         if (!blocksGameplay()) return

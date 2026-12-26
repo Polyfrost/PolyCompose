@@ -33,8 +33,9 @@ public class Mixin_ControlifyCapturePresses {
             method = "processGesture",
             at = @At(value = "INVOKE", target = "Ljava/util/Map;get(Ljava/lang/Object;)Ljava/lang/Object;")
     )
-    private Object polycompose$blockCapturedLongHolds(Object owners, @Local(argsOnly = true) LogicalSignal.InputSignal gesture) {
-        return owners != null && gesture instanceof LogicalSignal.LongPressed ? GameplayCapture.pressTargets((Set<ActionImpl>) owners) : owners;
+    private Object polycompose$blockCapturedGestures(Object owners, @Local(argsOnly = true) LogicalSignal.InputSignal gesture) {
+        boolean presses = gesture instanceof LogicalSignal.LongPressed || gesture instanceof LogicalSignal.Tapped || gesture instanceof LogicalSignal.GuiPress;
+        return owners != null && presses ? GameplayCapture.pressTargets((Set<ActionImpl>) owners) : owners;
     }
 }
 //?}
