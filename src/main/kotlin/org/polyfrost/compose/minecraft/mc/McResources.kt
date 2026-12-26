@@ -8,6 +8,7 @@ import org.polyfrost.compose.render.PolyBitmap
 import net.minecraft.resources.Identifier
 //?} else {
 /*import net.minecraft.server.packs.resources.ResourceManager
+import net.ornithemc.osl.core.api.util.NamespacedIdentifier
 import net.ornithemc.osl.core.api.util.NamespacedIdentifiers
 *///?}
 
@@ -18,7 +19,8 @@ internal object McResources {
 
     fun path(id: String): String = id.substringAfter(':')
 
-    fun location(namespace: String, path: String) =
+    //~ if = 1.8.9 ': Identifier' -> ': NamespacedIdentifier'
+    fun location(namespace: String, path: String): Identifier =
         //? if = 1.8.9 {
         /*NamespacedIdentifiers.from(namespace, path)
         *///?} elif < 1.21 && fabric {
