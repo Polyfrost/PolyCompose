@@ -24,9 +24,12 @@ internal object GameplayCapture {
     }
 
     // Only Controlify 4.1 and newer have this field
-    private val sneakToggled: Field? by lazy {
-        runCatching { ControllerPlayerMovement::class.java.getDeclaredField("sneakToggled").apply { isAccessible = true } }.getOrNull()
-    }
+    private val sneakToggled: Field? by lazy { toggle("sneakToggled") }
+
+    private val sprintToggled: Field? by lazy { toggle("sprintToggled") }
+
+    private fun toggle(name: String): Field? =
+        runCatching { ControllerPlayerMovement::class.java.getDeclaredField(name).apply { isAccessible = true } }.getOrNull()
 
     fun blocksGameplay(): Boolean = Controllers.isGameplayCaptured && McScreens.current() == null
 
@@ -41,13 +44,14 @@ internal object GameplayCapture {
     private fun pressesKey(action: Identifier): Boolean =
         ActionProxyManagerImpl.INSTANCE.isKeyMappingProxy(action) && !ControlifyActions.isRuntimeAction(action)
 
-    fun releaseSneak() {
+    fun releaseToggles() {
         if (!blocksGameplay()) return
         for (input in controllerInputs(Minecraft.getInstance().player?.input)) {
             val keys = input.keyPresses
-            if (!keys.shift()) continue
-            input.keyPresses = Input(keys.forward(), keys.backward(), keys.left(), keys.right(), keys.jump(), false, keys.sprint())
+            if (!keys.shift() && !keys.sprint()) continue
+            input.keyPresses = Input(keys.forward(), keys.backward(), keys.left(), keys.right(), keys.jump(), false, false)
             sneakToggled?.setBoolean(input, false)
+            sprintToggled?.setBoolean(input, false)
         }
     }
 
