@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - NeoForge support for 1.21.1, 1.21.11 and 26.1-26.4
 - 1.20.1 support on Fabric and Forge
 
+### Fixed
+
+- Fixed offscreen content such as OneConfig's config previews being drawn upside down with VulkanMod on 1.21.1
+- Fixed item icons being drawn upside down, swapped, or blank with VulkanMod on 1.21.1
+
 ## [3.3.0] - 2026-12-25
 
 ### Added

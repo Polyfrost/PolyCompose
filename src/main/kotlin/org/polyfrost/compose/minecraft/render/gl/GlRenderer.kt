@@ -524,7 +524,11 @@ class GlRenderer private constructor(
         begin(tex, true)
         val x0 = x * state.sx + state.tx
         val y0 = y * state.sy + state.ty
-        quadPx(x0, y0, x0 + w * state.sx, y0 + h * state.sy, u0, v0, u1, v1, (a shl 24) or (a shl 16) or (a shl 8) or a)
+        // VulkanMod stores targets top row first
+        val topDown = GlHost.isVulkanModInstalled
+        val top = if (topDown) 1f - v0 else v0
+        val bottom = if (topDown) 1f - v1 else v1
+        quadPx(x0, y0, x0 + w * state.sx, y0 + h * state.sy, u0, top, u1, bottom, (a shl 24) or (a shl 16) or (a shl 8) or a)
     }
 
     //? if < 1.21.4 && > 1.8.9 {
