@@ -842,7 +842,14 @@ internal object McItemAtlas {
         entry.resolvedUsesBlockLight = resolvedModel.usesBlockLight()
         var animated = stack.hasFoil()
         var tinted = false
-        val special = guiModel.isCustomRenderer
+        //? if forgelike {
+        /^val renderedModel = guiModel.applyTransform(ItemDisplayContext.GUI, PoseStack(), false)
+        val passes = renderedModel.getRenderPasses(stack, true)
+        ^///?} else {
+        val renderedModel = guiModel
+        val passes = listOf(guiModel)
+        //?}
+        val special = renderedModel.isCustomRenderer
         //~ if < 1.20.5 'stack.components' -> 'stack.tag'
         if (special) scratch.int(stack.components.hashCode())
         scratch.ref(guiModel)
@@ -850,11 +857,9 @@ internal object McItemAtlas {
         random.setSeed(42L)
         var quadCount = 0
         val directions = Direction.entries
-        //? if forgelike {
-        /^val passes = guiModel.applyTransform(ItemDisplayContext.GUI, PoseStack(), false).getRenderPasses(stack, true)
-        ^///?} else
-        val passes = listOf(guiModel)
         for (pass in passes) {
+            //? if forgelike
+            //for (type in pass.getRenderTypes(stack, true)) scratch.ref(type)
             var directionIndex = 0
             while (directionIndex <= directions.size) {
                 val quads = pass.getQuads(null, directions.getOrNull(directionIndex++), random)
