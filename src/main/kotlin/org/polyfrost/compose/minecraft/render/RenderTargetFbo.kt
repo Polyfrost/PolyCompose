@@ -60,13 +60,13 @@ object RenderTargetFbo {
     }
     *///? } else if >= 1.21.5 {
     /*fun getFboId(frameBuffer: RenderTarget): Int {
-        val device = RenderSystem.getDevice()
+        val device = RenderSystem.getDevice().unwrapped()
         if (device !is GlDevice) {
             return -1
         } else {
-            val texture = frameBuffer.colorTexture as? GlTexture
+            val texture = frameBuffer.colorTexture?.unwrapped() as? GlTexture
                 ?: return -1
-            return texture.getFbo(device.directStateAccess(), frameBuffer.depthTexture)
+            return texture.getFbo(device.directStateAccess(), frameBuffer.depthTexture?.unwrapped())
         }
     }
     *///? } else {
@@ -75,11 +75,14 @@ object RenderTargetFbo {
     }
     *///? }
 
-    //? if >= 1.21.5 {
+    //? if >= 26.1 {
     fun getColorTexId(frameBuffer: RenderTarget): Int =
         //~ if >= 26.4 'GlTexture' -> 'FrameBufferAttachment'
         (frameBuffer.colorTexture as? FrameBufferAttachment)?.glId() ?: -1
-    //? } else {
+    //? } else if >= 1.21.5 {
+    /*fun getColorTexId(frameBuffer: RenderTarget): Int =
+        (frameBuffer.colorTexture?.unwrapped() as? GlTexture)?.glId() ?: -1
+    *///? } else {
     /*fun getColorTexId(frameBuffer: RenderTarget): Int = frameBuffer.colorTextureId
     *///? }
 
