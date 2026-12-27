@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.profile
 
-import net.fabricmc.loader.api.FabricLoader
+import org.polyfrost.compose.minecraft.platform.Loader
 import org.polyfrost.compose.minecraft.platform.McWindow
 import org.polyfrost.compose.profile.ProfileEnvironment
 
@@ -19,14 +19,8 @@ internal object ProfilerEnvironment {
     private var lastScale = -1
 
     fun install() {
-        val loader = FabricLoader.getInstance()
-        loader.getModContainer("minecraft").ifPresent { ProfileEnvironment.put("minecraft", it.metadata.version.friendlyString) }
-        //? if > 1.8.9 {
-        val name = "fabric"
-        //?} else
-        //val name = "ornithe"
-        val version = loader.getModContainer("fabricloader").map { it.metadata.version.friendlyString }.orElse("unknown")
-        ProfileEnvironment.put("loader", "$name $version")
+        put("minecraft", Loader.modVersion("minecraft"))
+        ProfileEnvironment.put("loader", "${Loader.NAME} ${Loader.version ?: "unknown"}")
         //? if >= 1.21.8 {
         ProfileEnvironment.put("renderer", "blaze3d")
         //?} else

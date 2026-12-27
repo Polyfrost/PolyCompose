@@ -8,6 +8,7 @@ import org.polyfrost.compose.render.PolyBitmap
 import net.minecraft.resources.Identifier
 //?} else {
 /*import net.minecraft.server.packs.resources.ResourceManager
+import net.ornithemc.osl.core.api.util.NamespacedIdentifier
 import net.ornithemc.osl.core.api.util.NamespacedIdentifiers
 *///?}
 
@@ -18,11 +19,19 @@ internal object McResources {
 
     fun path(id: String): String = id.substringAfter(':')
 
+    //~ if = 1.8.9 ': Identifier' -> ': NamespacedIdentifier'
+    fun location(namespace: String, path: String): Identifier =
+        //? if = 1.8.9 {
+        /*NamespacedIdentifiers.from(namespace, path)
+        *///?} elif < 1.21 {
+        /*Identifier(namespace, path)
+        *///?} else
+        Identifier.fromNamespaceAndPath(namespace, path)
+
     fun read(namespace: String, path: String): ByteArray? = runCatching {
         //~ if = 1.8.9 'Minecraft.getInstance().resourceManager' -> 'ResourceManager.client()'
         val manager = Minecraft.getInstance().resourceManager
-        //~ if = 1.8.9 'Identifier.fromNamespaceAndPath' -> 'NamespacedIdentifiers.from'
-        manager.getResource(Identifier.fromNamespaceAndPath(namespace, path)).getOrNull()?.open()?.use { it.readAllBytes() }
+        manager.getResource(location(namespace, path)).getOrNull()?.open()?.use { it.readAllBytes() }
     }.getOrNull()
 
     fun image(namespace: String, path: String): PolyBitmap? = read(namespace, path)?.let(PolyBitmap::decode)

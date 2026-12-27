@@ -1,4 +1,6 @@
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
@@ -60,8 +62,8 @@ dependencies {
 java {
     withSourcesJar()
     withJavadocJar()
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
     toolchain {
         languageVersion = JavaLanguageVersion.of(21)
     }
@@ -71,7 +73,10 @@ kotlin {
     jvmToolchain(21)
     compilerOptions {
         moduleName = "polycompose"
+        jvmTarget = JvmTarget.JVM_17
+        apiVersion = KotlinVersion.KOTLIN_2_4
         freeCompilerArgs.addAll(
+            "-Xjdk-release=17",
             "-Xwarning-level=CAN_BE_VAL:disabled", // KT-90674
             "-Xreturn-value-checker=disable",
             // parameter checks stay on, because other mods call this API

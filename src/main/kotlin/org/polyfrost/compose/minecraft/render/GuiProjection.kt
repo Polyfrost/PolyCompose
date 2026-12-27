@@ -28,7 +28,8 @@ inline fun withGuiProjection(guiWidth: Int, guiHeight: Int, render: () -> Unit) 
             21000f,
         )
         RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z)
-        modelView.translation(0f, 0f, -11000f)
+        modelView.identity()
+        modelView.translate(0f, 0f, -11000f)
         RenderSystem.applyModelViewMatrix()
         render()
     } finally {
