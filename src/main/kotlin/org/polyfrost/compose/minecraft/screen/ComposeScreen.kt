@@ -79,7 +79,6 @@ import org.polyfrost.compose.minecraft.platform.RenderThread
 import org.polyfrost.compose.minecraft.profile.ProfilerControl
 import org.polyfrost.compose.minecraft.profile.ProfilerHooks
 import org.polyfrost.compose.minecraft.profile.ProfilerKeybind
-import org.polyfrost.compose.minecraft.render.gl.GlHost
 import org.polyfrost.compose.profile.FrameProfiler
 import org.polyfrost.compose.profile.ProfileHost
 import org.polyfrost.compose.render.PolyRenderer
@@ -110,7 +109,8 @@ import org.polyfrost.compose.minecraft.render.blaze.UiBlur
 import org.polyfrost.compose.profile.ProfilePhase
 import org.polyfrost.compose.profile.measure
 //?} else {
-/*import org.polyfrost.compose.profile.within
+/*import org.polyfrost.compose.minecraft.render.gl.GlHost
+import org.polyfrost.compose.profile.within
 *///?}
 
 //? if = 1.8.9 {
@@ -799,8 +799,9 @@ abstract class ComposeScreen(
      * The first call composes the content, each later call runs one frame of it, so the work can be spread over
      * several game frames.
      *
-     * On versions that draw with OpenGL directly, frames are drawn offscreen, which also fills the glyph atlas and
-     * uploads the textures. Elsewhere they are drawn into [renderer] if there is one.
+     * A frame is drawn into [renderer] if there is one, which can keep it to work on the CPU. Without one it is drawn
+     * the way the screen itself draws, into a target nobody sees, which also fills the glyph atlas, the layer caches
+     * and the textures.
      *
      * Call it on the render thread, outside of any screen's rendering.
      *
@@ -821,7 +822,7 @@ abstract class ComposeScreen(
         withScene { scene ->
             if (recomposer != null) frames.advance(recomposer, scene, System.nanoTime(), null)
         }
-        if (!GlHost.paintOffscreen(paintFrame) && renderer != null) {
+        if (renderer != null) {
             // paint scales to device pixels, which would add up in a renderer used for several frames
             renderer.save()
             try {
@@ -829,6 +830,11 @@ abstract class ComposeScreen(
             } finally {
                 renderer.restore()
             }
+        } else {
+            //? if >= 1.21.8 {
+            recording.renderOffscreen(paintFrame)
+            //?} else
+            //GlHost.paintOffscreen(paintFrame)
         }
         runPrefetch()
         if (scenePoisoned || liveScene() == null) {
