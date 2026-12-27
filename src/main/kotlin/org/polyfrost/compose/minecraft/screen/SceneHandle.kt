@@ -66,7 +66,7 @@ internal class SceneHandle private constructor(
             invalidate: () -> Unit,
             onRecompose: () -> Unit,
         ): SceneHandle {
-            PolyComposeClient.onInitializeClient()
+            PolyComposeClient.start()
             val failure = AtomicReference<Throwable?>()
             val handler = CoroutineExceptionHandler { _, t -> failure.compareAndSet(null, t) }
             val recomposer = FrameRecomposer(RenderThreadDispatcher + handler + SceneMotionScale(options), onRecompose)

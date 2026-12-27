@@ -21,13 +21,13 @@ import org.polyfrost.compose.minecraft.render.gl.GlRenderer
 import org.polyfrost.compose.minecraft.render.gl.StoredGLState
 *///?}
 
-//? if = 1.21.1 {
+//? if < 1.21.4 && > 1.8.9 {
 /*import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.client.renderer.texture.AbstractTexture
-import net.minecraft.resources.Identifier
 import net.minecraft.server.packs.resources.ResourceManager
+import org.polyfrost.compose.minecraft.mc.McResources
 import org.polyfrost.compose.minecraft.render.OffscreenTarget
 *///?}
 
@@ -157,7 +157,7 @@ internal class InlineCanvasSurface(val name: String) {
     }
 
     private var vanillaFrame: GlRenderer? = null
-    private val textureId = Identifier.fromNamespaceAndPath("polycompose", "inline_canvas/" + pathSafe(name))
+    private val textureId = McResources.location("polycompose", "inline_canvas/" + pathSafe(name))
     private val offscreen = OffscreenTarget(depth = false)
     private var texture: TargetTexture? = null
     private val bounds = IntArray(4)

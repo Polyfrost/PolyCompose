@@ -33,6 +33,8 @@ import java.util.Collections
 import java.util.function.Consumer
 import kotlin.math.abs
 import kotlin.math.round
+//? if > 1.8.9 && < 1.20.5
+//import kotlin.math.sign
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import org.apache.logging.log4j.LogManager
@@ -64,6 +66,7 @@ import org.polyfrost.compose.minecraft.compat.controlify.KeyboardPreview
 import org.polyfrost.compose.minecraft.compat.controlify.SceneFocus
 import org.polyfrost.compose.minecraft.compat.controlify.SceneSemantics
 import org.polyfrost.compose.minecraft.compat.controlify.SpatialNavigation
+import org.polyfrost.compose.minecraft.platform.GameKeyRouter
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.platform.HostUriHandler
 import org.polyfrost.compose.minecraft.platform.SystemClipboard
@@ -117,7 +120,6 @@ import org.lwjgl.input.Mouse
 import org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode
 import org.polyfrost.compose.minecraft.legacy.KeyCodes
 import org.polyfrost.compose.minecraft.legacy.LegacyInputDrain
-import org.polyfrost.compose.minecraft.platform.GameKeyRouter
 import org.polyfrost.compose.minecraft.legacy.LegacyPanoramaTracker
 import org.polyfrost.compose.minecraft.render.gl.GlRenderer
 import org.polyfrost.compose.minecraft.render.gl.StoredGLState
@@ -478,7 +480,9 @@ abstract class ComposeScreen(
     //? if > 1.8.9 {
     //? if >= 26.4 {
     override fun extractBackground(ctx: GuiGraphicsExtractor) {
-    //?} else {
+    //?} elif < 1.20.5 {
+    /*override fun renderBackground(ctx: GuiGraphicsExtractor) {
+    *///?} else {
     /*//~ if >= 26.1 'renderBackground' -> 'extractBackground'
     override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
     *///?}
@@ -487,7 +491,9 @@ abstract class ComposeScreen(
         if (client.level == null && drawsPanorama()) {
             //? if >= 26.4 {
             extractPanorama(ctx)
-            //?} else {
+            //?} elif < 1.20.5 {
+            /*TitlePanorama.draw(ctx, width, height, client.deltaFrameTime)
+            *///?} else {
             /*//~ if >= 26.1 'renderPanorama' -> 'extractPanorama'
             extractPanorama(ctx, tickDelta)
             *///?}
@@ -718,8 +724,10 @@ abstract class ComposeScreen(
         }
         *///?}
 
-        //? if < 1.21.8 && > 1.8.9
+        //? if < 1.21.8 && >= 1.20.5
         //renderBackground(ctx, mouseX, mouseY, tickDelta)
+        //? if < 1.20.5 && > 1.8.9
+        //renderBackground(ctx)
 
         if (!rebuildPoisonedScene()) return
         val metricsChanged = syncSceneMetrics()
@@ -1088,13 +1096,21 @@ abstract class ComposeScreen(
         //super.mouseReleased(x, y, button)
     }
 
-    //? if > 1.8.9 {
+    //? if >= 1.20.5 {
     override fun mouseScrolled(x: Double, y: Double, scrollX: Double, scrollY: Double): Boolean {
         tapClean = false
         sendScrollEvent(scrollX, scrollY)
         return super.mouseScrolled(x, y, scrollX, scrollY)
     }
-    //?} else {
+    //?} elif > 1.8.9 {
+    /*override fun mouseScrolled(x: Double, y: Double, scrollY: Double): Boolean {
+        tapClean = false
+        val raw = if (client.options.discreteMouseScroll().get()) sign(RawScroll.x) else RawScroll.x
+        val scrollX = raw * client.options.mouseWheelSensitivity().get()
+        sendScrollEvent(scrollX, if (RawScroll.y == 0.0 && scrollY == scrollX) 0.0 else scrollY)
+        return super.mouseScrolled(x, y, scrollY)
+    }
+    *///?} else {
     /*private fun mouseScrolled(scrollY: Double) {
         tapClean = false
         sendScrollEvent(0.0, scrollY)
@@ -1806,11 +1822,29 @@ private fun querySceneDensity(): Float {
 }
 
 internal object RawScroll {
-    @JvmField
     var x = 0.0
+        private set
 
-    @JvmField
     var y = 0.0
+        private set
+
+    @JvmStatic
+    fun consume(x: Double, y: Double): Boolean {
+        this.x = x
+        this.y = y
+        val consumed = GameKeyRouter.consumeScroll(x, y)
+        //? if > 1.8.9 && < 1.20.5
+        //if (consumed) clear()
+        return consumed
+    }
+
+    //? if > 1.8.9 && < 1.20.5 {
+    /*@JvmStatic
+    fun clear() {
+        x = 0.0
+        y = 0.0
+    }
+    *///?}
 }
 
 object RawKeys {
