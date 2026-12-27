@@ -300,7 +300,11 @@ if (loader == "neoforge" && sc.eval(mcVersion, ">= 1.21.8")) {
 if (isForgeLike) {
     if (loader == "neoforge") configure<NeoForgeExtension> { addModdingDependenciesTo(sourceSets.test.get()) }
     dependencies { testRuntimeOnly("org.junit.platform:junit-platform-launcher:${dep("junit")}") }
-    tasks.test { failOnNoDiscoveredTests = false }
+    tasks.test {
+        failOnNoDiscoveredTests = false
+        // Scenes need the mixins, which only Fabric's test runner applies
+        exclude("**/SceneFailureTest.class")
+    }
 }
 
 tasks.withType<KotlinCompile>().configureEach {
