@@ -7,7 +7,9 @@ import org.polyfrost.compose.render.PolyBitmap
 //? if > 1.8.9 {
 import net.minecraft.resources.Identifier
 //?} else {
-/*import net.minecraft.server.packs.resources.ResourceManager
+/*import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+import net.minecraft.server.packs.resources.ResourceManager
 import net.ornithemc.osl.core.api.util.NamespacedIdentifier
 import net.ornithemc.osl.core.api.util.NamespacedIdentifiers
 *///?}
@@ -34,7 +36,17 @@ internal object McResources {
         manager.getResource(location(namespace, path)).getOrNull()?.open()?.use { it.readAllBytes() }
     }.getOrNull()
 
+    //? if > 1.8.9 {
     fun image(namespace: String, path: String): PolyBitmap? = read(namespace, path)?.let(PolyBitmap::decode)
+    //?} else {
+    /*// The game loads its textures with getRGB, which brightens gray ones, so they have to look the same here.
+    fun image(namespace: String, path: String): PolyBitmap? = read(namespace, path)?.let { bytes ->
+        val image = runCatching { ImageIO.read(bytes.inputStream()) }.getOrNull() ?: return null
+        val argb = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)
+        argb.setRGB(0, 0, image.width, image.height, image.getRGB(0, 0, image.width, image.height, null, 0, image.width), 0, image.width)
+        PolyBitmap.fromAwt(argb)
+    }
+    *///?}
 
     fun crop(source: PolyBitmap, x: Int, y: Int, w: Int, h: Int): PolyBitmap? {
         if (w <= 0 || h <= 0 || x < 0 || y < 0 || x + w > source.width || y + h > source.height) return null
