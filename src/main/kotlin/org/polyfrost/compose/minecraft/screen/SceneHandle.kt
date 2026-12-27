@@ -34,6 +34,19 @@ internal class SceneHandle private constructor(
         failure.get()?.let { throw it }
     }
 
+    inline fun <T> guard(input: Boolean, onFailure: (SceneFailure) -> Unit, block: () -> T): T? {
+        val failedBefore = failure.get() != null
+        return try {
+            val result = block()
+            rethrow()
+            result
+        } catch (t: Throwable) {
+            // a failed recomposition is only recorded, and can make the layout after it throw as well
+            onFailure(SceneFailure(failure.get() ?: t, input && !failedBefore))
+            null
+        }
+    }
+
     fun resize(w: Int, h: Int, density: Float): Boolean {
         if (w == appliedW && h == appliedH && density == appliedDensity) return false
         scene.density = Density(density)
