@@ -494,7 +494,6 @@ object GlHost {
         screenFrame = drawGl(fbo, reuse, screenFrame, true, paint)
     }
 
-    /** Draws at the size of the window into a target nobody sees. Returns false where PolyCompose doesn't use this backend */
     internal fun paintOffscreen(paint: (RenderContext) -> Unit): Boolean {
         if (!legacyGl || vanillaPipeline) return false
         val offscreen = OffscreenTarget(depth = false)

@@ -2651,7 +2651,6 @@ internal class Recording(private val coalesce: Boolean = true, private val coale
         stacking(gfx) { replay(gfx) }
     }
 
-    /** Draws at the size of the window into a target nobody sees, so a later [render] finds its caches and textures filled */
     fun renderOffscreen(draw: (RenderContext) -> Unit) {
         val offscreen = OffscreenTarget(depth = false)
         try {

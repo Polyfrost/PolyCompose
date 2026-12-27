@@ -794,19 +794,6 @@ abstract class ComposeScreen(
         withScene { frames.prefetch(it, prefetch) }
     }
 
-    /**
-     * Builds the scene of a closed screen that [retainsScene], so its first open has less to do.
-     * The first call composes the content, each later call runs one frame of it, so the work can be spread over
-     * several game frames.
-     *
-     * A frame is drawn into [renderer] if there is one, which can keep it to work on the CPU. Without one it is drawn
-     * the way the screen itself draws, into a target nobody sees, which also fills the glyph atlas, the layer caches
-     * and the textures.
-     *
-     * Call it on the render thread, outside of any screen's rendering.
-     *
-     * @return false if there is nothing to prepare or the scene failed
-     */
     @JvmOverloads
     fun prepare(renderer: PolyRenderer? = null): Boolean {
         if (showing || !retainsScene) return false
@@ -823,7 +810,6 @@ abstract class ComposeScreen(
             if (recomposer != null) frames.advance(recomposer, scene, System.nanoTime(), null)
         }
         if (renderer != null) {
-            // paint scales to device pixels, which would add up in a renderer used for several frames
             renderer.save()
             try {
                 paint(RenderContext(renderer), surfaceScale())
