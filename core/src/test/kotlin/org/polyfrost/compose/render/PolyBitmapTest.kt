@@ -25,6 +25,13 @@ class PolyBitmapTest {
         }
     }
 
+    @Test
+    fun keepsTheBrightnessOfGrayPngs() {
+        assertDecodes("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGMoBQAAdwB2891A+AAAAABJRU5ErkJggg==", 1, 1, 0xFF757575.toInt())
+        assertDecodes("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGMobQAAAW0A9vouZAsAAAAASUVORK5CYII=", 1, 1, 0x80757575.toInt())
+        assertDecodes("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABEAAAAABq7kcWAAAAC0lEQVR4nGMoPQEAAbUBPh2ZQVIAAAAASUVORK5CYII=", 1, 1, 0xFF757575.toInt())
+    }
+
     private fun assertDecodes(base64: String, width: Int, height: Int, argb: Int) {
         val bitmap = PolyBitmap.decode(Base64.getDecoder().decode(base64))!!
         assertEquals(width, bitmap.width)
