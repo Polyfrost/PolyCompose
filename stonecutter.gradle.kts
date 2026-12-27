@@ -46,6 +46,12 @@ stonecutter parameters {
             replace("Minecraft.getInstance().schedule(", "Minecraft.getInstance().tell(")
         }
 
+        string(eval(current.version, "< 1.20.5")) {
+            replace("modelView.pushMatrix()", "modelView.pushPose()")
+            replace("modelView.popMatrix()", "modelView.popPose()")
+            replace("modelView.identity()", "modelView.setIdentity()")
+        }
+
         string(eval(current.version, "= 1.8.9")) {
             replace("com.mojang.blaze3d.platform.InputConstants", "org.polyfrost.compose.minecraft.legacy.InputConstants")
             replace("com.mojang.blaze3d.platform.NativeImage", "org.polyfrost.compose.minecraft.legacy.NativeImage")

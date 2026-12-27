@@ -75,6 +75,7 @@ fun McContent(
 
 private const val NANOS_PER_MILLI = 1_000_000L
 private const val IDLE_NANOS = McContentDefaults.IDLE_MILLIS * NANOS_PER_MILLI
+private const val IDLE_FRAMES = 2
 private const val RELEASE_NANOS = McContentDefaults.RELEASE_MILLIS * NANOS_PER_MILLI
 private const val HEARTBEAT_NANOS = 100L * NANOS_PER_MILLI
 private const val RETRY_BASE_NANOS = 1_000_000_000L
@@ -97,6 +98,7 @@ internal class McContentSlot {
         private set
 
     var lastDrawNanos = 0L
+    var undrawnFrames = 0
 
     private var key: Any? = Unset
     private var fractionW = 0f
@@ -136,6 +138,7 @@ internal class McContentSlot {
         // scroll containers also draw their content while it's scrolled out of view
         if (ctx.renderer.clipsAway(w, h)) return
         lastDrawNanos = System.nanoTime()
+        undrawnFrames = 0
         if (!hasContent || w <= 0f || h <= 0f) return
         val target = offscreen ?: return
         val alpha = if (fadeInNanos <= 0L) 1f else ((System.nanoTime() - contentSince).toFloat() / fadeInNanos).coerceIn(0f, 1f)
@@ -145,7 +148,13 @@ internal class McContentSlot {
     fun tick(now: Long, viewportW: Int, viewportH: Int) {
         val drawnAt = lastDrawNanos
         if (drawnAt == 0L) return
-        val since = now - drawnAt
+        // a slow frame alone can take longer than the idle time
+        val since = if (undrawnFrames < IDLE_FRAMES) {
+            undrawnFrames++
+            0L
+        } else {
+            now - drawnAt
+        }
         if (since > RELEASE_NANOS) {
             if (offscreen != null) release()
             return

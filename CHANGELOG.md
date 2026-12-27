@@ -7,8 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- NeoForge support for 1.21.1, 1.21.11 and 26.1-26.4
+- 1.20.1 support on Fabric and Forge
+- Added Controlify 4.0 support on 26.1 and newer. Controlify 3 still works on 26.1–26.3
+- Controller scrolling can be rebound with Controlify 4 (Menu: scroll up/down/left/right)
+
 ### Fixed
 
+- Fixed the controller button guide showing on Compose screens while playing with keyboard and mouse
+- Fixed offscreen content such as OneConfig's config previews being drawn upside down with VulkanMod on 1.21.1
+- Fixed item icons being drawn upside down, swapped, or blank with VulkanMod on 1.21.1
+- Fixed screens sometimes not opening when another thread registered a font at the same moment, such as CrashPatch's crash screen during startup on 1.8.9
+- Fixed screens that open before the game has started its mods staying blank, such as CrashPatch's screen after a crash during startup
+- Fixed `McContent`, `EntityPreview`, and `PlayerPreview` staying blank below about 4 FPS
 - Fixed text on open Compose screens and HUDs keeping its old size and fallback font after a font is registered or a resource pack changes the game font
 - Fixed a crash in mods that draw player heads when another mod had already unloaded the skin
 - Fixed `McContent`, `EntityPreview`, and `PlayerPreview` still rendering while scrolled out of view

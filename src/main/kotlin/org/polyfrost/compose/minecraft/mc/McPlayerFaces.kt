@@ -538,13 +538,15 @@ object McPlayerFaces {
 
     private fun clientSkin(id: UUID): Identifier? {
         val mc = Minecraft.getInstance()
-        //? if > 1.8.9 {
+        //? if >= 1.20.5 {
         val skin = mc.player?.takeIf { it.uuid == id }?.skin ?: mc.connection?.getPlayerInfo(id)?.skin ?: return null
         //? if >= 1.21.10 {
         return skin.body().texturePath()
         //?} else
         //return skin.texture()
-        //?} else {
+        //?} elif > 1.8.9 {
+        /*return mc.player?.takeIf { it.uuid == id }?.skinTextureLocation ?: mc.connection?.getPlayerInfo(id)?.skinLocation
+        *///?} else {
         /*return mc.player?.takeIf { it.getUuid() == id }?.skinTextureLocation ?: mc.connection?.getPlayerInfo(id)?.skinTexture
         *///?}
     }
@@ -555,8 +557,10 @@ object McPlayerFaces {
         //? if > 1.8.9 {
         //? if >= 1.21.10 {
         val location = DefaultPlayerSkin.get(id).body().texturePath()
-        //?} else
-        //val location = DefaultPlayerSkin.get(id).texture()
+        //?} elif >= 1.20.5 {
+        /*val location = DefaultPlayerSkin.get(id).texture()
+        *///?} else
+        //val location = DefaultPlayerSkin.getDefaultSkin(id)
         return location.namespace to location.path
         //?} else
         //return McResources.DEFAULT_NAMESPACE to if ((id.hashCode() and 1) == 1) "textures/entity/alex.png" else "textures/entity/steve.png"

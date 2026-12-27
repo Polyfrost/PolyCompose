@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(BufferBuilder.class)
 @MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_HudDrawCounter {
-    //? if > 1.8.9 {
+    //? if >= 1.21 {
     @Inject(method = "<init>", at = @At("RETURN"))
     private void polycompose$countBuilder(CallbackInfo ci) {
         if (GuiDrawCount.counting) GuiDrawCount.value++;

@@ -1,0 +1,137 @@
+package org.polyfrost.compose.minecraft.compat.controlify.v4
+
+//? if controlify4 {
+import dev.isxander.controlify.api.action.ActionAccessor
+import dev.isxander.controlify.api.action.BuiltinActions
+import dev.isxander.controlify.api.controller.Controller
+import dev.isxander.controlify.api.gui.font.ActionGlyphs
+import dev.isxander.controlify.api.screenop.ScreenBehaviour
+import dev.isxander.controlify.api.screenop.ScreenContext
+import dev.isxander.controlify.api.screenop.SnapPoint
+import dev.isxander.controlify.impl.controller.ControllerImpl
+import java.util.function.Consumer
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.network.chat.Component
+import net.minecraft.resources.Identifier
+import org.polyfrost.compose.host.controller.ControllerButton
+import org.polyfrost.compose.host.controller.Controllers
+import org.polyfrost.compose.host.controller.NavigationDirection
+import org.polyfrost.compose.minecraft.compat.controlify.ControllerBridge
+import org.polyfrost.compose.minecraft.compat.controlify.ScreenGuide
+import org.polyfrost.compose.minecraft.screen.ComposeScreen
+import org.polyfrost.compose.minecraft.screen.ScreenNavigator
+
+internal class ComposeScreenBehaviour(private val context: ScreenContext<out ComposeScreen>) : ScreenBehaviour {
+    private class Direction(val action: ActionAccessor, val direction: NavigationDirection)
+
+    private val directions = listOf(
+        Direction(BuiltinActions.GUI_NAVI_UP, NavigationDirection.Up),
+        Direction(BuiltinActions.GUI_NAVI_DOWN, NavigationDirection.Down),
+        Direction(BuiltinActions.GUI_NAVI_LEFT, NavigationDirection.Left),
+        Direction(BuiltinActions.GUI_NAVI_RIGHT, NavigationDirection.Right),
+    )
+
+    private val guide = ScreenGuide()
+
+    private val screen: ComposeScreen
+        get() = context.screen()
+
+    override fun handleNavigation(controller: Controller, next: Runnable) {
+        MixedInput.notePresses(controller)
+        if (!context.isVirtualMouseEnabled) {
+            ScreenNavigator.trackFromControlify(screen)
+            navigate(controller)
+            switchTabs(controller)
+        }
+        next.run()
+    }
+
+    private fun navigate(controller: Controller) {
+        for (direction in directions) {
+            if (!direction.action.on(controller).pulse().consumeAllPulses()) continue
+            if (ScreenNavigator.move(screen, direction.direction)) context.notifyNavigation(controller)
+            return
+        }
+    }
+
+    private fun switchTabs(controller: Controller) {
+        for (button in ComposeGuiActions.TAB_BUTTONS) {
+            if (!ComposeGuiActions.justPressed(controller, button) || screen.controllerButton(button)) continue
+            ScreenNavigator.cycleFocus(screen, button)
+            return
+        }
+    }
+
+    override fun handleInteraction(controller: Controller, next: Runnable) {
+        if (context.isVirtualMouseEnabled) interactCursor(controller) else interact(controller)
+        next.run()
+    }
+
+    private fun interactCursor(controller: Controller) {
+        val back = BuiltinActions.GUI_BACK.on(controller)
+        val backPressed = back.pulse().consumeAllPulses()
+        if (!screen.swallowControllerPress(backPressed || back.latch().isLatchActive) && backPressed) back()
+    }
+
+    private fun back() {
+        ScreenNavigator.back(screen) { context.playClickSound() }
+    }
+
+    private fun interact(controller: Controller) {
+        val press = BuiltinActions.GUI_PRESS.on(controller)
+        val back = BuiltinActions.GUI_BACK.on(controller)
+        val pressed = press.pulse().consumeAllPulses()
+        val backPressed = back.pulse().consumeAllPulses()
+        val guarded = screen.swallowControllerPress(pressed || backPressed || press.latch().isLatchActive || back.latch().isLatchActive)
+        if (!guarded && pressed && !ComposeKeyboard.tryOpen(screen, controller)) screen.controllerPress()
+        if (!guarded && backPressed) back()
+        if (!guarded) {
+            for (button in ComposeGuiActions.ACTION_BUTTONS) {
+                if (ComposeGuiActions.justPressed(controller, button)) ScreenNavigator.press(screen, button)
+            }
+        }
+        ScreenNavigator.scroll(screen, ComposeGuiActions.scroll(controller))
+    }
+
+    override fun collectSnapPoints(output: Consumer<SnapPoint>, next: Runnable) {
+        ControllerBridge.collectSnapPoints(screen) { (it as? SnapPoint)?.let(output::accept) }
+        next.run()
+    }
+
+    override fun extractRenderState(graphics: GuiGraphicsExtractor, tickDelta: Float, controller: Controller, next: Runnable) {
+        next.run()
+        if (context.isVirtualMouseEnabled || !Controllers.isActive || !showScreenGuides(controller)) return
+        guide.draw(screen, graphics) { hints(controller) }
+    }
+
+    private fun hints(controller: Controller): List<Component> {
+        val hints = ArrayList<Component>()
+        hints += ScreenGuide.hint(ActionGlyphs.action(BuiltinActions.GUI_PRESS), ScreenGuide.SELECT)
+        hints += ScreenGuide.hint(ActionGlyphs.action(BuiltinActions.GUI_BACK), ScreenGuide.BACK)
+        for (hint in screen.controllerHints()) {
+            val glyph = ComposeGuiActions.glyph(controller, hint.button) ?: continue
+            hints += ScreenGuide.hint(glyph, Component.literal(hint.label))
+        }
+        ComposeGuiActions.scrollDown?.let { hints += ScreenGuide.hint(ActionGlyphs.action(it), ScreenGuide.SCROLL) }
+        hints += ScreenGuide.hint(ActionGlyphs.action(VMOUSE_TOGGLE), ScreenGuide.CURSOR)
+        return hints
+    }
+
+    private fun showScreenGuides(controller: Controller): Boolean {
+        if (guideSettingBroken) return true
+        return try {
+            (controller as? ControllerImpl)?.settings()?.generic?.guide?.showScreenGuides ?: true
+        } catch (_: LinkageError) {
+            guideSettingBroken = true
+            true
+        }
+    }
+
+    private companion object {
+        @Volatile
+        var guideSettingBroken = false
+
+        val VMOUSE_TOGGLE: Identifier = Identifier.fromNamespaceAndPath("controlify", "vmouse_toggle")
+    }
+}
+//?}

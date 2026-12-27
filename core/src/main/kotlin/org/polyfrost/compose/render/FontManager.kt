@@ -3,6 +3,7 @@
 package org.polyfrost.compose.render
 
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
 
@@ -28,10 +29,13 @@ public object FontManager {
     internal var familyRevision: Int = 0
         private set
 
-    private fun bump() {
-        val next = revision + 1
-        revision = next
-        observedRevision.intValue = next
+    private fun bump(familiesChanged: Boolean = false) {
+        val next = synchronized(this) {
+            if (familiesChanged) familyRevision++
+            ++revision
+        }
+        // compositions register fonts too, and one that wrote this in its own snapshot would fail if another thread did the same
+        Snapshot.global { observedRevision.intValue = next }
     }
 
     public fun invalidateMetrics() {
@@ -44,8 +48,7 @@ public object FontManager {
         require(isReadableFont(bytes)) { "$name is not a TrueType or OpenType font" }
         fontData[name] = bytes
         if (pixelAligned) pixelFonts.add(name) else pixelFonts.remove(name)
-        if (name == DEFAULT_KEY || name in GENERIC_FAMILIES || weights.containsKey(name)) familyRevision++
-        bump()
+        bump(familiesChanged = name == DEFAULT_KEY || name in GENERIC_FAMILIES || weights.containsKey(name))
     }
 
     public fun loadFromResource(path: String, name: String = DEFAULT_KEY, loader: ClassLoader? = null, @IntroducedAt("1.2.15") pixelAligned: Boolean = false): Boolean {
@@ -59,7 +62,6 @@ public object FontManager {
     public fun setDefault(name: String) {
         val bytes = fontData[name] ?: return
         defaultSource = name
-        familyRevision++
         register(DEFAULT_KEY, bytes, name in pixelFonts)
     }
 
@@ -67,8 +69,7 @@ public object FontManager {
         val faces = families.getOrPut(family) { TreeMap() }
         synchronized(faces) { faces[weight.coerceIn(1, 1000)] = name }
         weights[name] = weight.coerceIn(1, 1000)
-        familyRevision++
-        bump()
+        bump(familiesChanged = true)
     }
 
     public fun weightOf(name: String): Int {

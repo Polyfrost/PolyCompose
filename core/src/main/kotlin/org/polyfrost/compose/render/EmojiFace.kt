@@ -113,7 +113,7 @@ public class EmojiFace private constructor(
             for (cp in first..u32(group + 4)) {
                 val id = glyph + cp - first
                 val known = out[id]
-                if (known == null || (!Character.isEmoji(known[0]) && Character.isEmoji(cp))) out[id] = intArrayOf(cp)
+                if (known == null || (!EmojiProperties.isEmoji(known[0]) && EmojiProperties.isEmoji(cp))) out[id] = intArrayOf(cp)
             }
         }
         return out

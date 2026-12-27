@@ -22,6 +22,9 @@ import net.minecraft.client.render.platform.GLX
 import org.lwjgl.opengl.GL11
 *///?}
 
+//? if < 1.20.5 && > 1.8.9
+//import org.joml.Matrix4f
+
 //? if >= 26.3
 import com.mojang.blaze3d.systems.RenderSystem
 //? if > 1.8.9 && < 1.21.4
@@ -203,8 +206,10 @@ private fun findPlayer(id: UUID?): LivingEntity? {
 private fun partialTick(): Float {
     //? if >= 1.21.4 {
     return Minecraft.getInstance().deltaTracker.getGameTimeDeltaPartialTick(false)
-    //?} elif > 1.8.9 {
+    //?} elif >= 1.21 {
     /*return Minecraft.getInstance().timer.getGameTimeDeltaPartialTick(false)
+    *///?} elif > 1.8.9 {
+    /*return Minecraft.getInstance().frameTime
     *///?} else
     //return 1f
 }
@@ -299,6 +304,7 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
     val client = Minecraft.getInstance()
     val width = rt.width
     val height = rt.height
+    //~ if < 1.20.5 'entity.scale.coerceAtLeast(0.0001f)' -> '1f'
     val entityScale = entity.scale.coerceAtLeast(0.0001f)
     val liveBodyRot = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot)
     val liveHeadYaw = Mth.wrapDegrees(Mth.rotLerp(partialTick, entity.yHeadRotO, entity.yHeadRot) - liveBodyRot)
@@ -315,7 +321,10 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
 
     val pose = PoseStack()
     pose.translate(width / 2f, height * spec.verticalAnchor, 0f)
+    //? if >= 1.20.5 {
     pose.scale(modelScale, modelScale, -modelScale)
+    //?} else
+    //pose.mulPoseMatrix(Matrix4f().scaling(modelScale, modelScale, -modelScale))
     pose.translate(0f, entityScale * ((anchor + spec.nameTagHeight) / 2f + OFFSET_Y), 0f)
     pose.mulPose(rotation)
 
@@ -341,7 +350,10 @@ private fun renderEntity(spec: EntityPreviewSpec, rt: RenderTarget, entity: Livi
         entity.xRot = headPitch
         entity.xRotO = headPitch
         Lighting.setupForEntityInInventory()
+        //? if >= 1.20.5 {
         dispatcher.overrideCameraOrientation(cameraRotation.conjugate(Quaternionf()).rotateY(Math.PI.toFloat()))
+        //?} else
+        //dispatcher.overrideCameraOrientation(cameraRotation.conjugate(Quaternionf()))
         dispatcher.setRenderShadow(false)
 
         RenderSystem.runAsFancy { dispatcher.render(entity, 0.0, 0.0, 0.0, 0f, partialTick, pose, buffers, FULL_BRIGHT) }
