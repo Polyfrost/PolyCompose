@@ -20,11 +20,16 @@ object PolyComposeClient : ClientModInitializer {
 //object PolyComposeClient {
     private const val INTER = "assets/polycompose/fonts/inter"
 
+    private var started = false
+
     //? if !forgelike
     override fun onInitializeClient() = start()
 
+    // also called for every new scene, as a crash screen can open before the entrypoints have run
     internal fun start() {
+        if (started) return
         ComposeClasspathCheck.verify()
+        started = true
         PolyCompose.install()
         //? if forgelike
         //PolyBitmap.registerImageReaders()

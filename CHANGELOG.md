@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed offscreen content such as OneConfig's config previews being drawn upside down with VulkanMod on 1.21.1
 - Fixed item icons being drawn upside down, swapped, or blank with VulkanMod on 1.21.1
 - Fixed screens sometimes not opening when another thread registered a font at the same moment, such as CrashPatch's crash screen during startup on 1.8.9
+- Fixed screens that open before the game has started its mods staying blank, such as CrashPatch's screen after a crash during startup
 
 ## [3.3.0] - 2026-12-25
 
