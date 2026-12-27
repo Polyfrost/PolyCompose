@@ -795,7 +795,7 @@ abstract class ComposeScreen(
     }
 
     /**
-     * Builds the scene of a closed screen that [retainsScene], so its first open costs no more than a later one.
+     * Builds the scene of a closed screen that [retainsScene], so its first open has less to do.
      * The first call composes the content, each later call runs one frame of it, so the work can be spread over
      * several game frames.
      *
