@@ -1,9 +1,5 @@
 package org.polyfrost.compose.minecraft.platform
 
-import java.nio.file.Files
-import net.fabricmc.loader.api.FabricLoader
-import net.fabricmc.loader.api.ModContainer
-
 internal object ComposeClasspathCheck {
     private val stockSkikoClasses = arrayOf(
         "org/jetbrains/skia/Canvas.class",
@@ -19,7 +15,7 @@ internal object ComposeClasspathCheck {
         val loader = ComposeClasspathCheck::class.java.classLoader
         for (name in stockSkikoClasses) {
             val source = loader.getResource(name) ?: continue
-            val culprit = shippedBy { it.findPath(name).isPresent }
+            val culprit = shippedBy { it.read(name) != null }
             error(
                 "${culprit ?: "Another mod"} ships stock Compose with Skia ($source). " +
                     "PolyCompose replaces Skia and cannot run next to it. " +
@@ -30,7 +26,7 @@ internal object ComposeClasspathCheck {
             val owner = ownerSource.openStream().use { it.readBytes() }
             if (owner.contains(remappedContext)) continue
             val culprit = shippedBy { mod ->
-                mod.findPath(SCENE_OWNER).map { !Files.readAllBytes(it).contains(remappedContext) }.orElse(false)
+                mod.read(SCENE_OWNER)?.contains(remappedContext) == false
             }
             error(
                 "A Compose UI copy without PolyCompose's Skia replacement is on the classpath ($ownerSource). " +
@@ -43,19 +39,9 @@ internal object ComposeClasspathCheck {
         }
     }
 
-    private fun shippedBy(contains: (ModContainer) -> Boolean): String? = runCatching {
-        FabricLoader.getInstance().allMods
-            .filter { rootOf(it).metadata.id != OWN_ID }
-            .firstOrNull { runCatching { contains(it) }.getOrDefault(false) }
-            ?.let { describe(rootOf(it)) }
+    private fun shippedBy(contains: (LoaderMod) -> Boolean): String? = runCatching {
+        Loader.mods().firstOrNull { it.id != OWN_ID && contains(it) }?.description
     }.getOrNull()
-
-    private fun rootOf(mod: ModContainer): ModContainer = generateSequence(mod) { it.containingMod.orElse(null) }.last()
-
-    private fun describe(mod: ModContainer): String {
-        val meta = mod.metadata
-        return "${meta.name} (${meta.id} ${meta.version.friendlyString})"
-    }
 
     private fun ByteArray.contains(needle: ByteArray): Boolean {
         for (i in 0..size - needle.size) {

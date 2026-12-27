@@ -496,7 +496,7 @@ public object PolyGlyphPage {
     @JvmStatic
     public fun fallback(cp: Int, next: Int): Face? {
         val r = rasterizer ?: return null
-        if (Character.isEmojiPresentation(cp) || (next == EMOJI_VARIATION && Character.isEmoji(cp))) {
+        if (EmojiProperties.isEmojiPresentation(cp) || (next == EMOJI_VARIATION && EmojiProperties.isEmoji(cp))) {
             r.emoji()?.let { if (it.glyph(cp) != 0) return it }
         }
         if (isCjk(cp)) r.face(SYSTEM_FONT)?.let { if (it.glyph(cp) != 0) return it }
@@ -505,8 +505,11 @@ public object PolyGlyphPage {
 
     internal const val SYSTEM_FONT: String = "polycompose:system"
 
+    private val IDEOGRAPHIC_PLANES = 0x20000..0x3FFFF
+
     internal fun isCjk(cp: Int): Boolean {
         if (cp < 0x1100) return false
+        if (cp in IDEOGRAPHIC_PLANES) return true
         return when (Character.UnicodeScript.of(cp)) {
             Character.UnicodeScript.HANGUL, Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA,
             Character.UnicodeScript.KATAKANA, Character.UnicodeScript.BOPOMOFO -> true
