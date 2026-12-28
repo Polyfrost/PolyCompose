@@ -7,8 +7,9 @@ import org.polyfrost.compose.render.PolyBitmap
 //? if > 1.8.9 {
 import net.minecraft.resources.Identifier
 //?} else {
-/*import java.awt.image.BufferedImage
+/*import java.nio.ByteBuffer
 import javax.imageio.ImageIO
+import javax.imageio.stream.MemoryCacheImageInputStream
 import net.minecraft.server.packs.resources.ResourceManager
 import net.ornithemc.osl.core.api.util.NamespacedIdentifier
 import net.ornithemc.osl.core.api.util.NamespacedIdentifiers
@@ -41,10 +42,10 @@ internal object McResources {
     //?} else {
     /*// The game loads its textures with getRGB, which brightens gray ones, so they have to look the same here.
     fun decode(bytes: ByteArray): PolyBitmap? {
-        val image = runCatching { ImageIO.read(bytes.inputStream()) }.getOrNull() ?: return null
-        val argb = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)
-        argb.setRGB(0, 0, image.width, image.height, image.getRGB(0, 0, image.width, image.height, null, 0, image.width), 0, image.width)
-        return PolyBitmap.fromAwt(argb)
+        val image = runCatching { ImageIO.read(MemoryCacheImageInputStream(bytes.inputStream())) }.getOrNull() ?: return null
+        val rgba = ByteBuffer.allocate(image.width * image.height * 4)
+        for (argb in image.getRGB(0, 0, image.width, image.height, null, 0, image.width)) rgba.putInt(argb.rotateLeft(8))
+        return PolyBitmap(image.width, image.height, rgba.array())
     }
     *///?}
 
