@@ -37,16 +37,18 @@ internal object McResources {
     }.getOrNull()
 
     //? if > 1.8.9 {
-    fun image(namespace: String, path: String): PolyBitmap? = read(namespace, path)?.let(PolyBitmap::decode)
+    fun decode(bytes: ByteArray): PolyBitmap? = PolyBitmap.decode(bytes)
     //?} else {
     /*// The game loads its textures with getRGB, which brightens gray ones, so they have to look the same here.
-    fun image(namespace: String, path: String): PolyBitmap? = read(namespace, path)?.let { bytes ->
+    fun decode(bytes: ByteArray): PolyBitmap? {
         val image = runCatching { ImageIO.read(bytes.inputStream()) }.getOrNull() ?: return null
         val argb = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)
         argb.setRGB(0, 0, image.width, image.height, image.getRGB(0, 0, image.width, image.height, null, 0, image.width), 0, image.width)
-        PolyBitmap.fromAwt(argb)
+        return PolyBitmap.fromAwt(argb)
     }
     *///?}
+
+    fun image(namespace: String, path: String): PolyBitmap? = read(namespace, path)?.let(::decode)
 
     fun crop(source: PolyBitmap, x: Int, y: Int, w: Int, h: Int): PolyBitmap? {
         if (w <= 0 || h <= 0 || x < 0 || y < 0 || x + w > source.width || y + h > source.height) return null
