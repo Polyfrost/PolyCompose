@@ -1592,7 +1592,7 @@ abstract class ComposeScreen(
         pendingSpatial = null
         val focused = withScene { it.focusManager.getFocusRect(false) } != null
         if (!focused) {
-            controllerKeepFocus()
+            controllerKeepFocus(input = true)
             if (withScene { it.focusManager.getFocusRect(false) } != null) return true
         }
         val arrows = focused && controllerTextField() == null
@@ -1631,7 +1631,7 @@ abstract class ComposeScreen(
         }
     }
 
-    internal fun controllerKeepFocus(restore: Boolean = true) {
+    internal fun controllerKeepFocus(restore: Boolean = true, input: Boolean = false) {
         if (!showing || liveScene() == null) return
         val semantics = controllerSemantics ?: return
         val mark = semantics.focusedMark()
@@ -1646,7 +1646,7 @@ abstract class ComposeScreen(
         if (!restore) return
         focusTrail.removeAll { !semantics.isAlive(it.owner) }
         val newest = focusTrail.lastOrNull() ?: return
-        val restored = withScene {
+        val restored = withScene(input) {
             focusTrail.asReversed().any { entry -> semantics.focusAt(entry.owner, entry.bounds) } ||
                 semantics.focusNearest(newest.owner, newest.bounds)
         } == true
