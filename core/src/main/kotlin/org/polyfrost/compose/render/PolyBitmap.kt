@@ -65,12 +65,15 @@ public class PolyBitmap(public val width: Int, public val height: Int, public va
 
         // Java treats gray as linear light, so getRGB returns brighter colors than the file has.
         private fun fromGray(raster: Raster, bits: Int, w: Int, h: Int): PolyBitmap {
-            val gray = raster.getSamples(0, 0, w, h, 0, null as IntArray?)
-            val alpha = if (raster.numBands > 1) raster.getSamples(0, 0, w, h, 1, null as IntArray?) else null
+            val samples = raster.getSamples(0, 0, w, h, 0, null as IntArray?)
             val px = ByteArray(w * h * 4)
-            for (i in gray.indices) {
-                val c = (gray[i] shr (bits - 8)).toByte()
-                px[i * 4] = c; px[i * 4 + 1] = c; px[i * 4 + 2] = c; px[i * 4 + 3] = if (alpha == null) -1 else (alpha[i] shr (bits - 8)).toByte()
+            for (i in samples.indices) {
+                val c = (samples[i] shr (bits - 8)).toByte()
+                px[i * 4] = c; px[i * 4 + 1] = c; px[i * 4 + 2] = c; px[i * 4 + 3] = -1
+            }
+            if (raster.numBands > 1) {
+                raster.getSamples(0, 0, w, h, 1, samples)
+                for (i in samples.indices) px[i * 4 + 3] = (samples[i] shr (bits - 8)).toByte()
             }
             return PolyBitmap(w, h, px)
         }

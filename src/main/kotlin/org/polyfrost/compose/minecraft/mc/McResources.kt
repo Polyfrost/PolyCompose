@@ -41,12 +41,12 @@ internal object McResources {
     fun decode(bytes: ByteArray): PolyBitmap? = PolyBitmap.decode(bytes)
     //?} else {
     /*// The game loads its textures with getRGB, which brightens gray ones, so they have to look the same here.
-    fun decode(bytes: ByteArray): PolyBitmap? {
-        val image = runCatching { ImageIO.read(MemoryCacheImageInputStream(bytes.inputStream())) }.getOrNull() ?: return null
+    fun decode(bytes: ByteArray): PolyBitmap? = runCatching {
+        val image = ImageIO.read(MemoryCacheImageInputStream(bytes.inputStream())) ?: return null
         val rgba = ByteBuffer.allocate(image.width * image.height * 4)
         for (argb in image.getRGB(0, 0, image.width, image.height, null, 0, image.width)) rgba.putInt(argb.rotateLeft(8))
-        return PolyBitmap(image.width, image.height, rgba.array())
-    }
+        PolyBitmap(image.width, image.height, rgba.array())
+    }.getOrNull()
     *///?}
 
     fun image(namespace: String, path: String): PolyBitmap? = read(namespace, path)?.let(::decode)
