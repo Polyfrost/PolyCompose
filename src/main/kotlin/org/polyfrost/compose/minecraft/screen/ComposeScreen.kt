@@ -393,6 +393,7 @@ abstract class ComposeScreen(
     private fun bindContent(): Boolean {
         if (contentSet) return true
         if (retiredScenes.isNotEmpty()) return true
+        sceneHandle?.let { if (it.scene.size == null) return true }
         withScene { setContentOn(it) } ?: return false
         contentSet = true
         return true
@@ -737,6 +738,13 @@ abstract class ComposeScreen(
 
         if (!rebuildPoisonedScene()) return
         val metricsChanged = syncSceneMetrics()
+        val scene = sceneHandle?.scene ?: return
+        if (scene.size == null) return
+        if (!bindContent()) {
+            closeSceneQuietly()
+            closeWithMessage(options.messages.failedToStart)
+            return
+        }
 
         val focused = (McWindow.isActive() || testPointer != null) && coveredBy == null
         if (wasFocused && !focused) releaseHeldInput()
@@ -814,6 +822,7 @@ abstract class ComposeScreen(
         sceneRebuilds++
         onSceneRebuilding(failure)
         val rebuilt = ensureScene()
+        if (rebuilt != null) syncSceneMetrics()
         if (rebuilt == null || !bindContent()) {
             closeSceneQuietly()
             closeWithMessage(ComposeSupport.unavailableReason(options.messages) ?: options.messages.renderError)
@@ -843,10 +852,11 @@ abstract class ComposeScreen(
             detachedFailed = true
             return
         }
-        if (ensureScene() == null || !bindContent()) return
+        if (ensureScene() == null) return
         val density = scaledDensity()
         withScene { sceneHandle?.resize(sceneW, sceneH, density) } ?: return
         sceneContextOrNull?.updateContainerSize(sceneW, sceneH, density)
+        if (!bindContent()) return
         if (sceneW != lastSceneW || sceneH != lastSceneH) {
             lastSceneW = -1
             lastSceneH = -1
