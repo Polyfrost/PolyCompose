@@ -106,8 +106,7 @@ object McPlayerFaces {
     private const val MAX_ATTEMPTS = 6
     private const val MAX_CONCURRENT_FETCHES = 4
     private const val RETRY_BASE_MS = 15_000L
-    private const val RETRY_MAX_MS = 10L * 60 * 1000
-    private const val RETRY_MAX_DOUBLINGS = 6
+    private const val PARKED_RETRY_NS = 5L * 60 * 1_000_000_000
     private const val CLIENT_RECHECK_NS = 1_000_000_000L
     private const val UNREADABLE_RETRY_NS = 1_000_000_000L
     private const val ACTIVE_NS = 10_000_000_000L
@@ -124,6 +123,8 @@ object McPlayerFaces {
 
         @Volatile var fetching = false
         var attempts = 0
+
+        @Volatile var retryAt = System.nanoTime()
         var clientKey: String? = null
         var clientTexture: Any? = null
         var client: McSkinLayers? = null
@@ -200,6 +201,7 @@ object McPlayerFaces {
         ensureHooks()
         val now = System.nanoTime()
         val entry = synchronized(entries) { entries.getOrPut(target) { Entry(target) } }
+        if (now - entry.lastUsed > IDLE_NS) entry.retryAt = now
         entry.lastUsed = now
         if (RenderThread.isCurrent()) refreshClient(entry, now)
         val client = entry.client
@@ -428,7 +430,7 @@ object McPlayerFaces {
     private fun ensureFetch(entry: Entry) {
         if (!remoteFetchAllowed) return
         synchronized(entry) {
-            if (entry.settled || entry.fetching) return
+            if (entry.settled || entry.fetching || System.nanoTime() - entry.retryAt < 0) return
             entry.fetching = true
         }
         enqueueFetch(entry)
@@ -479,12 +481,12 @@ object McPlayerFaces {
         }
         LOG.debug("Failed to load the skin of {}", entry.id, outcome.exceptionOrNull())
         entry.attempts++
-        if (entry.attempts >= MAX_ATTEMPTS && System.nanoTime() - entry.lastUsed > IDLE_NS) {
+        if (entry.attempts >= MAX_ATTEMPTS) {
+            entry.retryAt = System.nanoTime() + PARKED_RETRY_NS
             entry.fetching = false
             return
         }
-        val delay = (RETRY_BASE_MS shl (entry.attempts - 1).coerceAtMost(RETRY_MAX_DOUBLINGS)).coerceAtMost(RETRY_MAX_MS)
-        BackgroundTasks.schedule({ enqueueFetch(entry) }, delay, TimeUnit.MILLISECONDS)
+        BackgroundTasks.schedule({ enqueueFetch(entry) }, RETRY_BASE_MS shl (entry.attempts - 1), TimeUnit.MILLISECONDS)
     }
 
     private fun download(id: UUID): McSkinLayers? {
@@ -494,8 +496,7 @@ object McPlayerFaces {
         val textures = String(Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8)
         val url = SKIN_URL.find(textures)?.groupValues?.get(1) ?: return null
         if (!remoteFetchAllowed) throw FetchDisabled()
-        val bytes = httpGet(url) ?: return null
-        val skin = PolyBitmap.decode(bytes) ?: return null
+        val skin = httpGet(url)?.let(PolyBitmap::decode) ?: throw IOException("GET $url returned no image")
         return headOf(skin)?.let { buildLayers(url, it, opaqueFace = true) }
     }
 
