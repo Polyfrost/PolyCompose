@@ -55,7 +55,9 @@ internal object Mat {
             val n = SvgPath.numbers(t.groupValues[2])
             val op = when (t.groupValues[1]) {
                 "translate" -> translate(n.getOrElse(0) { 0f }, n.getOrElse(1) { 0f })
+
                 "scale" -> scale(n.getOrElse(0) { 1f }, n.getOrElse(1) { n.getOrElse(0) { 1f } })
+
                 "rotate" -> {
                     val a = Math.toRadians(n.getOrElse(0) { 0f }.toDouble())
                     val c = cos(a).toFloat()
@@ -64,9 +66,13 @@ internal object Mat {
                     val py = n.getOrElse(2) { 0f }
                     floatArrayOf(c, sn, -sn, c, px - c * px + sn * py, py - sn * px - c * py)
                 }
+
                 "skewX" -> floatArrayOf(1f, 0f, tan(Math.toRadians(n.getOrElse(0) { 0f }.toDouble())).toFloat(), 1f, 0f, 0f)
+
                 "skewY" -> floatArrayOf(1f, tan(Math.toRadians(n.getOrElse(0) { 0f }.toDouble())).toFloat(), 0f, 1f, 0f, 0f)
+
                 "matrix" -> if (n.size >= 6) n.copyOf(6) else return identity()
+
                 else -> return identity()
             }
             m = mul(m, op)
@@ -127,12 +133,14 @@ internal class SvgPath {
                     sx = pts[p++]; sy = pts[p++]; x = sx; y = sy
                     cur.add(x, y)
                 }
+
                 LINE -> {
                     begin()
                     x = pts[p++]; y = pts[p++]
                     cur.add(x, y)
                     drew = true
                 }
+
                 CUBIC -> {
                     begin()
                     val x1 = pts[p++]; val y1 = pts[p++]; val x2 = pts[p++]; val y2 = pts[p++]; val x3 = pts[p++]; val y3 = pts[p++]
@@ -146,6 +154,7 @@ internal class SvgPath {
                     x = x3; y = y3
                     drew = true
                 }
+
                 CLOSE -> {
                     drew = drew || cur.size >= 2
                     flush(true)
@@ -246,16 +255,22 @@ internal class SvgPath {
                             path.moveTo(x, y)
                             cmd = if (rel) 'l' else 'L'
                         }
+
                         'L' -> { val nx = ox + num(); val ny = oy + num(); path.lineTo(nx, ny); x = nx; y = ny }
+
                         'H' -> { x = ox + num(); path.lineTo(x, y) }
+
                         'V' -> { y = oy + num(); path.lineTo(x, y) }
+
                         'C' -> cubic(ox + num(), oy + num(), ox + num(), oy + num(), ox + num(), oy + num())
+
                         'S' -> {
                             val reflect = prev.uppercaseChar() == 'C' || prev.uppercaseChar() == 'S'
                             val x1 = if (reflect) 2 * x - cx else x
                             val y1 = if (reflect) 2 * y - cy else y
                             cubic(x1, y1, ox + num(), oy + num(), ox + num(), oy + num())
                         }
+
                         'Q', 'T' -> {
                             val q = cmd.uppercaseChar() == 'Q'
                             val reflect = prev.uppercaseChar() == 'Q' || prev.uppercaseChar() == 'T'
@@ -265,6 +280,7 @@ internal class SvgPath {
                             path.cubicTo(x + 2f / 3f * (qx - x), y + 2f / 3f * (qy - y), ex + 2f / 3f * (qx - ex), ey + 2f / 3f * (qy - ey), ex, ey)
                             cx = qx; cy = qy; x = ex; y = ey
                         }
+
                         'A' -> {
                             val rx = num(); val ry = num(); val rot = num()
                             val large = flag(); val sweep = flag()
@@ -272,7 +288,9 @@ internal class SvgPath {
                             path.arc(x, y, rx, ry, rot, large, sweep, ex, ey)
                             x = ex; y = ey; cx = x; cy = y
                         }
+
                         'Z' -> { path.close(); x = sx; y = sy; cmd = ' ' }
+
                         else -> break
                     }
                     if (cmd.uppercaseChar() != 'C' && cmd.uppercaseChar() != 'S' && cmd.uppercaseChar() != 'Q' && cmd.uppercaseChar() != 'T') { cx = x; cy = y }

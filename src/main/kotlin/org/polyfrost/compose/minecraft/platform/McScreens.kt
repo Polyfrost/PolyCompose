@@ -3,13 +3,13 @@ package org.polyfrost.compose.minecraft.platform
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 
-//? if > 1.8.9 {
 import net.minecraft.ChatFormatting
+
+//? if > 1.8.9 {
 import net.minecraft.network.chat.Component
 //?} else {
-/*import net.minecraft.text.Formatting
+/*import net.minecraft.network.chat.Style
 import net.minecraft.text.LiteralText
-import net.minecraft.text.Style
 import org.polyfrost.compose.minecraft.legacy.LegacyPanoramaTracker
 *///?}
 
@@ -58,7 +58,7 @@ object McScreens {
         //?} elif > 1.8.9 {
         /*chat.addMessage(Component.literal(message).withStyle(ChatFormatting.RED))
         *///?} else
-        //chat.addMessage(LiteralText(message).setStyle(Style().setColor(Formatting.RED)))
+        //chat.addMessage(LiteralText(message).setStyle(Style().setColor(ChatFormatting.RED)))
     }
 
     private fun show(screen: Screen?) {

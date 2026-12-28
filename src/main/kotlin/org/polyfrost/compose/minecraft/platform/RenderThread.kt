@@ -14,11 +14,7 @@ import org.polyfrost.compose.host.HostErrors
 object RenderThread {
     @JvmStatic
     fun isCurrent(): Boolean {
-        @Suppress("USELESS_ELVIS")
         val minecraft = Minecraft.getInstance() ?: return true
-        //? if = 1.8.9 {
-        /*return minecraft.isSameThread
-        *///?} else
         return minecraft.isSameThread
     }
 
@@ -39,7 +35,8 @@ object RenderThread {
             return
         }
         //? if = 1.8.9 {
-        /*Minecraft.getInstance().executeTask(task)
+        /*// execute(Runnable) on 1.8.9 comes from osl-executors, which this mod does not depend on
+        Minecraft.getInstance().submit(task)
         *///?} else
         Minecraft.getInstance().execute(task)
     }

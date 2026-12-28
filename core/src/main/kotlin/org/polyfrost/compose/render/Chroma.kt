@@ -132,10 +132,12 @@ private class ChromaNode(var color: PolyColor, var shape: Shape, var stroke: Dp?
         val b = outline.bounds
         val radius = when (outline) {
             is Outline.Rectangle -> 0f
+
             is Outline.Rounded -> outline.roundRect.let { rr ->
                 val x = rr.topLeftCornerRadius.x
                 if (rr.topRightCornerRadius.x == x && rr.bottomLeftCornerRadius.x == x && rr.bottomRightCornerRadius.x == x && rr.topLeftCornerRadius.y == x) x else -1f
             }
+
             is Outline.Generic -> -1f
         }
         if (sw > 0f) {

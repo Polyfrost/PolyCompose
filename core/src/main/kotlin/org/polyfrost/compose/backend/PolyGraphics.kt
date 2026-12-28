@@ -372,6 +372,7 @@ public class PolyPaint : Paint {
 
         internal fun filtered(filter: Any?, argb: Int): Int = when (filter) {
             is TintFilter -> blendArgb(filter.color.toArgb(), argb, filter.blendMode)
+
             is MatrixFilter -> {
                 val m = filter.matrix.values
                 var out = 0
@@ -382,6 +383,7 @@ public class PolyPaint : Paint {
                 }
                 out
             }
+
             else -> argb
         }
     }
@@ -647,7 +649,9 @@ public class PolyComposePath : Path {
     }
 
     @Deprecated("") override fun addRect(rect: Rect): Unit = addRect(rect, Path.Direction.CounterClockwise)
+
     @Deprecated("") override fun addOval(oval: Rect): Unit = addOval(oval, Path.Direction.CounterClockwise)
+
     @Deprecated("") override fun addRoundRect(roundRect: RoundRect): Unit = addRoundRect(roundRect, Path.Direction.CounterClockwise)
 
     internal fun allContours(): List<FloatArray> = if (cur.size >= 4) contours + cur.toArray() else contours

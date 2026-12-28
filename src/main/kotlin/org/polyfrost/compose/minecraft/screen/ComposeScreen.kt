@@ -33,6 +33,8 @@ import java.util.Collections
 import java.util.function.Consumer
 import kotlin.math.abs
 import kotlin.math.round
+//? if > 1.8.9 && < 1.20.5
+//import kotlin.math.sign
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import org.apache.logging.log4j.LogManager
@@ -64,6 +66,7 @@ import org.polyfrost.compose.minecraft.compat.controlify.KeyboardPreview
 import org.polyfrost.compose.minecraft.compat.controlify.SceneFocus
 import org.polyfrost.compose.minecraft.compat.controlify.SceneSemantics
 import org.polyfrost.compose.minecraft.compat.controlify.SpatialNavigation
+import org.polyfrost.compose.minecraft.platform.GameKeyRouter
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.platform.HostUriHandler
 import org.polyfrost.compose.minecraft.platform.SystemClipboard
@@ -89,7 +92,7 @@ import net.minecraft.client.input.MouseButtonEvent
 //?}
 
 //? if sdl {
-import org.lwjgl.sdl.SDLVideo.*
+import org.lwjgl.sdl.SDLVideo.SDL_GetWindowDisplayScale
 //?} else {
 /*import org.lwjgl.glfw.GLFW
 *///?}
@@ -117,7 +120,6 @@ import org.lwjgl.input.Mouse
 import org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode
 import org.polyfrost.compose.minecraft.legacy.KeyCodes
 import org.polyfrost.compose.minecraft.legacy.LegacyInputDrain
-import org.polyfrost.compose.minecraft.platform.GameKeyRouter
 import org.polyfrost.compose.minecraft.legacy.LegacyPanoramaTracker
 import org.polyfrost.compose.minecraft.render.gl.GlRenderer
 import org.polyfrost.compose.minecraft.render.gl.StoredGLState
@@ -144,9 +146,13 @@ abstract class ComposeScreen(
     }
 
     @Composable
+    // public API name that every screen overrides
+    @Suppress("ComposableNaming")
     abstract fun compose()
 
     @Composable
+    // open API method; renaming it would break subclasses
+    @Suppress("ComposableNaming")
     protected open fun decorate(content: @Composable () -> Unit) {
         options.Decorate(this, content)
     }
@@ -157,6 +163,8 @@ abstract class ComposeScreen(
 
     private val uiOversample = mutableFloatStateOf(1f)
 
+    // reassigned by the 1.8.9 detached drawing path
+    @Suppress("VarCouldBeVal")
     private var detachedAt = 0L
 
     private val tickActivity = TickActivity {
@@ -286,7 +294,7 @@ abstract class ComposeScreen(
     }
 
     private fun createScene(): SceneHandle {
-        val sceneContext = SceneContext({ showing }, ::scaledDensity)
+        val sceneContext = SceneContext({ showing }, { clearsFocusOnOutsideClick }, ::scaledDensity)
         val semantics = if (ControllerBridge.tracksSemantics) SceneSemantics() else null
         val handle = SceneHandle.create(semantics?.wrap(sceneContext) ?: sceneContext, options, frames.onInvalidation) { sceneDirty = true }
         sceneContextOrNull = sceneContext
@@ -310,6 +318,8 @@ abstract class ComposeScreen(
     private var controllerFocusVisible = false
 
     protected open val drawsControllerFocusRing: Boolean get() = true
+
+    protected open val clearsFocusOnOutsideClick: Boolean get() = true
 
     open val controllerGuide: ControllerGuide get() = ControllerGuide.BottomLeft
 
@@ -385,6 +395,7 @@ abstract class ComposeScreen(
     private fun setContentOn(scene: ComposeScene) {
         val probe = checkNotNull(sceneContextOrNull).pointerProbe
         scene.setContent {
+            // LocalClipboardManager is still provided for code that reads the deprecated local
             @Suppress("DEPRECATION")
             CompositionLocalProvider(
                 probe.provided(),
@@ -415,8 +426,9 @@ abstract class ComposeScreen(
         val probe = sceneContextOrNull?.pointerProbe ?: return false
         return try {
             probe.hits(pointerPosition())
+        } catch (t: VirtualMachineError) {
+            throw t
         } catch (t: Throwable) {
-            if (t is VirtualMachineError) throw t
             LOGGER.debug("Pointer hit test failed", t)
             false
         }
@@ -438,7 +450,8 @@ abstract class ComposeScreen(
     override fun resize(
         //? if < 1.21.11
         //minecraft: Minecraft,
-        width: Int, height: Int
+        width: Int,
+        height: Int
     ) {
         this.width = width
         this.height = height
@@ -467,7 +480,9 @@ abstract class ComposeScreen(
     //? if > 1.8.9 {
     //? if >= 26.4 {
     override fun extractBackground(ctx: GuiGraphicsExtractor) {
-    //?} else {
+    //?} elif < 1.20.5 {
+    /*override fun renderBackground(ctx: GuiGraphicsExtractor) {
+    *///?} else {
     /*//~ if >= 26.1 'renderBackground' -> 'extractBackground'
     override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
     *///?}
@@ -476,7 +491,9 @@ abstract class ComposeScreen(
         if (client.level == null && drawsPanorama()) {
             //? if >= 26.4 {
             extractPanorama(ctx)
-            //?} else {
+            //?} elif < 1.20.5 {
+            /*TitlePanorama.draw(ctx, width, height, client.deltaFrameTime)
+            *///?} else {
             /*//~ if >= 26.1 'renderPanorama' -> 'extractPanorama'
             extractPanorama(ctx, tickDelta)
             *///?}
@@ -707,8 +724,10 @@ abstract class ComposeScreen(
         }
         *///?}
 
-        //? if < 1.21.8 && > 1.8.9
+        //? if < 1.21.8 && >= 1.20.5
         //renderBackground(ctx, mouseX, mouseY, tickDelta)
+        //? if < 1.20.5 && > 1.8.9
+        //renderBackground(ctx)
 
         if (!rebuildPoisonedScene()) return
         val metricsChanged = syncSceneMetrics()
@@ -779,7 +798,8 @@ abstract class ComposeScreen(
         if (sceneRebuilds >= MAX_SCENE_REBUILDS) {
             LOGGER.error(
                 "Compose scene for {} failed {} times without a good frame in between; closing it.",
-                this::class.java.simpleName, sceneRebuilds,
+                this::class.java.simpleName,
+                sceneRebuilds,
             )
             closeSceneQuietly()
             closeWithMessage(options.messages.renderError)
@@ -1076,13 +1096,21 @@ abstract class ComposeScreen(
         //super.mouseReleased(x, y, button)
     }
 
-    //? if > 1.8.9 {
+    //? if >= 1.20.5 {
     override fun mouseScrolled(x: Double, y: Double, scrollX: Double, scrollY: Double): Boolean {
         tapClean = false
         sendScrollEvent(scrollX, scrollY)
         return super.mouseScrolled(x, y, scrollX, scrollY)
     }
-    //?} else {
+    //?} elif > 1.8.9 {
+    /*override fun mouseScrolled(x: Double, y: Double, scrollY: Double): Boolean {
+        tapClean = false
+        val raw = if (client.options.discreteMouseScroll().get()) sign(RawScroll.x) else RawScroll.x
+        val scrollX = raw * client.options.mouseWheelSensitivity().get()
+        sendScrollEvent(scrollX, if (RawScroll.y == 0.0 && scrollY == scrollX) 0.0 else scrollY)
+        return super.mouseScrolled(x, y, scrollY)
+    }
+    *///?} else {
     /*private fun mouseScrolled(scrollY: Double) {
         tapClean = false
         sendScrollEvent(0.0, scrollY)
@@ -1205,6 +1233,7 @@ abstract class ComposeScreen(
     }
 
     fun Int.ctrlDown() = this and InputConstants.MOD_CONTROL != 0
+
     //? if >= 1.21.9 || = 1.8.9 {
     fun Int.shiftDown() = this and InputConstants.MOD_SHIFT != 0
     fun Int.altDown() = this and InputConstants.MOD_ALT != 0
@@ -1255,8 +1284,14 @@ abstract class ComposeScreen(
     private val sentKeys = HashMap<Int, Int>()
 
     private val navigationKeys = intArrayOf(
-        InputConstants.KEY_TAB, InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT,
-        InputConstants.KEY_SPACE, InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER,
+        InputConstants.KEY_TAB,
+        InputConstants.KEY_UP,
+        InputConstants.KEY_DOWN,
+        InputConstants.KEY_LEFT,
+        InputConstants.KEY_RIGHT,
+        InputConstants.KEY_SPACE,
+        InputConstants.KEY_RETURN,
+        InputConstants.KEY_NUMPADENTER,
     )
     private val consumedButtons = HashSet<Int>()
 
@@ -1607,7 +1642,7 @@ abstract class ComposeScreen(
         focusTrail.removeAll { !semantics.isAlive(it.owner) }
         val newest = focusTrail.lastOrNull() ?: return
         val restored = withScene {
-            focusTrail.asReversed().any { semantics.focusAt(it.owner, it.bounds) } ||
+            focusTrail.asReversed().any { entry -> semantics.focusAt(entry.owner, entry.bounds) } ||
                 semantics.focusNearest(newest.owner, newest.bounds)
         } == true
         if (restored) {
@@ -1632,13 +1667,16 @@ abstract class ComposeScreen(
             } else {
                 when (controllerSemantics?.moveSpatially(direction)) {
                     SpatialNavigation.MOVED -> true
+
                     SpatialNavigation.SCROLLED -> {
                         pendingSpatial = direction
                         pendingTicks = PENDING_SPATIAL_TICKS
                         pendingFrom = controllerSemantics?.focusedNode()
                         true
                     }
+
                     SpatialNavigation.BLOCKED -> false
+
                     else -> focus?.moveFocus(direction) == true
                 }
             }
@@ -1784,11 +1822,29 @@ private fun querySceneDensity(): Float {
 }
 
 internal object RawScroll {
-    @JvmField
     var x = 0.0
+        private set
 
-    @JvmField
     var y = 0.0
+        private set
+
+    @JvmStatic
+    fun consume(x: Double, y: Double): Boolean {
+        this.x = x
+        this.y = y
+        val consumed = GameKeyRouter.consumeScroll(x, y)
+        //? if > 1.8.9 && < 1.20.5
+        //if (consumed) clear()
+        return consumed
+    }
+
+    //? if > 1.8.9 && < 1.20.5 {
+    /*@JvmStatic
+    fun clear() {
+        x = 0.0
+        y = 0.0
+    }
+    *///?}
 }
 
 object RawKeys {

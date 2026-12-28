@@ -2,12 +2,12 @@ package org.polyfrost.compose.render
 
 import com.twelvemonkeys.imageio.plugins.bmp.ICOImageReaderSpi
 import com.twelvemonkeys.imageio.plugins.webp.WebPImageReaderSpi
+import org.jetbrains.annotations.ApiStatus
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
 import javax.imageio.spi.IIORegistry
 import javax.imageio.stream.MemoryCacheImageInputStream
-import org.jetbrains.annotations.ApiStatus
 
 public class PolyBitmap(public val width: Int, public val height: Int, public val pixels: ByteArray) {
     init {

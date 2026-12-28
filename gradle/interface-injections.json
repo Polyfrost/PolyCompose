@@ -1,0 +1,9 @@
+{
+  "net/minecraft/client/gui/render/GuiRenderer": "org/polyfrost/compose/minecraft/render/blaze/KeptMeshScissor",
+  "net/minecraft/client/gui/render/state/BlitRenderState": "org/polyfrost/compose/minecraft/render/blaze/WarpedBlit",
+  "net/minecraft/client/gui/render/state/GuiItemRenderState": "org/polyfrost/compose/minecraft/render/blaze/GuiItemTintState",
+  "net/minecraft/client/gui/render/state/GuiRenderState": "org/polyfrost/compose/minecraft/render/blaze/StackingGuiRenderState",
+  "net/minecraft/client/renderer/state/gui/BlitRenderState": "org/polyfrost/compose/minecraft/render/blaze/WarpedBlit",
+  "net/minecraft/client/renderer/state/gui/GuiItemRenderState": "org/polyfrost/compose/minecraft/render/blaze/GuiItemTintState",
+  "net/minecraft/client/renderer/state/gui/GuiRenderState": "org/polyfrost/compose/minecraft/render/blaze/StackingGuiRenderState"
+}

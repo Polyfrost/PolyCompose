@@ -14,7 +14,9 @@ public enum class ControllerAxes {
 
     public fun covers(direction: FocusDirection): Boolean = when (this) {
         Horizontal -> direction == FocusDirection.Left || direction == FocusDirection.Right
+
         Vertical -> direction == FocusDirection.Up || direction == FocusDirection.Down
+
         Both -> direction == FocusDirection.Left || direction == FocusDirection.Right ||
             direction == FocusDirection.Up || direction == FocusDirection.Down
     }

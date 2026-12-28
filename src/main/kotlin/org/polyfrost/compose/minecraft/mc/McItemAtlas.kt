@@ -5,11 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import com.mojang.blaze3d.pipeline.RenderTarget
 import net.minecraft.client.Minecraft
-//? if > 1.8.9 {
 import net.minecraft.world.item.ItemStack
-//?} else {
-/*import net.minecraft.item.ItemStack
-*///?}
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.render.RenderContext
 import org.slf4j.LoggerFactory
@@ -30,6 +26,7 @@ import org.polyfrost.compose.minecraft.preview.McFrameHooks
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect
 import org.polyfrost.compose.minecraft.render.OffscreenTarget
 import org.polyfrost.compose.minecraft.render.TextureRenderer
+import org.polyfrost.compose.minecraft.render.gl.GlHost
 *///?}
 
 //? if > 1.8.9 && < 1.21.8 {
@@ -38,9 +35,11 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.item.ItemDisplayContext
 *///?}
 
+//? if < 1.21.8
+//import com.mojang.blaze3d.platform.Lighting
+
 //? if < 1.21.8 && > 1.8.9 {
-/*import com.mojang.blaze3d.platform.Lighting
-import java.util.IdentityHashMap
+/*import java.util.IdentityHashMap
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.client.renderer.texture.TextureAtlasSprite
@@ -59,9 +58,17 @@ import org.lwjgl.opengl.GL11
 /*import net.minecraft.client.renderer.ItemBlockRenderTypes
 import net.minecraft.client.resources.model.BakedModel
 import net.minecraft.client.resources.model.ModelResourceLocation
-import net.minecraft.resources.Identifier
 import net.minecraft.world.item.Items
 *///?}
+
+//? if forgelike && < 1.21.4
+//import com.mojang.blaze3d.vertex.PoseStack
+
+//? if < 1.21.4 && >= 1.21
+//import net.minecraft.resources.Identifier
+
+//? if < 1.20.5 && > 1.8.9
+//import org.joml.Matrix4f
 
 //? if < 1.21.8 && > 1.8.9 {
 /*import net.minecraft.util.RandomSource
@@ -69,10 +76,6 @@ import net.minecraft.world.item.Items
 
 //? if < 1.21.4 && > 1.8.9 {
 /*import net.minecraft.core.Direction
-*///?}
-
-//? if = 1.8.9 {
-/*import net.minecraft.client.render.platform.Lighting
 *///?}
 
 //? if >= 1.21.8
@@ -124,6 +127,7 @@ internal object McItemAtlas {
     private class IconEntry(@Volatile override var stack: ItemStack) : McItemIconHandle {
         val revisionState = mutableIntStateOf(0)
         var decorationKey = Long.MIN_VALUE
+
         @Volatile
         var closedFlag = false
         override var decorations: Boolean = true
@@ -185,7 +189,9 @@ internal object McItemAtlas {
 
     const val contentGeneration: Int = 0
 
-    fun isAtlas(@Suppress("UNUSED_PARAMETER") target: RenderTarget): Boolean = false
+    // stub for versions without the item atlas, with the same API as the real one
+    @Suppress("FunctionOnlyReturningConstant")
+    fun isAtlas(@Suppress("UNUSED_PARAMETER") target: RenderTarget): Boolean = false // unused in the stub
 
     fun open(stack: ItemStack): McItemIconHandle {
         val entry = IconEntry(stack)
@@ -357,7 +363,7 @@ internal object McItemAtlas {
         var resolvedUsesBlockLight = true
         *///?}
         //? if < 1.21.8 && > 1.8.9
-        //val resolutionRandom = RandomSource.create(42L)
+        //val resolutionRandom: RandomSource = RandomSource.create(42L)
 
         override val isClosed: Boolean
             get() = closedFlag
@@ -636,6 +642,7 @@ internal object McItemAtlas {
 
     private fun sameVariant(a: ItemStack, b: ItemStack): Boolean {
         //? if > 1.8.9 {
+        //~ if < 1.20.5 'isSameItemSameComponents' -> 'isSameItemSameTags'
         return ItemStack.isSameItemSameComponents(a, b)
         //?} else
         //return ItemStack.matchesItem(a, b) && ItemStack.matchesNbt(a, b)
@@ -728,7 +735,12 @@ internal object McItemAtlas {
         val entries = atlasState.entries
         for (index in entries.indices) {
             val entry = entries[index]
-            if (entry.failed) continue
+            if (entry.failed) {
+                // its cell can still hold the icon that was there before
+                if (!entry.identityInitialized) changed.add(entry)
+                entry.identityInitialized = true
+                continue
+            }
             var resolvedChanged = false
             if (rebuild || !entry.identityInitialized || variantChanged(entry) || entry.resolvedTick != clientTick) {
                 resolvedChanged = try {
@@ -751,6 +763,11 @@ internal object McItemAtlas {
         atlasState.cleanTick = clientTick
 
         if (changed.isEmpty()) return false
+        // VulkanMod's clear ignores the scissor, so clearing one cell wipes them all
+        if (GlHost.vanillaPipeline && !rebuild) {
+            changed.clear()
+            changed.addAll(entries)
+        }
 
         if (rebuild) clearTarget(target)
         renderItemsIsolated(atlasState, target, layout, changed, guiSize, !rebuild)
@@ -798,6 +815,16 @@ internal object McItemAtlas {
         }
     }
 
+    //? if > 1.8.9 && < 1.21.4 {
+    /*private fun inventoryModel(name: String): ModelResourceLocation {
+        //? if >= 1.21 {
+        return ModelResourceLocation.inventory(Identifier.withDefaultNamespace(name))
+        //?} else
+        //return ModelResourceLocation.vanilla(name, "inventory")
+    }
+    *///?}
+
+    // one algorithm whose steps share many locals; splitting it would not make it clearer
     @Suppress("CyclomaticComplexMethod", "LongMethod")
     private fun resolveIconState(entry: IconEntry): Boolean {
         val stack = entry.stack
@@ -809,10 +836,10 @@ internal object McItemAtlas {
         val resolvedModel = renderer.getModel(stack, client.level, client.player, 0)
         val guiModel = when {
             stack.`is`(Items.TRIDENT) -> renderer.itemModelShaper.modelManager.getModel(
-                ModelResourceLocation.inventory(Identifier.withDefaultNamespace("trident")),
+                inventoryModel("trident"),
             )
             stack.`is`(Items.SPYGLASS) -> renderer.itemModelShaper.modelManager.getModel(
-                ModelResourceLocation.inventory(Identifier.withDefaultNamespace("spyglass")),
+                inventoryModel("spyglass"),
             )
             else -> resolvedModel
         }
@@ -820,38 +847,44 @@ internal object McItemAtlas {
         entry.resolvedUsesBlockLight = resolvedModel.usesBlockLight()
         var animated = stack.hasFoil()
         var tinted = false
-        val special = guiModel.isCustomRenderer
+        //? if forgelike {
+        /^val renderedModel = guiModel.applyTransform(ItemDisplayContext.GUI, PoseStack(), false)
+        val passes = renderedModel.getRenderPasses(stack, true)
+        ^///?} else {
+        val renderedModel = guiModel
+        val passes = listOf(guiModel)
+        //?}
+        val special = renderedModel.isCustomRenderer
+        //~ if < 1.20.5 'stack.components' -> 'stack.tag'
         if (special) scratch.int(stack.components.hashCode())
         scratch.ref(guiModel)
         val random = entry.resolutionRandom
         random.setSeed(42L)
         var quadCount = 0
         val directions = Direction.entries
-        var directionIndex = 0
-        while (directionIndex < directions.size) {
-            val quads = guiModel.getQuads(null, directions[directionIndex++], random)
-            var quadIndex = 0
-            while (quadIndex < quads.size) {
-                val quad = quads[quadIndex++]
-                if (animatedSprite(quad.sprite)) animated = true
-                scratch.ref(quad)
-                scratch.int(if (quad.isTinted) 1 else 0)
-                if (quad.isTinted) tinted = true
-                quadCount++
+        for (pass in passes) {
+            //? if forgelike
+            //for (type in pass.getRenderTypes(stack, true)) scratch.ref(type)
+            var directionIndex = 0
+            while (directionIndex <= directions.size) {
+                val quads = pass.getQuads(null, directions.getOrNull(directionIndex++), random)
+                var quadIndex = 0
+                while (quadIndex < quads.size) {
+                    val quad = quads[quadIndex++]
+                    if (animatedSprite(quad.sprite)) animated = true
+                    scratch.ref(quad)
+                    scratch.int(if (quad.isTinted) 1 else 0)
+                    if (quad.isTinted) {
+                        tinted = true
+                        scratch.int(renderer.itemColors.getColor(stack, quad.tintIndex))
+                    }
+                    quadCount++
+                }
+                random.setSeed(42L)
             }
-            random.setSeed(42L)
-        }
-        val quads = guiModel.getQuads(null, null, random)
-        var quadIndex = 0
-        while (quadIndex < quads.size) {
-            val quad = quads[quadIndex++]
-            if (animatedSprite(quad.sprite)) animated = true
-            scratch.ref(quad)
-            scratch.int(if (quad.isTinted) 1 else 0)
-            if (quad.isTinted) tinted = true
-            quadCount++
         }
         scratch.int(quadCount)
+        //~ if < 1.20.5 'stack.components' -> 'stack.tag'
         if (tinted) scratch.int(stack.components.hashCode())
         scratch.ref(guiModel.transforms.getTransform(ItemDisplayContext.GUI))
         scratch.ref(ItemBlockRenderTypes.getRenderType(stack, true))
@@ -903,11 +936,14 @@ internal object McItemAtlas {
                 //renderItems(atlasState, target, single, guiSize, guiSize, emptyList())
             } catch (throwable: Throwable) {
                 markFailed(entry, "rendering", throwable)
+                // clearing this cell would also wipe the icons drawn before it
+                if (GlHost.vanillaPipeline) return renderItemsIsolated(atlasState, target, layout, changed, guiSize, true)
                 clearCells(target, single, layout)
             }
         }
     }
 
+    // one atlas render pass; its GL state changes belong together
     @Suppress("LongMethod")
     //? if > 1.8.9 {
     private fun renderItems(page: AtlasState, target: RenderTarget, entries: List<IconEntry>, guiWidth: Int, guiHeight: Int) {
@@ -939,7 +975,10 @@ internal object McItemAtlas {
                         pose.pushPose()
                         pose.translate(entry.x + 8f, entry.y + 8f, 150f)
                         try {
+                            //? if >= 1.20.5 {
                             pose.scale(16f, -16f, 16f)
+                            //?} else
+                            //pose.mulPoseMatrix(Matrix4f().scaling(16f, -16f, 16f))
                             val model = checkNotNull(entry.resolvedGuiModel)
                             val flat = !entry.resolvedUsesBlockLight
                             if (flat) Lighting.setupForFlatItems()
@@ -1029,6 +1068,7 @@ internal object McItemAtlas {
         *///?}
     }
 
+    // one atlas clear pass; its GL state changes belong together
     @Suppress("LongMethod")
     private fun clearCells(target: RenderTarget, entries: List<IconEntry>, layout: AtlasLayout) {
         val guiSize = layout.iconsPerSide * CELL_SIZE
@@ -1064,6 +1104,8 @@ internal object McItemAtlas {
                 /*GL11.glScissor(left, target.height - bottom, width, height)
                 GlStateManager.clear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
                 *///?}
+                // the first clear already covered the whole atlas
+                if (GlHost.vanillaPipeline) break
             }
         } finally {
             //? if > 1.8.9 {

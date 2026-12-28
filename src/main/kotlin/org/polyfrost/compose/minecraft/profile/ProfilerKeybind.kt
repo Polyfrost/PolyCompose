@@ -11,9 +11,7 @@ import com.mojang.blaze3d.platform.InputConstants
 
 //? if >= 1.21.9 {
 import net.minecraft.resources.Identifier
-//?} elif > 1.8.9 {
-/*import org.polyfrost.compose.minecraft.mixin.profile.KeyMappingAccessor
-*///?} else {
+//?} elif = 1.8.9 {
 /*import net.minecraft.client.Minecraft
 import net.ornithemc.osl.keybinds.api.KeybindEvents
 import org.polyfrost.compose.minecraft.legacy.KeyCodes
@@ -21,7 +19,7 @@ import net.ornithemc.osl.keybinds.api.KeybindRegistry
 *///?}
 
 internal object ProfilerKeybind {
-    private const val NAME = "key.polycompose.profiler"
+    private const val NAME = "key.polycompose.toggle_profiler"
 
     private var mapping: KeyMapping? = null
     private var rawHeld = false
@@ -46,7 +44,7 @@ internal object ProfilerKeybind {
     /*private const val CATEGORY = "key.categories.polycompose"
 
     private fun create(): KeyMapping {
-        val order = KeyMappingAccessor.`polycompose$categorySortOrder`()
+        val order = KeyMapping.CATEGORY_SORT_ORDER
         if (CATEGORY !in order) order[CATEGORY] = (order.values.maxOrNull() ?: 0) + 1
         return KeyMapping(NAME, InputConstants.UNKNOWN.value, CATEGORY)
     }
@@ -55,7 +53,6 @@ internal object ProfilerKeybind {
     /*private const val CATEGORY = "key.categories.polycompose"
     private const val UNBOUND = 0
 
-    @Suppress("USELESS_ELVIS", "SENSELESS_COMPARISON")
     fun register() {
         if (mapping != null || !useMapping) return
         val minecraft = Minecraft.getInstance()

@@ -1,5 +1,6 @@
 package org.polyfrost.compose.render
 
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -101,7 +102,7 @@ public class PolyColor @JvmOverloads constructor(
 
     public fun toSkiaColor(): Int = argb
 
-    override fun toString(): String = "PolyColor(#%08X)".format(argb.toLong() and 0xFFFFFFFFL)
+    override fun toString(): String = "PolyColor(#%08X)".format(Locale.ROOT, argb.toLong() and 0xFFFFFFFFL)
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -155,7 +156,9 @@ public class PolyColor @JvmOverloads constructor(
             val s = value.trimStart('#')
             return when (s.length) {
                 6 -> PolyColor(0xFF000000.toInt() or s.toLong(16).toInt())
+
                 8 -> PolyColor(s.toLong(16).toInt())
+
                 3 -> {
                     val r = s[0].digitToInt(16)
                     val g = s[1].digitToInt(16)
@@ -184,12 +187,41 @@ public class PolyColor @JvmOverloads constructor(
             val g1: Float
             val b1: Float
             when {
-                hh < 60f -> { r1 = c; g1 = x; b1 = 0f }
-                hh < 120f -> { r1 = x; g1 = c; b1 = 0f }
-                hh < 180f -> { r1 = 0f; g1 = c; b1 = x }
-                hh < 240f -> { r1 = 0f; g1 = x; b1 = c }
-                hh < 300f -> { r1 = x; g1 = 0f; b1 = c }
-                else -> { r1 = c; g1 = 0f; b1 = x }
+                hh < 60f -> {
+                    r1 = c
+                    g1 = x
+                    b1 = 0f
+                }
+
+                hh < 120f -> {
+                    r1 = x
+                    g1 = c
+                    b1 = 0f
+                }
+
+                hh < 180f -> {
+                    r1 = 0f
+                    g1 = c
+                    b1 = x
+                }
+
+                hh < 240f -> {
+                    r1 = 0f
+                    g1 = x
+                    b1 = c
+                }
+
+                hh < 300f -> {
+                    r1 = x
+                    g1 = 0f
+                    b1 = c
+                }
+
+                else -> {
+                    r1 = c
+                    g1 = 0f
+                    b1 = x
+                }
             }
             val ai = (a * 255).roundToInt()
             val ri = ((r1 + m) * 255).roundToInt()

@@ -38,8 +38,8 @@ internal object GuiDrawMarker {
         state = null
         val current = stateOf(graphics) ?: return
         try {
-            bounds = StateFields.bounds!!.invokeExact(current)
-            node = StateFields.node!!.invokeExact(current)
+            bounds = checkNotNull(StateFields.bounds).invokeExact(current)
+            node = checkNotNull(StateFields.node).invokeExact(current)
             state = current
         } catch (t: Throwable) {
             disable(t)
@@ -51,7 +51,7 @@ internal object GuiDrawMarker {
         val current = stateOf(graphics) ?: return false
         if (current !== marked) return false
         return try {
-            StateFields.bounds!!.invokeExact(current) === bounds && StateFields.node!!.invokeExact(current) === node
+            checkNotNull(StateFields.bounds).invokeExact(current) === bounds && checkNotNull(StateFields.node).invokeExact(current) === node
         } catch (t: Throwable) {
             disable(t)
             false

@@ -1,7 +1,8 @@
 package org.polyfrost.compose.minecraft.compat.controlify
 
 //? if controlify {
-/*import dev.isxander.controlify.api.ControlifyApi
+/*import dev.isxander.controlify.Controlify
+import dev.isxander.controlify.api.ControlifyApi
 import dev.isxander.controlify.api.entrypoint.ControlifyEntrypoint
 import dev.isxander.controlify.api.entrypoint.InitContext
 import dev.isxander.controlify.api.entrypoint.PreInitContext
@@ -14,6 +15,7 @@ import dev.isxander.controlify.screenop.ScreenProcessorProvider
 import java.util.function.Consumer
 import kotlin.math.min
 import org.apache.logging.log4j.LogManager
+import org.apache.logging.log4j.Logger
 import org.polyfrost.compose.host.HostErrors
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.minecraft.hud.HudInput
@@ -54,7 +56,7 @@ class PolyComposeControlify : ControlifyEntrypoint {
 
     override fun onControllersDiscovered(controlify: ControlifyApi) {
         try {
-            MixedInput.onModeChanged(controlify.currentInputMode())
+            MixedInput.onModeChanged(Controlify.instance().currentInputMode())
         } catch (t: Throwable) {
             HostErrors.warn("Could not read the controller input mode", t, LOGGER)
         }
@@ -90,7 +92,7 @@ class PolyComposeControlify : ControlifyEntrypoint {
     }
 
     private companion object {
-        val LOGGER = LogManager.getLogger("PolyCompose/Controlify")
+        val LOGGER: Logger = LogManager.getLogger("PolyCompose/Controlify")
 
         const val HUD_SCROLL_NOTCHES = 0.5f
     }

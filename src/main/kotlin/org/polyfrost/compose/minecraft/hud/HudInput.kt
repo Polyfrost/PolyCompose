@@ -149,7 +149,9 @@ object HudInput {
                 escapeConsumed = escapeClosesPopup()
                 escapeConsumed
             }
+
             KeyState.Repeated -> escapeConsumed
+
             KeyState.Released -> escapeConsumed.also { escapeConsumed = false }
         }
     }

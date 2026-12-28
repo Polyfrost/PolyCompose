@@ -20,6 +20,8 @@ import org.polyfrost.compose.render.PolyEffectShader
 import androidx.compose.ui.graphics.ColorMatrix as ComposeColorMatrix
 
 @Immutable
+// public API; a sealed interface would break binary compatibility
+@Suppress("AbstractClassCanBeInterface")
 public sealed class Effect {
     public class Blur(public val radius: Dp, public val edgeTreatment: TileMode = TileMode.Clamp) : Effect() {
         override fun equals(other: Any?): Boolean = other is Blur && radius == other.radius && edgeTreatment == other.edgeTreatment
@@ -53,7 +55,9 @@ public sealed class Effect {
     }
 
     public class Custom(public val shader: EffectShader, public val params: FloatArray = FloatArray(0)) : Effect() {
-        init { require(params.size <= shader.paramCount) }
+        init {
+            require(params.size <= shader.paramCount)
+        }
 
         override fun equals(other: Any?): Boolean = other is Custom && shader == other.shader && params.contentEquals(other.params)
         override fun hashCode(): Int = shader.hashCode() * 31 + params.contentHashCode()

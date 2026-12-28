@@ -16,14 +16,21 @@ import net.minecraft.client.gui.render.state.GuiRenderState;
 import net.minecraft.client.gui.render.state.GuiTextRenderState;
 import net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState;
 *///?}
+import com.moulberry.mixinconstraints.annotations.IfModLoaded;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import org.polyfrost.compose.minecraft.compat.GnetumCompat;
 import org.polyfrost.compose.minecraft.compat.GnetumOffscreenState;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(value = GuiRenderState.class, priority = 900)
+@MixinEnvironment("mixins.polycompose.optional.json")
+@IfModLoaded("gnetum")
+@AllowInjector.DuckInterface(reason = "Applies only when Gnetum is loaded, so callers must check the interface at runtime")
 public abstract class Mixin_GnetumOffscreenState implements GnetumOffscreenState {
-    @Unique private boolean polycompose$offscreen;
+    @Unique
+    private boolean polycompose$offscreen;
 
     @Override
     public void polycompose$markOffscreen() {

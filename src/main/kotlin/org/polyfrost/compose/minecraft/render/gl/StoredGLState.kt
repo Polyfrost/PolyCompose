@@ -6,12 +6,69 @@ import com.mojang.renderpearl.backend.opengl.GlStateManager
 
 //? if >= 26.4 {
 import com.mojang.blaze3d.systems.RenderSystem
-import org.polyfrost.compose.minecraft.mixin.blaze3d.GlDeviceAccessor
-import org.polyfrost.compose.minecraft.mixin.blaze3d.GpuDeviceAccessor
+import com.mojang.renderpearl.backend.opengl.GlDevice
+import com.mojang.renderpearl.frontend.FrontendGpuDevice
 //?}
 
 //? if > 1.8.9 {
-import org.lwjgl.opengl.GL45.*
+import org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE
+import org.lwjgl.opengl.GL11.GL_ALPHA_TEST
+import org.lwjgl.opengl.GL15.GL_ARRAY_BUFFER
+import org.lwjgl.opengl.GL15.GL_ARRAY_BUFFER_BINDING
+import org.lwjgl.opengl.GL11.GL_BLEND
+import org.lwjgl.opengl.GL14.GL_BLEND_DST_ALPHA
+import org.lwjgl.opengl.GL14.GL_BLEND_DST_RGB
+import org.lwjgl.opengl.GL20.GL_BLEND_EQUATION_ALPHA
+import org.lwjgl.opengl.GL20.GL_BLEND_EQUATION_RGB
+import org.lwjgl.opengl.GL14.GL_BLEND_SRC_ALPHA
+import org.lwjgl.opengl.GL14.GL_BLEND_SRC_RGB
+import org.lwjgl.opengl.GL11.GL_CLIENT_VERTEX_ARRAY_BIT
+import org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT
+import org.lwjgl.opengl.GL11.GL_COLOR_WRITEMASK
+import org.lwjgl.opengl.GL11.GL_CULL_FACE
+import org.lwjgl.opengl.GL20.GL_CURRENT_PROGRAM
+import org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT
+import org.lwjgl.opengl.GL11.GL_DEPTH_FUNC
+import org.lwjgl.opengl.GL11.GL_DEPTH_TEST
+import org.lwjgl.opengl.GL11.GL_DEPTH_WRITEMASK
+import org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER
+import org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING
+import org.lwjgl.opengl.GL11.GL_ENABLE_BIT
+import org.lwjgl.opengl.GL14.GL_FUNC_ADD
+import org.lwjgl.opengl.GL21.GL_PIXEL_UNPACK_BUFFER
+import org.lwjgl.opengl.GL21.GL_PIXEL_UNPACK_BUFFER_BINDING
+import org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER
+import org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING
+import org.lwjgl.opengl.GL11.GL_SCISSOR_TEST
+import org.lwjgl.opengl.GL11.GL_SHADE_MODEL
+import org.lwjgl.opengl.GL11.GL_STENCIL_TEST
+import org.lwjgl.opengl.GL13.GL_TEXTURE0
+import org.lwjgl.opengl.GL11.GL_TEXTURE_2D
+import org.lwjgl.opengl.GL11.GL_TEXTURE_BINDING_2D
+import org.lwjgl.opengl.GL30.GL_VERTEX_ARRAY_BINDING
+import org.lwjgl.opengl.GL11.GL_VIEWPORT
+import org.lwjgl.opengl.GL11.GL_VIEWPORT_BIT
+import org.lwjgl.opengl.GL13.glActiveTexture
+import org.lwjgl.opengl.GL15.glBindBuffer
+import org.lwjgl.opengl.GL30.glBindFramebuffer
+import org.lwjgl.opengl.GL11.glBindTexture
+import org.lwjgl.opengl.GL30.glBindVertexArray
+import org.lwjgl.opengl.GL20.glBlendEquationSeparate
+import org.lwjgl.opengl.GL14.glBlendFuncSeparate
+import org.lwjgl.opengl.GL11.glColorMask
+import org.lwjgl.opengl.GL11.glDisable
+import org.lwjgl.opengl.GL11.glEnable
+import org.lwjgl.opengl.GL11.glGetBoolean
+import org.lwjgl.opengl.GL11.glGetInteger
+import org.lwjgl.opengl.GL11.glGetIntegerv
+import org.lwjgl.opengl.GL11.glIsEnabled
+import org.lwjgl.opengl.GL11.glPopAttrib
+import org.lwjgl.opengl.GL11.glPopClientAttrib
+import org.lwjgl.opengl.GL11.glPushAttrib
+import org.lwjgl.opengl.GL11.glPushClientAttrib
+import org.lwjgl.opengl.GL11.glShadeModel
+import org.lwjgl.opengl.GL20.glUseProgram
+import org.lwjgl.opengl.GL11.glViewport
 //?}
 
 //? if < 1.21.5 {
@@ -36,8 +93,8 @@ import org.lwjgl.opengl.GL30
 
 fun resyncTextureBindCache() {
     //? if >= 26.4 {
-    val backend = (RenderSystem.getDevice() as GpuDeviceAccessor).`polycompose$getBackend`() as? GlDeviceAccessor ?: return
-    val state: GlStateManager = backend.`polycompose$getStateManager`()
+    val backend = (RenderSystem.getDevice() as FrontendGpuDevice).backend as? GlDevice ?: return
+    val state: GlStateManager = backend.stateManager()
     for (unit in 0..7) {
         state._activeTexture(GL_TEXTURE0 + unit)
         state._bindTexture(0)
@@ -59,7 +116,6 @@ fun resyncTextureBindCache() {
 }
 
 class StoredGLState(val exact: Boolean = false) {
-    @Suppress("UNUSED_PARAMETER")
     @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
     constructor(glVersion: Int) : this()
 
@@ -94,8 +150,12 @@ class StoredGLState(val exact: Boolean = false) {
     }
 
     //? if >= 1.21.8 {
+    // only older versions have raw GL state to save
+    @Suppress("EmptyFunctionBlock")
     private fun save() {}
 
+    // only older versions have raw GL state to restore
+    @Suppress("EmptyFunctionBlock")
     private fun load() {}
     //?} elif > 1.8.9 {
     /*private var drawFramebuffer = 0

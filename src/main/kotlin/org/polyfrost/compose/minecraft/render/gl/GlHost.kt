@@ -66,12 +66,9 @@ import org.polyfrost.compose.minecraft.mc.McItemAtlas
 *///?}
 
 //? if < 1.21.5 && > 1.8.9 {
-/*import com.mojang.blaze3d.vertex.BufferUploader
-import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import com.mojang.blaze3d.vertex.Tesselator
-import com.mojang.blaze3d.vertex.VertexFormat
+/*import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import net.minecraft.client.renderer.GameRenderer
-import net.minecraft.resources.ResourceLocation
+import org.polyfrost.compose.minecraft.mc.McResources
 *///?}
 
 //? if > 1.8.9 && < 1.21.8
@@ -100,12 +97,16 @@ object GlHost {
     val isVulkanModInstalled: Boolean
         get() = GpuBackend.isVulkanMod
 
+    // computed on other versions, so it stays a val
+    @Suppress("MayBeConstant")
     @JvmField
-    //? if = 1.21.1 {
+    //? if < 1.21.4 && > 1.8.9 {
     /*val vanillaPipeline = isVulkanModInstalled
     *///?} else
     val vanillaPipeline = false
 
+    // computed on other versions, so it stays a val
+    @Suppress("MayBeConstant")
     @JvmField
     //? if >= 1.21.8 {
     val legacyGl = false
@@ -113,7 +114,9 @@ object GlHost {
     //val legacyGl = vanillaPipeline || !isVulkanModInstalled
 
     @JvmOverloads
-    fun unavailableReason(messages: HostMessages = HostMessages.Default): String? {
+    // returns a constant only on 1.21.8 and newer
+    @Suppress("FunctionOnlyReturningConstant")
+    fun unavailableReason(@Suppress("UnusedParameter") messages: HostMessages = HostMessages.Default): String? { // unused on 1.21.8 and newer
         //? if >= 1.21.8 {
         return null
         //?} else {
@@ -201,6 +204,9 @@ object GlHost {
 
     private var drawnBeforeBlit = false
 
+    @JvmField
+    internal var gameDrawn = false
+
     /** Whether this frame's screen was blurred, so a blurred copy from an earlier frame is never shown */
     var backdropFresh = false
         private set
@@ -271,6 +277,9 @@ object GlHost {
         if (!legacyGl) return
         drawnBeforeBlit = true
         presentHookSeen = true
+        // when a mod like Dynamic FPS skips a frame, the last one is still there with the overlays already on it
+        if (!gameDrawn) return
+        gameDrawn = false
         //? if = 1.8.9 {
         /*draw(mainDrawFbo())
         *///?} elif < 1.21.8 {
@@ -369,8 +378,8 @@ object GlHost {
                 // depth left by the GUI pass would hide this behind HUD elements
                 client.mainRenderTarget.bindWrite(true)
                 //? if > 1.8.9 {
-                /*GlStateManager._clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX)
-                *///?} else
+                GlStateManager._clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX)
+                //?} else
                 //GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT)
                 //? if > 1.8.9 {
                 val graphics = GuiGraphicsExtractor(client, client.renderBuffers().bufferSource())
@@ -527,7 +536,12 @@ object GlHost {
         }
 
     private fun paintGl(
-        fbo: Int, cached: GlRenderer?, spare: GlRenderer?, kept: Boolean = false, vbo: GlProgram.Vbo? = null, draw: (RenderContext) -> Unit,
+        fbo: Int,
+        cached: GlRenderer?,
+        spare: GlRenderer?,
+        kept: Boolean = false,
+        vbo: GlProgram.Vbo? = null,
+        draw: (RenderContext) -> Unit,
     ): GlRenderer? {
         val w = McWindow.viewportWidth()
         val h = McWindow.viewportHeight()
@@ -536,10 +550,17 @@ object GlHost {
     }
 
     private fun paintGl(
-        fbo: Int, w: Int, h: Int, cached: GlRenderer?, spare: GlRenderer?, kept: Boolean, vbo: GlProgram.Vbo?, draw: (RenderContext) -> Unit,
+        fbo: Int,
+        w: Int,
+        h: Int,
+        cached: GlRenderer?,
+        spare: GlRenderer?,
+        kept: Boolean,
+        vbo: GlProgram.Vbo?,
+        draw: (RenderContext) -> Unit,
         state: StoredGLState = gl,
     ): GlRenderer? {
-        //? if = 1.21.1 {
+        //? if < 1.21.4 && > 1.8.9 {
         /*if (vanillaPipeline) {
             val renderer = cached ?: reuse(spare, w, h).also { record(it, draw) }
             client.mainRenderTarget.bindWrite(true)
@@ -607,7 +628,7 @@ object GlHost {
     // live canvases only run while the HUD target is painted, so repaint it when state they read changes
     private val liveReads = SnapshotStateObserver { it() }.also { it.start() }
 
-    class HudLayer internal constructor(private val name: String) {
+    class HudLayer internal constructor(name: String) {
         private var target: RenderTarget? = null
         private var frame: GlRenderer? = null
 
@@ -615,13 +636,13 @@ object GlHost {
         private val textureLoc = Identifier.fromNamespaceAndPath("polycompose", name)
         private var textureWrapper: HudGpuTexture? = null
         //?} elif > 1.8.9 {
-        /*private val textureLoc = ResourceLocation.fromNamespaceAndPath("polycompose", name)
+        /*private val textureLoc = McResources.location("polycompose", name)
         private var textureWrapper: HudGlTexture? = null
         *///?}
 
         //? if > 1.8.9 {
         fun blit(guiGraphics: GuiGraphicsExtractor) {
-            //? if = 1.21.1 {
+            //? if < 1.21.4 && > 1.8.9 {
             /*if (vanillaPipeline) {
                 val vanillaFrame = frame ?: return
                 guiGraphics.flush()
@@ -691,18 +712,18 @@ object GlHost {
             val matrix = guiGraphics.pose().last().pose()
             val fw = w.toFloat()
             val fh = h.toFloat()
-            val buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX)
+            val buf = Quads.begin(DefaultVertexFormat.POSITION_TEX)
             for (i in 0 until runs) {
                 val x0 = r[i * 4].toFloat()
                 val y0 = r[i * 4 + 1].toFloat()
                 val x1 = r[i * 4 + 2].toFloat()
                 val y1 = r[i * 4 + 3].toFloat()
-                buf.addVertex(matrix, x0, y0, 0f).setUv(x0 / fw, y0 / fh)
-                buf.addVertex(matrix, x0, y1, 0f).setUv(x0 / fw, y1 / fh)
-                buf.addVertex(matrix, x1, y1, 0f).setUv(x1 / fw, y1 / fh)
-                buf.addVertex(matrix, x1, y0, 0f).setUv(x1 / fw, y0 / fh)
+                Quads.textured(buf, matrix, x0, y0, x0 / fw, y0 / fh)
+                Quads.textured(buf, matrix, x0, y1, x0 / fw, y1 / fh)
+                Quads.textured(buf, matrix, x1, y1, x1 / fw, y1 / fh)
+                Quads.textured(buf, matrix, x1, y0, x1 / fw, y0 / fh)
             }
-            BufferUploader.drawWithShader(buf.buildOrThrow())
+            Quads.draw(buf)
             RenderSystem.disableBlend()
             RenderSystem.defaultBlendFunc()
             } finally {
@@ -758,12 +779,14 @@ object GlHost {
         private val stableLayer = GlRenderer.Layer(coalesce = true)
         private val volatileLayer = GlRenderer.Layer()
         private val coverage = GlRenderer.Layer.Coverage()
+
         //? if = 1.8.9
         //private var layersReady = false
         //? if = 1.8.9
         //private val cache = GlRenderer.Layer.Cache()
         //? if > 1.8.9
         private var fresh = false
+
         //? if > 1.8.9
         private var atlasGeneration = 0
 
@@ -787,7 +810,7 @@ object GlHost {
         }
 
         fun draw(draw: (RenderContext, RenderContext?) -> Unit): Boolean {
-            //? if = 1.21.1 {
+            //? if < 1.21.4 && > 1.8.9 {
             /*if (vanillaPipeline) {
                 frame = runCatching { GlRenderer().also { draw(RenderContext(it), null) } }
                     .onFailure { HostErrors.warn("GlHost.drawHudGl() error", it) }
@@ -852,7 +875,9 @@ object GlHost {
                 rt = try {
                     //? if >= 26.3 {
                     TextureTarget(
-                        null, w, h,
+                        null,
+                        w,
+                        h,
                         GpuFormat.RGBA8_UNORM,
                         GpuFormat.D32_FLOAT,
                     )
@@ -911,7 +936,6 @@ object GlHost {
     private const val OVERLAY_RELEASE_FRAMES = 600L
     private const val EFFECT_IDLE_RELEASE_FRAMES = 60
     private const val HUD_TARGET = "hud"
-
 
     private fun onAllocFailure(what: String, w: Int, h: Int, error: Throwable) {
         allocFailedAt = System.currentTimeMillis()

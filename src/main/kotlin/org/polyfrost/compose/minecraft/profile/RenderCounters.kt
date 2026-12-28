@@ -3,6 +3,7 @@ package org.polyfrost.compose.minecraft.profile
 import org.polyfrost.compose.profile.FrameProfiler
 import org.polyfrost.compose.profile.ProfileCounter
 
+// inlined so hot render paths check FrameProfiler.enabled without a call
 @Suppress("NOTHING_TO_INLINE")
 internal object RenderCounters {
     inline fun op() {

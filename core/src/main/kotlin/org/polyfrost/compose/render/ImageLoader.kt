@@ -1,5 +1,8 @@
 package org.polyfrost.compose.render
 
+import org.apache.logging.log4j.LogManager
+import org.polyfrost.compose.host.HostCallbacks
+import org.polyfrost.compose.host.HostErrors
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
@@ -14,9 +17,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import javax.imageio.ImageIO
 import javax.imageio.stream.MemoryCacheImageInputStream
-import org.apache.logging.log4j.LogManager
-import org.polyfrost.compose.host.HostCallbacks
-import org.polyfrost.compose.host.HostErrors
 
 public object ImageLoader {
     private val LOGGER = LogManager.getLogger("PolyCompose/Images")
@@ -90,13 +90,15 @@ public object ImageLoader {
         }.apply { allowCoreThreadTimeOut(true) }
     }
 
+    // any decode failure must fail this image, not the loader
     @Suppress("TooGenericExceptionCaught")
     private inline fun load(key: Any, source: String, decode: () -> PolyBitmap?): PolyBitmap? {
         synchronized(loaded) { loaded[key] }?.let { return it as? PolyBitmap }
         val image = try {
             decode().also { if (it == null) LOGGER.warn("Image {} was not found or could not be decoded", source) }
+        } catch (failure: VirtualMachineError) {
+            throw failure
         } catch (failure: Throwable) {
-            if (failure is VirtualMachineError) throw failure
             HostErrors.warn("Failed to load image $source", failure, LOGGER)
             null
         }
@@ -151,7 +153,7 @@ public object ImageLoader {
 
     public fun loadBlocking(source: ImageSource): PolyBitmap? = try {
         loadAsync(source).get()
-    } catch (failure: ExecutionException) {
+    } catch (ignored: ExecutionException) {
         null
     }
 
@@ -177,19 +179,19 @@ public object ImageLoader {
         return TimeUnit.NANOSECONDS.toMillis((failure.retryAt - System.nanoTime()).coerceAtLeast(0L))
     }
 
+    // any load failure must fail this image's future, not the loader
     @Suppress("TooGenericExceptionCaught")
     private fun resolve(source: ImageSource, future: CompletableFuture<PolyBitmap>, started: Long) {
         val key = source.key
         val result: Any = try {
             decode(source, read(source))
+        } catch (failure: VirtualMachineError) {
+            synchronized(loaded) { inFlight.remove(key, future) }
+            future.completeExceptionally(failure)
+            throw failure
         } catch (failure: Throwable) {
-            if (failure is VirtualMachineError) {
-                synchronized(loaded) { inFlight.remove(key, future) }
-                future.completeExceptionally(failure)
-                throw failure
-            }
             val previous = synchronized(loaded) { loaded[key] as? Failure }?.attempts ?: 0
-            val retryable = source is ImageSource.Url && (failure as? ImageLoadException)?.retryable ?: (failure is IOException)
+            val retryable = source is ImageSource.Url && retryable(failure)
             val retryAt = if (retryable) System.nanoTime() + backoff(previous) else NEVER
             if (previous == 0) HostErrors.warn("Failed to load image ${source.description}", failure, LOGGER)
             Failure(failure, retryAt, previous + 1)
@@ -201,6 +203,12 @@ public object ImageLoader {
         if (result is PolyBitmap) future.complete(result) else future.completeExceptionally((result as Failure).error)
     }
 
+    private fun retryable(failure: Throwable): Boolean = when (failure) {
+        is ImageLoadException -> failure.retryable
+        is IOException -> true
+        else -> false
+    }
+
     private fun backoff(attempts: Int): Long = (FIRST_RETRY_NANOS shl (attempts * 2).coerceAtMost(8)).coerceAtMost(MAX_RETRY_NANOS)
 
     private fun read(source: ImageSource): ByteArray = when (source) {
@@ -208,15 +216,19 @@ public object ImageLoader {
             val stream = source.resolvedLoader?.getResourceAsStream(source.path) ?: ImageLoader::class.java.getResourceAsStream(source.path)
             stream?.use { it.readBytes() } ?: throw ImageLoadException("Image resource ${source.path} was not found", retryable = false)
         }
+
         is ImageSource.File -> {
             val file = File(source.path)
             if (!file.isFile) throw ImageLoadException("Image file ${source.path} was not found", retryable = false)
             file.readBytes()
         }
+
         is ImageSource.Bytes -> source.bytes
+
         is ImageSource.Url -> fetch(source.url)
     }
 
+    // any network failure must fail this download, not the loader
     @Suppress("TooGenericExceptionCaught")
     private fun fetch(url: String): ByteArray {
         val limit = maxDownloadBytes
@@ -226,8 +238,9 @@ public object ImageLoader {
                 fetcher.fetch(url, limit)
             } catch (failure: IOException) {
                 throw failure
+            } catch (failure: VirtualMachineError) {
+                throw failure
             } catch (failure: Throwable) {
-                if (failure is VirtualMachineError) throw failure
                 HostCallbacks.failed(fetcher, "Image fetcher", failure)
                 throw ImageLoadException("Image fetcher ${fetcher.javaClass.name} failed for $url", cause = failure)
             } ?: continue
@@ -252,7 +265,7 @@ public object ImageLoader {
             val pixels = try {
                 reader.input = it
                 reader.getWidth(0).toLong() * reader.getHeight(0)
-            } catch (failure: IOException) {
+            } catch (ignored: IOException) {
                 return
             } finally {
                 reader.dispose()

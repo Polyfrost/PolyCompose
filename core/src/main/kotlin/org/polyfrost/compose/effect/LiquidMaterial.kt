@@ -380,6 +380,7 @@ internal object LiquidMaterial {
     fun corners(outline: Outline, out: FloatArray) {
         when (outline) {
             is Outline.Rectangle -> out.fill(0f, 0, PolyEffect.Liquid.CORNER_STRIDE)
+
             is Outline.Rounded -> {
                 val rr = outline.roundRect
                 out[0] = min(rr.topLeftCornerRadius.x, rr.topLeftCornerRadius.y)
@@ -387,6 +388,7 @@ internal object LiquidMaterial {
                 out[2] = min(rr.bottomRightCornerRadius.x, rr.bottomRightCornerRadius.y)
                 out[3] = min(rr.bottomLeftCornerRadius.x, rr.bottomLeftCornerRadius.y)
             }
+
             is Outline.Generic -> estimateCorners(outline, out)
         }
     }

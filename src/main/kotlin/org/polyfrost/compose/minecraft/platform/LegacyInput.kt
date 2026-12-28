@@ -24,16 +24,16 @@ object LegacyInput {
 
 internal object LegacyInputDispatch {
     class Listeners(private val what: String) {
-        private val listeners = CopyOnWriteArrayList<LegacyInputListener>()
+        private val registered = CopyOnWriteArrayList<LegacyInputListener>()
 
         fun add(listener: LegacyInputListener): AutoCloseable {
-            listeners += listener
-            return AutoCloseable { listeners.remove(listener) }
+            registered += listener
+            return AutoCloseable { registered.remove(listener) }
         }
 
         fun fire() {
-            if (listeners.isEmpty()) return
-            HostCallbacks.each(listeners, what) { it.onEvent() }
+            if (registered.isEmpty()) return
+            HostCallbacks.each(registered, what) { it.onEvent() }
         }
     }
 

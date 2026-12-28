@@ -89,7 +89,9 @@ internal class GradientShader(val brush: PolyGradient, val center: Offset?, val 
         return when {
             g is PolyGradient.Radial && (abs(a - d) <= eps && abs(b + c) <= eps || abs(a + d) <= eps && abs(b - c) <= eps) ->
                 GradientShader(g, moved, radius * sqrt(abs(det)), tile)
+
             g is PolyGradient.Sweep && abs(b) <= eps && abs(c) <= eps && abs(a - d) <= eps && a > 0f -> GradientShader(g, moved, radius, tile)
+
             else -> null
         }
     }
@@ -329,24 +331,34 @@ private fun nonSeparable(src: Int, dst: Int, mode: BlendMode): Int {
 
 private fun separable(cs: Float, cd: Float, mode: BlendMode): Float = when (mode) {
     BlendMode.Multiply -> cs * cd
+
     BlendMode.Overlay -> hardLight(cd, cs)
+
     BlendMode.Darken -> min(cs, cd)
+
     BlendMode.Lighten -> max(cs, cd)
+
     BlendMode.ColorDodge -> when {
         cd <= 0f -> 0f
         cs >= 1f -> 1f
         else -> min(1f, cd / (1f - cs))
     }
+
     BlendMode.ColorBurn -> when {
         cd >= 1f -> 1f
         cs <= 0f -> 0f
         else -> 1f - min(1f, (1f - cd) / cs)
     }
+
     BlendMode.Hardlight -> hardLight(cs, cd)
+
     BlendMode.Softlight -> if (cs <= 0.5f) cd - (1f - 2f * cs) * cd * (1f - cd)
     else cd + (2f * cs - 1f) * ((if (cd <= 0.25f) ((16f * cd - 12f) * cd + 4f) * cd else sqrt(cd)) - cd)
+
     BlendMode.Difference -> abs(cs - cd)
+
     BlendMode.Exclusion -> cs + cd - 2f * cs * cd
+
     else -> cs
 }
 

@@ -22,7 +22,6 @@ object ScreenBlur {
     //private val gl = StoredGLState(exact = true)
 
     //? if > 1.8.9 {
-    @Suppress("UNUSED_PARAMETER")
     @JvmStatic
     @JvmOverloads
     fun draw(graphics: GuiGraphicsExtractor, alpha: Float = 1f) {
