@@ -34,7 +34,7 @@ Compose animations already ask for frames on their own, so most animated screens
 - `blurAlpha()` returns how strong the game's background blur is, from 0 to 1.
 - `drawsPanorama()` decides whether the title screen panorama shows behind the screen when there's no world loaded.
 - `densityScale()` scales the whole screen up or down on top of the game's GUI scale.
-- `retainsScene` keeps the composition alive when the screen closes, so reopening it is instant and keeps its state. Call `disposeRetainedScene()` when you're done with it for good.
+- `retainsScene` keeps the composition alive when the screen closes, so reopening it is instant and keeps its state. The textures of its images stay loaded too. Call `disposeRetainedScene()` when you're done with it for good, or neither is freed.
 - `drawsControllerFocusRing` turns off the ring drawn around the focused element when a controller is in use, for screens that draw their own focus styling.
 - `clearsFocusOnOutsideClick` decides whether clicking outside the focused element, such as a text field, takes its focus away. It's on by default and checked on every click.
 - `onSceneRebuilding(failure)` runs when something your UI threw made the whole scene fail, right before it's built again. `failure.cause` is what was thrown, and `failure.duringInput` tells whether it happened while a click, scroll, key press or mouse move was handled. The error is already logged. A scene that keeps failing closes the screen instead.

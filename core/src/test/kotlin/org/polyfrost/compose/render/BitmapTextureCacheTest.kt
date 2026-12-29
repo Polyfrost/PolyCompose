@@ -49,6 +49,32 @@ class BitmapTextureCacheTest {
     }
 
     @Test
+    fun shortOpensDoNotPileUpOldImages() {
+        repeat(20) { open ->
+            cache.unkeep(screen)
+            cache.drawnBy(screen) { cache.add(PolyBitmap(1, 1, ByteArray(4)), "icon$open") }
+            frames(3)
+            cache.keep(screen)
+            frames(100)
+        }
+        assertTrue(cache.size <= 4)
+        assertTrue("icon0" in closed)
+        assertTrue("icon19" !in closed)
+    }
+
+    @Test
+    fun disownedImagesExpireAndForgetTheUser() {
+        cache.drawnBy(screen) { cache.add(icon, "icon") }
+        val entry = checkNotNull(cache.peek(icon))
+        cache.keep(screen)
+        frames(100)
+        cache.disown(screen)
+        assertEquals(null, entry.user)
+        frames(11)
+        assertEquals(listOf("icon"), closed)
+    }
+
+    @Test
     fun drawingWithoutAUserLeavesTheKeep() {
         cache.drawnBy(screen) { cache.add(icon, "icon") }
         cache.keep(screen)

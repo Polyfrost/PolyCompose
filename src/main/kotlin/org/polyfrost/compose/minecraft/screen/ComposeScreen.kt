@@ -548,7 +548,7 @@ abstract class ComposeScreen(
 
     private fun disposeScene() {
         sceneDirty = true
-        unkeepImages()
+        disownImages()
         closeSceneQuietly()
     }
 
@@ -573,6 +573,13 @@ abstract class ComposeScreen(
         BitmapTextures.unkeep(paintFrame)
         //?} else
         //GlTextures.unkeep(paintFrame)
+    }
+
+    private fun disownImages() {
+        //? if >= 1.21.8 {
+        BitmapTextures.disown(paintFrame)
+        //?} else
+        //GlTextures.disown(paintFrame)
     }
 
     fun disposeRetainedScene() {

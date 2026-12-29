@@ -3290,6 +3290,8 @@ internal object BitmapTextures {
 
     fun unkeep(user: Any) = cache.unkeep(user)
 
+    fun disown(user: Any) = cache.disown(user)
+
     val unpinned: BitmapTextureCache<AbstractTextureRef>.Pin = cache.pin(emptyList(), false)
 
     fun pin(bitmaps: Collection<PolyBitmap>, hold: Boolean): BitmapTextureCache<AbstractTextureRef>.Pin = cache.pin(bitmaps, hold)

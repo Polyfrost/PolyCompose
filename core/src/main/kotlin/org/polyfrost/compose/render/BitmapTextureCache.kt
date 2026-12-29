@@ -2,6 +2,7 @@ package org.polyfrost.compose.render
 
 import org.jetbrains.annotations.ApiStatus
 import java.util.IdentityHashMap
+import kotlin.math.max
 import kotlin.math.min
 
 @ApiStatus.Internal
@@ -17,6 +18,7 @@ public class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {
         internal var retains = 0
         internal var user: Any? = null
         internal var kept = false
+        internal var keptAge = 0L
     }
 
     @ApiStatus.Internal
@@ -67,16 +69,25 @@ public class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {
 
     /** Stops the cached textures last drawn by [user] from expiring until [unkeep] or until another user draws them. */
     public fun keep(user: Any) {
-        for (e in cache.values) if (e.user === user) e.kept = true
+        for (e in cache.values) {
+            if (e.kept || e.user !== user) continue
+            e.kept = true
+            e.keptAge = frame - e.lastUsed
+        }
     }
 
     public fun unkeep(user: Any) {
         for (e in cache.values) {
             if (!e.kept || e.user !== user) continue
             e.kept = false
-            e.lastUsed = frame
-            scanAt = min(scanAt, frame + releaseFrames + 1)
+            e.lastUsed = max(e.lastUsed, frame - e.keptAge)
+            scanAt = min(scanAt, e.lastUsed + releaseFrames + 1)
         }
+    }
+
+    public fun disown(user: Any) {
+        unkeep(user)
+        for (e in cache.values) if (e.user === user) e.user = null
     }
 
     private fun use(e: Entry<T>) {

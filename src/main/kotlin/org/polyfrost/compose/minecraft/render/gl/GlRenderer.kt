@@ -2246,6 +2246,8 @@ internal object GlTextures {
 
     fun unkeep(user: Any) = bitmaps.unkeep(user)
 
+    fun disown(user: Any) = bitmaps.disown(user)
+
     private fun adopt(bitmap: PolyBitmap): Tex? {
         val e = bitmaps.adopt(bitmap) ?: return null
         val old = e.texture
