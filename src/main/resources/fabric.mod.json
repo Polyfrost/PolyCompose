@@ -41,7 +41,9 @@
     "fabric-language-kotlin": ">=${flk_version}"
   },
   "breaks": {
-    "oneconfig": "<1.9.0"
+    "oneconfig": "<1.14.0-",
+    "vanillahud": "<3.5.28-",
+    "keyframe": "<=1.0.2"
   },
   "custom": {
     "modmenu": {

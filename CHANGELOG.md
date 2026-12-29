@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The default controller focus ring is now a thin white square with a black edge
 - The profiler now uses the game font
 - API: Implementation details that some mods use, such as `GlHost`, `StoredGLState`, `OffscreenTarget`, `PolyTessellator`, and the profiler, now need `@OptIn(InternalPolyComposeApi::class)`. They can change in any release
+- The game no longer starts with OneConfig older than 1.14.0, VanillaHUD older than 3.5.28, or Keyframe 1.0.2 and older, because they use parts PolyCompose no longer has. Update those mods first
 - API: Text without a font now uses the game font instead of Inter
 - API: `FontManager.setDefault` no longer changes the text in Compose screens and HUDs, so one mod can't change another mod's font. It still applies to `PolyFont.default`, `NodeText`, and text in SVGs. Use `ComposeOptions.defaultFontFamily`
 
