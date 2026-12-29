@@ -341,8 +341,6 @@ object GlHost {
         //?}
             screenFrame = null
             beneathFrame = null
-            glBeneath = null
-            glUnderlay = null
             backdropFresh = false
             GlEffects.takeGameFrameDemand()
             if (++idleFrames == EFFECT_IDLE_RELEASE_FRAMES) {
