@@ -103,6 +103,7 @@ import net.minecraft.network.chat.CommonComponents
 //?}
 
 //? if >= 1.21.8 {
+import org.polyfrost.compose.minecraft.render.blaze.BitmapTextures
 import org.polyfrost.compose.minecraft.render.blaze.Recording
 import org.polyfrost.compose.minecraft.render.blaze.UiBlur
 import org.polyfrost.compose.profile.ProfilePhase
@@ -111,7 +112,6 @@ import org.polyfrost.compose.profile.measure
 /*import org.polyfrost.compose.minecraft.render.gl.GlHost
 import org.polyfrost.compose.minecraft.render.gl.GlTextures
 import org.polyfrost.compose.profile.within
-import org.polyfrost.compose.render.BitmapTextureCache
 *///?}
 
 //? if = 1.8.9 {
@@ -561,27 +561,18 @@ abstract class ComposeScreen(
         keepImages()
     }
 
-    //? if < 1.21.8
-    //private var keptImages: BitmapTextureCache<GlTextures.Tex>.Pin? = null
-
     private fun keepImages() {
         //? if >= 1.21.8 {
-        recording.keepImages()
-        //?} else {
-        /*val images = GlHost.pinScreenImages(paintFrame) ?: return
-        unkeepImages()
-        images.keep()
-        keptImages = images
-        *///?}
+        BitmapTextures.keep(paintFrame)
+        //?} else
+        //GlTextures.keep(paintFrame)
     }
 
     private fun unkeepImages() {
         //? if >= 1.21.8 {
-        recording.unkeepImages()
-        //?} else {
-        /*keptImages?.release()
-        keptImages = null
-        *///?}
+        BitmapTextures.unkeep(paintFrame)
+        //?} else
+        //GlTextures.unkeep(paintFrame)
     }
 
     fun disposeRetainedScene() {
@@ -816,7 +807,7 @@ abstract class ComposeScreen(
         sceneDirty = false
         awaitingFirstFrame = false
         //? if >= 1.21.8 {
-        profile.measure(ProfilePhase.Record) { recording.render(ctx, wasDirty, paintFrame) }
+        profile.measure(ProfilePhase.Record) { BitmapTextures.drawnBy(paintFrame) { recording.render(ctx, wasDirty, paintFrame) } }
         //?} else
         //profile.within { GlHost.screen(wasDirty, blurAlpha(), underlay, wantsBackdrop(), beneathBlur, paintFrame) }
         runPrefetch()

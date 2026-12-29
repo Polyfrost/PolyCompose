@@ -947,7 +947,6 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     ) : (GuiGraphicsExtractor) -> Unit, LiveDraw {
         override var gameFrame = false
             private set
-        override val images = ArrayList<PolyBitmap>()
         private var held: List<LayerOp> = emptyList()
         private var drawn: List<(GuiGraphicsExtractor) -> Unit>? = null
         private var drawnRuns: List<(GuiGraphicsExtractor) -> Unit> = emptyList()
@@ -996,10 +995,6 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
             val merged = runs(out, false)
             for (i in merged.indices) merged[i](g)
             gameFrame = r.usesGameFrame
-            images.clear()
-            val drawnImages = r.bitmapLog
-            for (i in drawnImages.indices) images.add(drawnImages[i])
-            for (i in out.indices) LayerOp.liveImages(out[i], images)
             if (keyed != null) {
                 drawn = out
                 drawnRuns = merged
@@ -2641,7 +2636,6 @@ internal class Recording(private val coalesce: Boolean = true, private val coale
     private var raw: List<(GuiGraphicsExtractor) -> Unit> = emptyList()
     private var stable = 0
     private var pin = BitmapTextures.unpinned
-    private var livePin = BitmapTextures.unpinned
     private var scale = 0f
     private var gameFrame = false
     private var lives: List<LiveDraw> = emptyList()
@@ -2717,21 +2711,6 @@ internal class Recording(private val coalesce: Boolean = true, private val coale
     }
 
     fun stale(): Boolean = anyIndexed(textures) { it.isClosed }
-
-    fun keepImages() {
-        pin.keep()
-        livePin.release()
-        val images = HashSet<PolyBitmap>()
-        for (i in raw.indices) LayerOp.liveImages(raw[i], images)
-        livePin = BitmapTextures.pin(images, true)
-        livePin.keep()
-    }
-
-    fun unkeepImages() {
-        pin.unkeep()
-        livePin.release()
-        livePin = BitmapTextures.unpinned
-    }
 
     fun idle() {
         pin.touch()
@@ -2910,19 +2889,6 @@ internal class LayerOp private constructor(
             else -> false
         }
 
-        fun liveImages(op: (GuiGraphicsExtractor) -> Unit, out: MutableCollection<PolyBitmap>) {
-            when (op) {
-                is LiveDraw -> {
-                    val images = op.images
-                    for (i in images.indices) out.add(images[i])
-                }
-
-                is LayerOp -> for (i in op.ops.indices) liveImages(op.ops[i], out)
-
-                else -> {}
-            }
-        }
-
         fun textures(op: (GuiGraphicsExtractor) -> Unit, out: MutableSet<GpuTextureView>, text: Boolean = false) {
             when (op) {
                 is BlazeRenderer.MeshOp -> op.mesh.texture?.let(out::add)
@@ -3052,7 +3018,6 @@ private fun ScreenRectangle.shifted(dx: Int, dy: Int) = ScreenRectangle(left() -
 internal interface LiveDraw {
     val box: ScreenRectangle?
     val gameFrame: Boolean
-    val images: List<PolyBitmap>
     fun changed(): Boolean
     fun shifted(dx: Int, dy: Int): (GuiGraphicsExtractor) -> Unit
 }
@@ -3318,6 +3283,12 @@ internal object BitmapTextures {
             }
         }.getOrNull()
     }
+
+    inline fun drawnBy(user: Any, draw: () -> Unit) = cache.drawnBy(user, draw)
+
+    fun keep(user: Any) = cache.keep(user)
+
+    fun unkeep(user: Any) = cache.unkeep(user)
 
     val unpinned: BitmapTextureCache<AbstractTextureRef>.Pin = cache.pin(emptyList(), false)
 

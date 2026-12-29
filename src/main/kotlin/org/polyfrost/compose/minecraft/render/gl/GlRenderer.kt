@@ -85,7 +85,6 @@ class GlRenderer private constructor(
             var key = 0
             var out: List<GlProgram.Batch>? = null
             var obfuscated = false
-            val images = ArrayList<PolyBitmap>()
         }
 
         fun moved(at: Int) = Live(at, state, blend, draw, key, box, memo)
@@ -129,16 +128,6 @@ class GlRenderer private constructor(
             if (obfuscated == memo.obfuscated) return
             memo.obfuscated = obfuscated
             memo.key = value(k)
-        }
-
-        fun drew(batches: List<GlProgram.Batch>) {
-            memo.images.clear()
-            collectImages(batches, memo.images)
-        }
-
-        fun collectImages(out: MutableCollection<PolyBitmap>) {
-            val images = memo.images
-            for (i in images.indices) out.add(images[i])
         }
 
         fun samplesAtlas(): Boolean {
@@ -340,8 +329,7 @@ class GlRenderer private constructor(
         val keys = IntArray(runLives.size)
         val segs = if (runLives.isEmpty()) null else Segments()
         val live = if (segs == null) null else ({ segments(runLives, segs, screenW, screenH).also { for (i in runLives.indices) keys[i] = runLives[i].stamp } })
-        val liveImages = { out: MutableCollection<PolyBitmap> -> for (i in runLives.indices) runLives[i].collectImages(out) }
-        return Group.of(run, live, { anyChanged(runLives, keys) }, liveImages, liveBox(runLives), alpha, screenW, screenH, effect)
+        return Group.of(run, live, { anyChanged(runLives, keys) }, liveBox(runLives), alpha, screenW, screenH, effect)
     }
 
     private fun anyChanged(lives: List<Live>, keys: IntArray): Boolean {
@@ -673,13 +661,6 @@ class GlRenderer private constructor(
         return false
     }
 
-    internal fun pinImages(): BitmapTextureCache<GlTextures.Tex>.Pin = GlTextures.pin(
-        HashSet<PolyBitmap>().also {
-            collectImages(batches, it)
-            for (i in lives.indices) lives[i].collectImages(it)
-        },
-    )
-
     private fun flushPending() = flush()
 
     private fun replay(lives: List<Live>, offset: Int, out: Segments) {
@@ -701,7 +682,6 @@ class GlRenderer private constructor(
             } finally {
                 transient = false
             }
-            l.drew(batches)
             out.add(l.at + offset, if (l.key != null) ArrayList(batches).also { l.keep(it, obfuscated) } else out.copy(batches))
         }
     }
@@ -1079,7 +1059,6 @@ class GlRenderer private constructor(
         private val batches: List<GlProgram.Batch>,
         private val live: (() -> List<GlProgram.Segment>)?,
         private val changed: () -> Boolean,
-        private val liveImages: (MutableCollection<PolyBitmap>) -> Unit,
         alpha: Float,
         private var x: Int,
         private var y: Int,
@@ -1123,11 +1102,6 @@ class GlRenderer private constructor(
         }
 
         fun dirty(): Boolean = stale()
-
-        fun collectImages(out: MutableCollection<PolyBitmap>) {
-            collectImages(batches, out)
-            liveImages(out)
-        }
 
         private fun render(composite: GlProgram.Batch, transient: ArrayList<Group>?, sink: ArrayList<Group>) {
             lastUsed = frame
@@ -1262,7 +1236,6 @@ class GlRenderer private constructor(
                 batches: List<GlProgram.Batch>,
                 live: (() -> List<GlProgram.Segment>)?,
                 changed: () -> Boolean,
-                liveImages: (MutableCollection<PolyBitmap>) -> Unit,
                 box: FloatArray?,
                 alpha: Float,
                 screenW: Int,
@@ -1303,7 +1276,7 @@ class GlRenderer private constructor(
                     b = min(ceil(y1).toInt(), screenH)
                 }
                 if (r <= l || b <= t) return null
-                return Group(batches, live, changed, liveImages, alpha, l, t, r - l, b - t, effect, live != null && box == null && effect == null, screenW, screenH)
+                return Group(batches, live, changed, alpha, l, t, r - l, b - t, effect, live != null && box == null && effect == null, screenW, screenH)
             }
 
             fun prepare(batches: List<GlProgram.Batch>, transient: ArrayList<Group>?, sink: ArrayList<Group>) {
@@ -1362,16 +1335,6 @@ class GlRenderer private constructor(
 
     private companion object {
         private const val COALESCE_FRAMES = 60
-
-        fun collectImages(batches: List<GlProgram.Batch>, out: MutableCollection<PolyBitmap>) {
-            for (i in batches.indices) {
-                when (val texture = batches[i].texture) {
-                    is GlTextures.Tex -> texture.bitmap?.let(out::add)
-                    is Group -> texture.collectImages(out)
-                }
-            }
-        }
-
         private var liveRenderer: GlRenderer? = null
 
         private val OBFUSCATION_FRAME = IntSupplier { (System.nanoTime() / 50_000_000L).toInt() }
@@ -2277,7 +2240,11 @@ internal object GlTextures {
 
     fun bitmap(bitmap: PolyBitmap): Tex = bitmaps.get(bitmap)?.texture ?: adopt(bitmap) ?: Tex(bitmap, 0).also { bitmaps.add(bitmap, it) }
 
-    fun pin(images: Set<PolyBitmap>): BitmapTextureCache<Tex>.Pin = bitmaps.pin(images, true)
+    inline fun drawnBy(user: Any, draw: () -> Unit) = bitmaps.drawnBy(user, draw)
+
+    fun keep(user: Any) = bitmaps.keep(user)
+
+    fun unkeep(user: Any) = bitmaps.unkeep(user)
 
     private fun adopt(bitmap: PolyBitmap): Tex? {
         val e = bitmaps.adopt(bitmap) ?: return null
