@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Fixed text disappearing when no default font is set. It now uses the game font
 - API: Fixed SVG text on top of a shape showing as a solid box
 - API: Fixed SVGs sized in `pt`, `pc`, `mm`, `cm`, or `in` having no size or the wrong one
+- API: Fixed `px` in `Effect.Custom` shaders starting at a different point on 1.21.1 and older
 - API: `OffscreenReadback` now reports that it is not supported with VulkanMod on 1.21.1, where it always failed
 - Fixed notifications and other overlays being drawn over themselves again and again on 1.8.9 and 1.21.1 while Dynamic FPS skips frames in the background
 

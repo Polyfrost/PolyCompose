@@ -678,7 +678,8 @@ internal object GlEffects {
         val h = (r[3] - r[1] + sc - 1) / sc
         val t = acquire(w, h)
         GL20.glUseProgram(p.id)
-        GL20.glUniform4f(p.rect, r[0].toFloat(), r[1].toFloat(), r[2].toFloat(), r[3].toFloat())
+        val grow = if (spec.source < 0 && spec.stages.any { it is PolyEffect.Blur && !it.clampEdges }) spec.pad else 0f
+        GL20.glUniform4f(p.rect, spec.x0 - grow, spec.y0 - grow, spec.x1 + grow, spec.y1 + grow)
         val params = paramScratch
         if (e.params.size >= PolyEffectShader.MAX_PARAMS) {
             e.params.copyInto(params, 0, 0, PolyEffectShader.MAX_PARAMS)
