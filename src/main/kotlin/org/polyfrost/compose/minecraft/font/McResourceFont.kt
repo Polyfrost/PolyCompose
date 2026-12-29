@@ -312,7 +312,7 @@ internal object McResourceFont {
     }
 
     private fun loadRendererSheet(rm: ResourceManager, renderer: RendererState, out: MutableMap<Int, McGlyph>) {
-        val image = read(rm, renderer.sheet, "")?.let(PolyBitmap::decode) ?: return
+        val image = read(rm, renderer.sheet, "")?.let(McResources::decode) ?: return
         val cellW = image.width / 16
         val cellH = image.height / 16
         if (cellW == 0 || cellH == 0) return
@@ -344,7 +344,7 @@ internal object McResourceFont {
         val sizes = read(rm, sizesPath, "") ?: return null
         return LegacyUnicode(sizes, boldOffset, shadow) { page ->
             val path = template.replace("%s", String.format(Locale.ROOT, "%02x", page))
-            read(rm, path, "textures/")?.let(PolyBitmap::decode)
+            read(rm, path, "textures/")?.let(McResources::decode)
         }
     }
 
@@ -392,7 +392,7 @@ internal object McResourceFont {
 
     private fun loadBitmap(rm: ResourceManager, provider: JsonObject): Map<Int, McGlyph> {
         val file = provider.get("file")?.asString ?: return emptyMap()
-        val image = read(rm, file, "textures/")?.let(PolyBitmap::decode) ?: return emptyMap()
+        val image = read(rm, file, "textures/")?.let(McResources::decode) ?: return emptyMap()
         val rows = provider.getAsJsonArray("chars")?.map { it.asString.codePoints().toArray() } ?: return emptyMap()
         val cols = rows.firstOrNull()?.size ?: 0
         if (cols == 0 || rows.any { it.size != cols }) return emptyMap()
