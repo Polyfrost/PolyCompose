@@ -56,7 +56,7 @@ internal interface HudInputTarget {
     fun releaseFocus()
 }
 
-internal class HudPointerRouter(private val options: ComposeOptions) {
+internal class HudPointerRouter(private val options: ComposeOptions, private val owner: Any) {
     val wheel = SceneWheel(options, SceneKind.HudLayer)
     private var reported: Offset? = null
 
@@ -90,7 +90,7 @@ internal class HudPointerRouter(private val options: ComposeOptions) {
     private fun report(position: Offset?) {
         if (position == reported) return
         reported = position
-        HostCallbacks.call(options, "ComposeOptions.onPointer", Unit) { options.onPointer(HudPointer, position) }
+        HostCallbacks.call(options, "ComposeOptions.onPointer", Unit) { options.onPointer(owner, position) }
     }
 
     fun stop(scene: ComposeScene?) {

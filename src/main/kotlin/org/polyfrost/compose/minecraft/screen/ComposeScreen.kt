@@ -664,6 +664,7 @@ abstract class ComposeScreen(
         wheel.stop()
         releaseHeldInput()
         consumedButtons.clear()
+        if (pointerInside) notifyPointer(null)
         pointerInside = false
         PolyGlassLight.reset()
         HostCallbacks.call(options, "ComposeOptions.onRemoved", Unit) { options.onRemoved(this) }
