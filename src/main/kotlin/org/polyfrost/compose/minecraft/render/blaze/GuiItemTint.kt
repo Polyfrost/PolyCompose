@@ -30,7 +30,7 @@ internal object GuiItemTint {
     var cut: GuiItemCut? = null
 }
 
-class GuiItemCut(@JvmField val pipeline: RenderPipeline, private val pose: Matrix3x2f, private val verts: FloatArray, private val colors: IntArray) {
+internal class GuiItemCut(@JvmField val pipeline: RenderPipeline, private val pose: Matrix3x2f, private val verts: FloatArray, private val colors: IntArray) {
     //? if >= 26.4 {
     fun guiPipeline(): GuiPipeline = guiPipelineOf(pipeline)
 

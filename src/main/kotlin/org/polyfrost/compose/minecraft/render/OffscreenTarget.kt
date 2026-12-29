@@ -113,6 +113,7 @@ class OffscreenTarget(val depth: Boolean = true) {
         destroy()
     }
 
+    @InternalPolyComposeApi
     companion object {
         private val LOG = LoggerFactory.getLogger("PolyCompose/OffscreenTarget")
     }

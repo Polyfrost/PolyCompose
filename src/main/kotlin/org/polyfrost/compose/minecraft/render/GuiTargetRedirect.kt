@@ -5,6 +5,7 @@ import org.polyfrost.compose.InternalPolyComposeApi
 
 @InternalPolyComposeApi
 object GuiTargetRedirect {
+    @InternalPolyComposeApi
     fun interface ScissorTransform {
         fun map(left: Int, top: Int, right: Int, bottom: Int): IntArray
     }

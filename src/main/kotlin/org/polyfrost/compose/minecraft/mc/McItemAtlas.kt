@@ -81,7 +81,7 @@ import net.minecraft.world.item.Items
 //? if >= 1.21.8
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemTint
 
-interface GuiItemRenderer {
+internal interface GuiItemRenderer {
     fun guiItem(stack: ItemStack, x: Float, y: Float, w: Float, h: Float, alpha: Float): Boolean
 
     fun guiItem(stack: ItemStack, x: Float, y: Float, w: Float, h: Float): Boolean = guiItem(stack, x, y, w, h, 1f)

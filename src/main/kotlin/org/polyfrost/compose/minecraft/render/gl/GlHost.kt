@@ -308,7 +308,7 @@ object GlHost {
 
     private val detachedGl = StoredGLState(exact = true)
 
-    fun paintDetached(fbo: Int, w: Int, h: Int, cached: GlRenderer?, spare: GlRenderer?, paint: (RenderContext) -> Unit): GlRenderer? =
+    internal fun paintDetached(fbo: Int, w: Int, h: Int, cached: GlRenderer?, spare: GlRenderer?, paint: (RenderContext) -> Unit): GlRenderer? =
         try {
             paintGl(fbo, w, h, cached, spare, true, null, paint, detachedGl)
         } catch (e: VirtualMachineError) {
@@ -637,6 +637,7 @@ object GlHost {
     // live canvases only run while the HUD target is painted, so repaint it when state they read changes
     private val liveReads = SnapshotStateObserver { it() }.also { it.start() }
 
+    @InternalPolyComposeApi
     class HudLayer internal constructor(name: String) {
         /** What the layer's content last threw in [draw] or [blit], or null once it could be painted. Live parts run in [blit], so check after both. */
         val failure: Throwable? get() = drawFailure ?: paintFailure

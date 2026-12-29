@@ -13,6 +13,7 @@ import com.mojang.renderpearl.backend.opengl.GlDevice
 
 @InternalPolyComposeApi
 object GpuBackend {
+    @InternalPolyComposeApi
     enum class Kind {
         OPENGL,
         VANILLA_VULKAN,

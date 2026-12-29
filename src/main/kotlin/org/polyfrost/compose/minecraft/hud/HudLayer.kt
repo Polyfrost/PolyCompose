@@ -204,7 +204,6 @@ open class HudLayer(
         private val REGISTRATIONS = AtomicInteger()
         private const val IDLE_FRAMES = 5L
 
-        @JvmStatic
         internal var shared: Boolean = System.getProperty("polycompose.hud.shared")?.toBoolean() ?: true
     }
 }

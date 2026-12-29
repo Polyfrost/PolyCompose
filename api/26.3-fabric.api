@@ -1,0 +1,458 @@
+public final class org/polyfrost/compose/minecraft/canvas/InlinePolyCanvas {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/canvas/InlinePolyCanvas;
+	public static final fun draw (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lkotlin/jvm/functions/Function1;)Z
+}
+
+public final class org/polyfrost/compose/minecraft/canvas/PolyOffscreen : java/lang/AutoCloseable {
+	public static final field $stable I
+	public static final field Companion Lorg/polyfrost/compose/minecraft/canvas/PolyOffscreen$Companion;
+	public fun <init> (II)V
+	public final fun blit (Lorg/polyfrost/compose/render/RenderContext;FFFF)V
+	public final fun blit (Lorg/polyfrost/compose/render/RenderContext;FFFFF)V
+	public fun close ()V
+	public final fun getHasContent ()Z
+	public final fun getHeight ()I
+	public final fun getRenderTarget ()Lcom/mojang/blaze3d/pipeline/RenderTarget;
+	public final fun getWidth ()I
+	public final fun isClosed ()Z
+	public static final fun onBeforePresent (Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
+	public static final fun onBeforeUi (Ljava/lang/Runnable;)Ljava/lang/AutoCloseable;
+	public final fun readback ()Ljava/util/concurrent/CompletableFuture;
+	public final fun render (Lkotlin/jvm/functions/Function0;)V
+	public final fun renderBeforePresent (Lkotlin/jvm/functions/Function0;)V
+	public final fun renderBeforeUi (Lkotlin/jvm/functions/Function0;)V
+	public final fun resize (II)V
+}
+
+public final class org/polyfrost/compose/minecraft/canvas/PolyOffscreen$Companion {
+	public final fun onBeforePresent (Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
+	public final fun onBeforeUi (Ljava/lang/Runnable;)Ljava/lang/AutoCloseable;
+}
+
+public final class org/polyfrost/compose/minecraft/hud/HudInput {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/hud/HudInput;
+	public static final fun consumeButton (IZ)Z
+	public static final fun consumeChar (I)Z
+	public static final fun consumeKey (ILorg/polyfrost/compose/host/KeyState;)Z
+	public static final fun consumeScroll (DD)Z
+	public static final fun getPointerAllowed ()Z
+	public static final fun getPointerX ()F
+	public static final fun getPointerY ()F
+	public static final fun releaseLayers (I)Z
+}
+
+public class org/polyfrost/compose/minecraft/hud/HudLayer : java/lang/AutoCloseable {
+	public static final field $stable I
+	public static final field Companion Lorg/polyfrost/compose/minecraft/hud/HudLayer$Companion;
+	public fun <init> (Ljava/lang/String;Lorg/polyfrost/compose/host/ComposeOptions;Lkotlin/jvm/functions/Function2;)V
+	public synthetic fun <init> (Ljava/lang/String;Lorg/polyfrost/compose/host/ComposeOptions;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
+	protected fun decorate (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public final fun draw (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)Z
+	public final fun getAcceptsInput ()Z
+	public final fun getDensity ()F
+	public final fun getId ()Ljava/lang/String;
+	public final fun getIsolated ()Z
+	public final fun getOptions ()Lorg/polyfrost/compose/host/ComposeOptions;
+	public final fun getOrder ()I
+	public final fun getPixelRatio ()F
+	public final fun getScale ()F
+	public final fun getVisible ()Z
+	public final fun setAcceptsInput (Z)V
+	public final fun setIsolated (Z)V
+	public final fun setOrder (I)V
+	public final fun setScale (F)V
+	public final fun setVisible (Z)V
+}
+
+public final class org/polyfrost/compose/minecraft/hud/HudLayer$Companion {
+}
+
+public abstract interface class org/polyfrost/compose/minecraft/hud/HudLayer$InputScreen {
+}
+
+public final class org/polyfrost/compose/minecraft/hud/ScreenBlur {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/hud/ScreenBlur;
+	public static final fun draw (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+	public static final fun draw (Lnet/minecraft/client/gui/GuiGraphicsExtractor;F)V
+	public static synthetic fun draw$default (Lnet/minecraft/client/gui/GuiGraphicsExtractor;FILjava/lang/Object;)V
+}
+
+public final class org/polyfrost/compose/minecraft/mc/McHeadStyle : java/lang/Enum {
+	public static final field FACE Lorg/polyfrost/compose/minecraft/mc/McHeadStyle;
+	public static final field FLAT Lorg/polyfrost/compose/minecraft/mc/McHeadStyle;
+	public static final field LAYERED Lorg/polyfrost/compose/minecraft/mc/McHeadStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/compose/minecraft/mc/McHeadStyle;
+	public static fun values ()[Lorg/polyfrost/compose/minecraft/mc/McHeadStyle;
+}
+
+public abstract interface class org/polyfrost/compose/minecraft/mc/McItemIconHandle : java/lang/AutoCloseable {
+	public abstract fun close ()V
+	public abstract fun draw (Lorg/polyfrost/compose/render/RenderContext;FFFFF)Z
+	public static synthetic fun draw$default (Lorg/polyfrost/compose/minecraft/mc/McItemIconHandle;Lorg/polyfrost/compose/render/RenderContext;FFFFFILjava/lang/Object;)Z
+	public abstract fun drawDecorations (Lorg/polyfrost/compose/render/RenderContext;FFFLjava/lang/String;)V
+	public static synthetic fun drawDecorations$default (Lorg/polyfrost/compose/minecraft/mc/McItemIconHandle;Lorg/polyfrost/compose/render/RenderContext;FFFLjava/lang/String;ILjava/lang/Object;)V
+	public abstract fun getDecorations ()Z
+	public abstract fun getRevision ()I
+	public abstract fun getStack ()Lnet/minecraft/world/item/ItemStack;
+	public abstract fun isClosed ()Z
+	public abstract fun setBaseSize (FF)V
+	public static synthetic fun setBaseSize$default (Lorg/polyfrost/compose/minecraft/mc/McItemIconHandle;FFILjava/lang/Object;)V
+	public abstract fun setDecorations (Z)V
+	public abstract fun update (Lnet/minecraft/world/item/ItemStack;)V
+}
+
+public final class org/polyfrost/compose/minecraft/mc/McItemIconHandle$DefaultImpls {
+	public static synthetic fun draw$default (Lorg/polyfrost/compose/minecraft/mc/McItemIconHandle;Lorg/polyfrost/compose/render/RenderContext;FFFFFILjava/lang/Object;)Z
+	public static synthetic fun drawDecorations$default (Lorg/polyfrost/compose/minecraft/mc/McItemIconHandle;Lorg/polyfrost/compose/render/RenderContext;FFFLjava/lang/String;ILjava/lang/Object;)V
+	public static synthetic fun setBaseSize$default (Lorg/polyfrost/compose/minecraft/mc/McItemIconHandle;FFILjava/lang/Object;)V
+}
+
+public final class org/polyfrost/compose/minecraft/mc/McItemIconKt {
+	public static final fun McItemIcon-942rkJo (Lnet/minecraft/world/item/Item;Landroidx/compose/ui/Modifier;FFLandroidx/compose/runtime/Composer;II)V
+	public static final fun McItemIcon-AFY4PWA (Lnet/minecraft/world/item/ItemStack;Landroidx/compose/ui/Modifier;FZLjava/lang/String;FFLandroidx/compose/runtime/Composer;II)V
+	public static final fun NodeMcItemIcon (Lnet/minecraft/world/item/Item;FLorg/polyfrost/compose/composables/PolyModifier;FLandroidx/compose/runtime/Composer;II)V
+	public static final fun NodeMcItemIcon (Lnet/minecraft/world/item/ItemStack;FLorg/polyfrost/compose/composables/PolyModifier;ZLjava/lang/String;FFLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class org/polyfrost/compose/minecraft/mc/McItemIcons {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/mc/McItemIcons;
+	public static final field ITEM_SIZE F
+	public static final fun drawDecorations (Lorg/polyfrost/compose/render/RenderContext;Lnet/minecraft/world/item/ItemStack;FF)V
+	public static final fun drawDecorations (Lorg/polyfrost/compose/render/RenderContext;Lnet/minecraft/world/item/ItemStack;FFF)V
+	public static final fun drawDecorations (Lorg/polyfrost/compose/render/RenderContext;Lnet/minecraft/world/item/ItemStack;FFFLjava/lang/String;)V
+	public static synthetic fun drawDecorations$default (Lorg/polyfrost/compose/render/RenderContext;Lnet/minecraft/world/item/ItemStack;FFFLjava/lang/String;ILjava/lang/Object;)V
+	public static final fun getAvailable ()Z
+	public static final fun getCooldownOverlay ()Z
+	public static final fun getUnavailableReason ()Ljava/lang/String;
+	public static final fun open (Lnet/minecraft/world/item/ItemStack;)Lorg/polyfrost/compose/minecraft/mc/McItemIconHandle;
+	public static final fun renderPending ()V
+	public static final fun requestAvailability ()V
+}
+
+public final class org/polyfrost/compose/minecraft/mc/McPlayerFaces {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/mc/McPlayerFaces;
+	public static final fun defaultLayers (Ljava/util/UUID;)Lorg/polyfrost/compose/minecraft/mc/McSkinLayers;
+	public static final fun draw (Lorg/polyfrost/compose/render/RenderContext;Lorg/polyfrost/compose/minecraft/mc/McSkinLayers;FFFF)V
+	public static final fun draw (Lorg/polyfrost/compose/render/RenderContext;Lorg/polyfrost/compose/minecraft/mc/McSkinLayers;FFFFZ)V
+	public static synthetic fun draw$default (Lorg/polyfrost/compose/render/RenderContext;Lorg/polyfrost/compose/minecraft/mc/McSkinLayers;FFFFZILjava/lang/Object;)V
+	public static final fun drawHead (Lorg/polyfrost/compose/render/RenderContext;Lorg/polyfrost/compose/minecraft/mc/McSkinLayers;FFF)V
+	public static final fun drawHead (Lorg/polyfrost/compose/render/RenderContext;Lorg/polyfrost/compose/minecraft/mc/McSkinLayers;FFFLorg/polyfrost/compose/minecraft/mc/McHeadStyle;)V
+	public static final fun drawHead (Lorg/polyfrost/compose/render/RenderContext;Lorg/polyfrost/compose/minecraft/mc/McSkinLayers;FFFLorg/polyfrost/compose/minecraft/mc/McHeadStyle;Z)V
+	public static final fun drawHead (Lorg/polyfrost/compose/render/RenderContext;Lorg/polyfrost/compose/minecraft/mc/McSkinLayers;FFFLorg/polyfrost/compose/minecraft/mc/McHeadStyle;ZI)V
+	public static synthetic fun drawHead$default (Lorg/polyfrost/compose/render/RenderContext;Lorg/polyfrost/compose/minecraft/mc/McSkinLayers;FFFLorg/polyfrost/compose/minecraft/mc/McHeadStyle;ZIILjava/lang/Object;)V
+	public static final fun face (Lcom/mojang/authlib/GameProfile;Z)Lorg/polyfrost/compose/render/PolyBitmap;
+	public static final fun face (Ljava/util/UUID;)Lorg/polyfrost/compose/render/PolyBitmap;
+	public static final fun face (Ljava/util/UUID;Z)Lorg/polyfrost/compose/render/PolyBitmap;
+	public static synthetic fun face$default (Ljava/util/UUID;ZILjava/lang/Object;)Lorg/polyfrost/compose/render/PolyBitmap;
+	public static final fun getRemoteFetchAllowed ()Z
+	public static final fun getRevision ()I
+	public static final fun invalidate ()V
+	public static final fun layers (Ljava/lang/String;)Lorg/polyfrost/compose/minecraft/mc/McSkinLayersResult;
+	public static final fun layers (Ljava/util/UUID;)Lorg/polyfrost/compose/minecraft/mc/McSkinLayers;
+	public static final fun localPlayerId ()Ljava/util/UUID;
+	public static final fun setRemoteFetchAllowed (Z)V
+	public static final fun updateSkin (Ljava/util/UUID;Ljava/lang/String;Lorg/polyfrost/compose/render/PolyBitmap;)V
+}
+
+public final class org/polyfrost/compose/minecraft/mc/McPlayerFacesKt {
+	public static final fun McPlayerFace-942rkJo (Lcom/mojang/authlib/GameProfile;Landroidx/compose/ui/Modifier;FZLandroidx/compose/runtime/Composer;II)V
+	public static final fun McPlayerFace-942rkJo (Ljava/util/UUID;Landroidx/compose/ui/Modifier;FZLandroidx/compose/runtime/Composer;II)V
+	public static final fun McPlayerFace-l0wVlwM (Lcom/mojang/authlib/GameProfile;Lorg/polyfrost/compose/minecraft/mc/McHeadStyle;Landroidx/compose/ui/Modifier;FZLandroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/graphics/Color;FLandroidx/compose/runtime/Composer;II)V
+	public static final fun McPlayerFace-l0wVlwM (Ljava/util/UUID;Lorg/polyfrost/compose/minecraft/mc/McHeadStyle;Landroidx/compose/ui/Modifier;FZLandroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/graphics/Color;FLandroidx/compose/runtime/Composer;II)V
+	public static final fun McPlayerFace-l0wVlwM (Lorg/polyfrost/compose/minecraft/mc/McSkinLayers;Lorg/polyfrost/compose/minecraft/mc/McHeadStyle;Landroidx/compose/ui/Modifier;FZLandroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/graphics/Color;FLandroidx/compose/runtime/Composer;II)V
+	public static final fun NodeMcPlayerFace (Ljava/util/UUID;FLorg/polyfrost/compose/composables/PolyModifier;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun NodeMcPlayerFace (Ljava/util/UUID;Lorg/polyfrost/compose/minecraft/mc/McHeadStyle;FLorg/polyfrost/compose/composables/PolyModifier;ZFLorg/polyfrost/compose/render/PolyColor;FLandroidx/compose/runtime/Composer;II)V
+	public static final fun NodeMcPlayerFace (Lorg/polyfrost/compose/minecraft/mc/McSkinLayers;Lorg/polyfrost/compose/minecraft/mc/McHeadStyle;FLorg/polyfrost/compose/composables/PolyModifier;ZFLorg/polyfrost/compose/render/PolyColor;FLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class org/polyfrost/compose/minecraft/mc/McSkinLayers {
+	public static final field $stable I
+	public final fun bitmap (Lorg/polyfrost/compose/minecraft/mc/McHeadStyle;)Lorg/polyfrost/compose/render/PolyBitmap;
+	public final fun getFace ()Lorg/polyfrost/compose/render/PolyBitmap;
+	public final fun getFlattened ()Lorg/polyfrost/compose/render/PolyBitmap;
+	public final fun getHasHat ()Z
+	public final fun getHat ()Lorg/polyfrost/compose/render/PolyBitmap;
+	public final fun getLayered ()Lorg/polyfrost/compose/render/PolyBitmap;
+	public final fun getSize ()I
+	public final fun getTexture ()Ljava/lang/String;
+}
+
+public abstract interface class org/polyfrost/compose/minecraft/mc/McSkinLayersResult {
+}
+
+public final class org/polyfrost/compose/minecraft/mc/McSkinLayersResult$Loaded : org/polyfrost/compose/minecraft/mc/McSkinLayersResult {
+	public static final field $stable I
+	public fun <init> (Lorg/polyfrost/compose/minecraft/mc/McSkinLayers;)V
+	public final fun getLayers ()Lorg/polyfrost/compose/minecraft/mc/McSkinLayers;
+}
+
+public final class org/polyfrost/compose/minecraft/mc/McSkinLayersResult$Pending : org/polyfrost/compose/minecraft/mc/McSkinLayersResult {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/mc/McSkinLayersResult$Pending;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/polyfrost/compose/minecraft/mc/McSkinLayersResult$Unreadable : org/polyfrost/compose/minecraft/mc/McSkinLayersResult {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/mc/McSkinLayersResult$Unreadable;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/polyfrost/compose/minecraft/mc/McSpriteKind : java/lang/Enum {
+	public static final field AtlasSprite Lorg/polyfrost/compose/minecraft/mc/McSpriteKind;
+	public static final field GuiSprite Lorg/polyfrost/compose/minecraft/mc/McSpriteKind;
+	public static final field Texture Lorg/polyfrost/compose/minecraft/mc/McSpriteKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/compose/minecraft/mc/McSpriteKind;
+	public static fun values ()[Lorg/polyfrost/compose/minecraft/mc/McSpriteKind;
+}
+
+public final class org/polyfrost/compose/minecraft/mc/McSpriteRegion {
+	public static final field $stable I
+	public static final field Companion Lorg/polyfrost/compose/minecraft/mc/McSpriteRegion$Companion;
+	public static final field FULL Lorg/polyfrost/compose/minecraft/mc/McSpriteRegion;
+	public fun <init> ()V
+	public fun <init> (F)V
+	public fun <init> (FF)V
+	public fun <init> (FFF)V
+	public fun <init> (FFFF)V
+	public fun <init> (FFFFF)V
+	public fun <init> (FFFFFF)V
+	public synthetic fun <init> (FFFFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getHeight ()F
+	public final fun getTextureHeight ()F
+	public final fun getTextureWidth ()F
+	public final fun getU ()F
+	public final fun getV ()F
+	public final fun getWidth ()F
+}
+
+public final class org/polyfrost/compose/minecraft/mc/McSpriteRegion$Companion {
+}
+
+public final class org/polyfrost/compose/minecraft/mc/McSprites {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/mc/McSprites;
+	public static final fun atlasSprite (Ljava/lang/String;)Lorg/polyfrost/compose/render/PolyBitmap;
+	public static final fun draw (Lorg/polyfrost/compose/render/RenderContext;Lorg/polyfrost/compose/render/PolyBitmap;FFFF)V
+	public static final fun draw (Lorg/polyfrost/compose/render/RenderContext;Lorg/polyfrost/compose/render/PolyBitmap;FFFFLorg/polyfrost/compose/minecraft/mc/McSpriteRegion;)V
+	public static final fun draw (Lorg/polyfrost/compose/render/RenderContext;Lorg/polyfrost/compose/render/PolyBitmap;FFFFLorg/polyfrost/compose/minecraft/mc/McSpriteRegion;I)V
+	public static final fun draw (Lorg/polyfrost/compose/render/RenderContext;Lorg/polyfrost/compose/render/PolyBitmap;FFFFLorg/polyfrost/compose/minecraft/mc/McSpriteRegion;ILorg/polyfrost/compose/render/FilterQuality;)V
+	public static synthetic fun draw$default (Lorg/polyfrost/compose/render/RenderContext;Lorg/polyfrost/compose/render/PolyBitmap;FFFFLorg/polyfrost/compose/minecraft/mc/McSpriteRegion;ILorg/polyfrost/compose/render/FilterQuality;ILjava/lang/Object;)V
+	public static final fun drawAtlasSprite (Lorg/polyfrost/compose/render/RenderContext;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;FFFF)Z
+	public static final fun drawAtlasSprite (Lorg/polyfrost/compose/render/RenderContext;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;FFFFF)Z
+	public static synthetic fun drawAtlasSprite$default (Lorg/polyfrost/compose/render/RenderContext;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;FFFFFILjava/lang/Object;)Z
+	public static final fun drawGuiSprite (Lorg/polyfrost/compose/render/RenderContext;Ljava/lang/String;FFFF)Z
+	public static final fun drawGuiSprite (Lorg/polyfrost/compose/render/RenderContext;Ljava/lang/String;FFFFF)Z
+	public static final fun drawGuiSprite (Lorg/polyfrost/compose/render/RenderContext;Ljava/lang/String;FFFFFI)Z
+	public static final fun drawGuiSprite (Lorg/polyfrost/compose/render/RenderContext;Ljava/lang/String;FFFFFILorg/polyfrost/compose/render/FilterQuality;)Z
+	public static synthetic fun drawGuiSprite$default (Lorg/polyfrost/compose/render/RenderContext;Ljava/lang/String;FFFFFILorg/polyfrost/compose/render/FilterQuality;ILjava/lang/Object;)Z
+	public static final fun getGuiSprites ()Z
+	public static final fun getRevision ()I
+	public static final fun guiSprite (Ljava/lang/String;)Lorg/polyfrost/compose/render/PolyBitmap;
+	public static final fun invalidate ()V
+	public static final fun mobEffect (Ljava/lang/String;)Lorg/polyfrost/compose/render/PolyBitmap;
+	public static final fun mobEffectSprite (Ljava/lang/String;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;
+	public static final fun texture (Ljava/lang/String;)Lorg/polyfrost/compose/render/PolyBitmap;
+}
+
+public final class org/polyfrost/compose/minecraft/mc/McSpritesKt {
+	public static final fun McGuiSprite-942rkJo (Ljava/lang/String;Landroidx/compose/ui/Modifier;FILandroidx/compose/runtime/Composer;II)V
+	public static final fun McSprite-iHT-50w (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lorg/polyfrost/compose/minecraft/mc/McSpriteKind;Lorg/polyfrost/compose/minecraft/mc/McSpriteRegion;FILorg/polyfrost/compose/render/FilterQuality;Landroidx/compose/runtime/Composer;II)V
+	public static final fun NodeMcSprite (Ljava/lang/String;FFLorg/polyfrost/compose/composables/PolyModifier;Lorg/polyfrost/compose/minecraft/mc/McSpriteKind;Lorg/polyfrost/compose/minecraft/mc/McSpriteRegion;ILorg/polyfrost/compose/render/FilterQuality;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class org/polyfrost/compose/minecraft/platform/BackdropSupport {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/platform/BackdropSupport;
+	public static final fun getUnavailableReason ()Ljava/lang/String;
+	public static final fun isAvailable ()Z
+}
+
+public final class org/polyfrost/compose/minecraft/platform/HostEvents {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/platform/HostEvents;
+	public static final fun afterFrames (ILjava/lang/Runnable;)V
+	public static final fun getFrame ()J
+	public static final fun getTick ()J
+	public static final fun onClientTick (Ljava/lang/Runnable;)Ljava/lang/AutoCloseable;
+	public static final fun onFrameEnd (Ljava/lang/Runnable;)Ljava/lang/AutoCloseable;
+	public static final fun onFrameStart (Ljava/lang/Runnable;)Ljava/lang/AutoCloseable;
+	public static final fun onResourcesReloaded (Ljava/lang/Runnable;)Ljava/lang/AutoCloseable;
+}
+
+public final class org/polyfrost/compose/minecraft/platform/LegacyInput {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/platform/LegacyInput;
+	public static final fun getAvailable ()Z
+	public static final fun onKeyboard (Lorg/polyfrost/compose/minecraft/platform/LegacyInputListener;)Ljava/lang/AutoCloseable;
+	public static final fun onMouse (Lorg/polyfrost/compose/minecraft/platform/LegacyInputListener;)Ljava/lang/AutoCloseable;
+}
+
+public abstract interface class org/polyfrost/compose/minecraft/platform/LegacyInputListener {
+	public abstract fun onEvent ()V
+}
+
+public final class org/polyfrost/compose/minecraft/platform/McKeys {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/platform/McKeys;
+	public static final field LEFT_SUPER I
+	public static final field MOUSE_BACK I
+	public static final field MOUSE_FORWARD I
+	public static final field RIGHT_SUPER I
+	public final fun isNumpad (I)Z
+}
+
+public final class org/polyfrost/compose/minecraft/platform/McScreens {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/platform/McScreens;
+	public static final fun close ()V
+	public static final fun current ()Lnet/minecraft/client/gui/screens/Screen;
+	public static final fun display (Lnet/minecraft/client/gui/screens/Screen;)V
+	public static final fun display (Lnet/minecraft/client/gui/screens/Screen;I)V
+	public static synthetic fun display$default (Lnet/minecraft/client/gui/screens/Screen;IILjava/lang/Object;)V
+	public static final fun preventReplacement (Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
+	public static final fun showMessage (Ljava/lang/String;)V
+}
+
+public final class org/polyfrost/compose/minecraft/platform/McWindow {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/platform/McWindow;
+	public static final fun autoGuiScale ()I
+	public static final fun effectiveGuiScale ()F
+	public static final fun guiHeight ()I
+	public static final fun guiScale ()I
+	public static final fun guiWidth ()I
+	public static final fun handle ()J
+	public static final fun isActive ()Z
+	public static final fun maxDensity ()F
+	public static final fun pixelRatio ()F
+	public static final fun refreshRate ()I
+	public static final fun viewportHeight ()I
+	public static final fun viewportWidth ()I
+	public static final fun windowHeight ()I
+	public static final fun windowWidth ()I
+}
+
+public final class org/polyfrost/compose/minecraft/platform/RenderThread {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/platform/RenderThread;
+	public static final fun call (Ljava/util/function/Supplier;)Ljava/lang/Object;
+	public static final fun check (Ljava/lang/Object;Ljava/lang/String;)Z
+	public static final fun execute (Ljava/lang/Runnable;)V
+	public static final fun isCurrent ()Z
+	public static final fun schedule (Ljava/lang/Runnable;)V
+}
+
+public final class org/polyfrost/compose/minecraft/platform/RenderThreadDispatcher : kotlinx/coroutines/CoroutineDispatcher {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/platform/RenderThreadDispatcher;
+	public fun dispatch (Lkotlin/coroutines/CoroutineContext;Ljava/lang/Runnable;)V
+	public fun isDispatchNeeded (Lkotlin/coroutines/CoroutineContext;)Z
+}
+
+public final class org/polyfrost/compose/minecraft/preview/EntityPreviewKt {
+	public static final fun EntityPreview (Lnet/minecraft/world/entity/LivingEntity;Landroidx/compose/ui/Modifier;FFFZLjava/lang/Float;Ljava/lang/Float;ZFZILkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun PlayerPreview (Ljava/util/UUID;Landroidx/compose/ui/Modifier;FFFZLjava/lang/Float;Ljava/lang/Float;ZFZILkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class org/polyfrost/compose/minecraft/preview/McContentDefaults {
+	public static final field $stable I
+	public static final field FADE_IN_MILLIS I
+	public static final field IDLE_MILLIS J
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/preview/McContentDefaults;
+	public static final field MAX_PX I
+	public static final field RELEASE_MILLIS J
+}
+
+public final class org/polyfrost/compose/minecraft/preview/McContentKt {
+	public static final fun McContent (Landroidx/compose/ui/Modifier;ZILjava/lang/Object;ILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class org/polyfrost/compose/minecraft/preview/McContentSupport {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/preview/McContentSupport;
+	public static final fun getBeforeUiHook ()Z
+	public static final fun getReadback ()Z
+	public static final fun getReadbackUnsupportedReason ()Ljava/lang/String;
+}
+
+public abstract class org/polyfrost/compose/minecraft/screen/ComposeScreen : net/minecraft/client/gui/screens/Screen {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lorg/polyfrost/compose/minecraft/screen/ComposeScreen$RenderMode;Lorg/polyfrost/compose/host/ComposeOptions;)V
+	public synthetic fun <init> (Lorg/polyfrost/compose/minecraft/screen/ComposeScreen$RenderMode;Lorg/polyfrost/compose/host/ComposeOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	protected fun blurAlpha ()F
+	public fun charTyped (Lnet/minecraft/client/input/CharacterEvent;)Z
+	public abstract fun compose (Landroidx/compose/runtime/Composer;I)V
+	protected fun decorate (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	protected fun densityScale ()F
+	public final fun disposeRetainedScene ()V
+	protected fun drawsPanorama ()Z
+	public fun extractBackground (Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V
+	protected fun extractBeneathBlur (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)Z
+	public fun extractRenderState (Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V
+	protected fun getClearsFocusOnOutsideClick ()Z
+	protected final fun getClient ()Lnet/minecraft/client/Minecraft;
+	public fun getControllerGuide ()Lorg/polyfrost/compose/host/controller/ControllerGuide;
+	protected fun getDrawsControllerFocusRing ()Z
+	protected fun getModifierTapKeys ()Ljava/util/Set;
+	protected final fun getOptions ()Lorg/polyfrost/compose/host/ComposeOptions;
+	protected final fun getRenderMode ()Lorg/polyfrost/compose/minecraft/screen/ComposeScreen$RenderMode;
+	protected fun getRetainsScene ()Z
+	protected fun getUnderlay ()Lkotlin/jvm/functions/Function1;
+	protected fun handleKeyPressed (II)Z
+	protected fun handleModifierTapped ()V
+	protected fun handleMouseClicked (I)Z
+	protected fun init ()V
+	protected final fun isModifierTapBind ()Z
+	public fun isPauseScreen ()Z
+	public final fun isPointerOverContent ()Z
+	public fun keyPressed (Lnet/minecraft/client/input/KeyEvent;)Z
+	public fun keyReleased (Lnet/minecraft/client/input/KeyEvent;)Z
+	public fun mouseClicked (Lnet/minecraft/client/input/MouseButtonEvent;Z)Z
+	public fun mouseReleased (Lnet/minecraft/client/input/MouseButtonEvent;)Z
+	public fun mouseScrolled (DDDD)Z
+	public fun onClose ()V
+	protected fun onSceneRebuilding (Lorg/polyfrost/compose/minecraft/screen/SceneFailure;)V
+	protected final fun pointerPosition-F1C5BW0 ()J
+	public fun removed ()V
+	public fun resize (II)V
+	protected fun wantsBackdrop ()Z
+}
+
+public final class org/polyfrost/compose/minecraft/screen/ComposeScreen$RenderMode : java/lang/Enum {
+	public static final field CONTINUOUS Lorg/polyfrost/compose/minecraft/screen/ComposeScreen$RenderMode;
+	public static final field ON_DEMAND Lorg/polyfrost/compose/minecraft/screen/ComposeScreen$RenderMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/compose/minecraft/screen/ComposeScreen$RenderMode;
+	public static fun values ()[Lorg/polyfrost/compose/minecraft/screen/ComposeScreen$RenderMode;
+}
+
+public final class org/polyfrost/compose/minecraft/screen/ComposeSupport {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/compose/minecraft/screen/ComposeSupport;
+	public final fun isAvailable ()Z
+	public final fun recordSceneFailure (Ljava/lang/Throwable;)V
+	public final fun unavailableReason ()Ljava/lang/String;
+	public final fun unavailableReason (Lorg/polyfrost/compose/host/HostMessages;)Ljava/lang/String;
+	public static synthetic fun unavailableReason$default (Lorg/polyfrost/compose/minecraft/screen/ComposeSupport;Lorg/polyfrost/compose/host/HostMessages;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class org/polyfrost/compose/minecraft/screen/SceneFailure {
+	public static final field $stable I
+	public final fun getCause ()Ljava/lang/Throwable;
+	public final fun getDuringInput ()Z
+}
+

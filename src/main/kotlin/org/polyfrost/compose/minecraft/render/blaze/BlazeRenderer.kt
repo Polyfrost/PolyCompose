@@ -125,7 +125,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boolean = false) : PolyTessellator(), TextureRenderer, CapturingRenderer, GuiItemRenderer, AtlasSpriteRenderer {
+internal class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boolean = false) : PolyTessellator(), TextureRenderer, CapturingRenderer, GuiItemRenderer, AtlasSpriteRenderer {
     private val ops = ArrayList<(GuiGraphicsExtractor) -> Unit>()
     private val bitmapLog = ArrayList<PolyBitmap>()
 

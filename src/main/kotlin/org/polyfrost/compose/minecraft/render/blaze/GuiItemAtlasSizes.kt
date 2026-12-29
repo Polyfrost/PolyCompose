@@ -6,7 +6,7 @@ import net.minecraft.client.renderer.state.gui.GuiItemRenderState
 import net.minecraft.client.renderer.state.gui.GuiRenderState
 import org.slf4j.LoggerFactory
 
-class GuiItemAtlasSizes(private val factory: Factory) {
+internal class GuiItemAtlasSizes(private val factory: Factory) {
     fun interface Factory {
         fun create(textureSize: Int, slotTextureSize: Int): GuiItemAtlas
     }

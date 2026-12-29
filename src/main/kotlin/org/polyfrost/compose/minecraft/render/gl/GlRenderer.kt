@@ -55,7 +55,7 @@ import org.joml.Matrix4f
 import org.lwjgl.system.MemoryUtil
 *///?}
 
-class GlRenderer private constructor(
+internal class GlRenderer private constructor(
     private val inLive: Boolean,
     private val screenW: Int,
     private val screenH: Int,

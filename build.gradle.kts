@@ -5,6 +5,7 @@ import net.fabricmc.loom.task.NestJarsAction
 import net.neoforged.moddevgradle.dsl.NeoForgeExtension
 import net.neoforged.moddevgradle.tasks.JarJar
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.nio.file.FileSystems
 import java.nio.file.Files
@@ -340,6 +341,25 @@ if (isForgeLike) {
         // Scenes need the mixins, which only Fabric's test runner applies
         exclude("**/SceneFailureTest.class", "**/SceneDispatcherTest.class")
     }
+}
+
+kotlin {
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation {
+        referenceDumpDir = rootDir.resolve("api")
+        filters.exclude {
+            annotatedWith.add("org.polyfrost.compose.InternalPolyComposeApi")
+            byNames.addAll("org.polyfrost.compose.minecraft.mixin.**", "org.polyfrost.compose.minecraft.PolyCompose*MixinPlugin")
+        }
+    }
+}
+
+tasks.named("checkKotlinAbi") {
+    mustRunAfter("updateKotlinAbi")
+}
+
+tasks.named("check") {
+    dependsOn("checkKotlinAbi")
 }
 
 tasks.withType<KotlinCompile>().configureEach {
