@@ -487,7 +487,7 @@ public class PolyComposePath : Path {
         for (i in 0..n) {
             val a = start + sweep * i / n
             val x = cx + rx * cos(a).toFloat(); val y = cy + ry * sin(a).toFloat()
-            if (i == 0 && (forceMoveTo || cur.size == 0)) moveTo(x, y) else lineTo(x, y)
+            if (i == 0 && (forceMoveTo || (contours.isEmpty() && cur.size == 0))) moveTo(x, y) else lineTo(x, y)
         }
     }
 
@@ -650,6 +650,7 @@ public class PolyComposePath : Path {
         reset()
         fillType = type
         for (c in result) { contours.add(c); closed.add(true) }
+        result.lastOrNull()?.let { startX = it[0]; startY = it[1]; lastX = startX; lastY = startY }
         return true
     }
 
