@@ -200,6 +200,7 @@ abstract class ComposeScreen(
     private inline fun <T> withScene(input: Boolean = false, block: (ComposeScene) -> T): T? {
         val handle = sceneHandle ?: return null
         val scene = liveScene() ?: return null
+        val wasShowing = showing
         val outer = busyScene
         busyScene = scene
         return try {
@@ -209,7 +210,7 @@ abstract class ComposeScreen(
                     if (sceneHandle === handle) poisonScene(failure)
                     else LOGGER.warn("Retired Compose scene of {} failed", this::class.java.simpleName, failure.cause)
                 },
-            ) { block(scene) }
+            ) { if (sceneHandle === handle && showing == wasShowing) block(scene) else null }
         } finally {
             busyScene = outer
             if (outer == null && retiredScenes.isNotEmpty()) {
@@ -762,11 +763,11 @@ abstract class ComposeScreen(
 
         tickActivity.resume()
         val profile = if (FrameProfiler.enabled) profileHost() else null
-        val recomposer = sceneHandle?.recomposer
+        val handle = sceneHandle
         val forced = metricsChanged || sceneDirty || awaitingFirstFrame || renderMode == RenderMode.CONTINUOUS
-        withScene { scene ->
-            if (recomposer != null && (forced || frames.hasWork(recomposer, scene))) {
-                frames.advance(recomposer, scene, System.nanoTime(), profile)
+        withScene {
+            if (handle != null && (forced || frames.hasWork(handle))) {
+                frames.advance(handle, System.nanoTime(), profile)
             }
         }
         if (notifyFrame()) sceneDirty = true
@@ -873,10 +874,10 @@ abstract class ComposeScreen(
         }
         detachedAt = System.nanoTime()
         tickActivity.resume()
-        val recomposer = sceneHandle?.recomposer
-        withScene { scene ->
-            if (recomposer != null && (resized || sceneDirty || awaitingFirstFrame || frames.hasWork(recomposer, scene))) {
-                frames.advance(recomposer, scene, System.nanoTime(), null)
+        val handle = sceneHandle
+        withScene {
+            if (handle != null && (resized || sceneDirty || awaitingFirstFrame || frames.hasWork(handle))) {
+                frames.advance(handle, System.nanoTime(), null)
             }
         }
         if (notifyFrame()) sceneDirty = true

@@ -303,7 +303,7 @@ if (isForgeLike) {
     tasks.test {
         failOnNoDiscoveredTests = false
         // Scenes need the mixins, which only Fabric's test runner applies
-        exclude("**/SceneFailureTest.class")
+        exclude("**/SceneFailureTest.class", "**/SceneDispatcherTest.class")
     }
 }
 

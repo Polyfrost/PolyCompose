@@ -118,6 +118,7 @@ internal class ProfilerComposeOverlay(private val sampler: LiveSampler) : Overla
         val nanos = System.nanoTime()
         frameNanos = nanos
         handle.recomposer.performFrame(nanos)
+        handle.runQueued()
         handle.scene.measureAndLayout()
         handle.rethrow()
         val wasDirty = dirty
