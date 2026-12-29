@@ -11,7 +11,7 @@ class UnihexGlyphsTest {
     @Test
     fun keepsNarrowAndWideGlyphsOfABlockApart() {
         val narrow = Unihex(IntArray(16) { (0x8001 + it) shl 16 }, 0, 15)
-        val wide = Unihex(IntArray(16) { -1 - it }, -3, 128)
+        val wide = Unihex(IntArray(16) { 0x12348000 + it }, -3, 128)
         val glyphs = UnihexGlyphs()
         glyphs[0x10FF80] = narrow
         glyphs[0x10FF81] = wide
