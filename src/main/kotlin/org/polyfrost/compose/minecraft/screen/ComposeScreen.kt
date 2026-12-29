@@ -1438,7 +1438,7 @@ abstract class ComposeScreen(
         return sendKeyEventSafely {
             ComposeKeyEvent(
                 key = Key(KeyEvent.VK_UNDEFINED),
-                type = KeyEventType.KeyDown,
+                type = KeyEventType.Unknown,
                 codePoint = codePoint,
                 isCtrlPressed = modifiers.ctrlDown(),
                 isShiftPressed = modifiers.shiftDown(),
