@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Fixed Compose libraries that convert Java images crashing
 - API: Fixed gaps in filled shapes made from several paths, such as the area under a line chart
 - API: Fixed a crash when a path is added to itself
+- Fixed the game refusing to start when another mod includes Skia
 - API: `OffscreenReadback` now reports that it is not supported with VulkanMod on 1.21.1, where it always failed
 - Fixed notifications and other overlays being drawn over themselves again and again on 1.8.9 and 1.21.1 while Dynamic FPS skips frames in the background
 
