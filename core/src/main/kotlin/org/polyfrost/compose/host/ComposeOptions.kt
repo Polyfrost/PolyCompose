@@ -10,6 +10,10 @@ public open class ComposeOptions {
 
     public open val reducedMotion: Boolean get() = false
 
+    public open val reducedTransparency: Boolean get() = false
+
+    public open val increasedContrast: Boolean get() = false
+
     public open val isDarkTheme: Boolean get() = true
 
     public open val messages: HostMessages get() = HostMessages.Default

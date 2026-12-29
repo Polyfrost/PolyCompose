@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.max
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import org.polyfrost.compose.host.ComposeOptions
+import org.polyfrost.compose.host.LocalComposeOptions
 import org.polyfrost.compose.render.PolyEffect
 import kotlin.math.abs
 import kotlin.math.exp
@@ -74,23 +76,22 @@ import kotlin.math.sign
 
 public enum class LiquidVariant { Regular, Clear }
 
-public object LiquidGlassSettings {
-    public var reduceTransparency: Boolean by mutableStateOf(false)
-    public var increaseContrast: Boolean by mutableStateOf(false)
-    public var reduceMotion: Boolean by mutableStateOf(false)
-}
-
 public fun concentricRadius(parentRadius: Dp, inset: Dp, fallback: Dp): Dp =
     if (parentRadius.isSpecified && inset.isSpecified) max(parentRadius - inset, 0.dp) else fallback
 
 @Composable
 public fun rememberLiquidGlassState(interactive: Boolean = true): LiquidGlassState {
     val scope = rememberCoroutineScope()
-    return remember(interactive, scope) { LiquidGlassState(interactive, scope) }
+    val options = LocalComposeOptions.current
+    return remember(interactive, scope, options) { LiquidGlassState(interactive, scope, options) }
 }
 
 @Stable
-public class LiquidGlassState internal constructor(public val interactive: Boolean, private val scope: CoroutineScope) {
+public class LiquidGlassState internal constructor(
+    public val interactive: Boolean,
+    private val scope: CoroutineScope,
+    private val options: ComposeOptions,
+) {
     private val pressX = Animatable(1f)
     private val pressY = Animatable(1f)
     private val offsetAnim = Animatable(Offset.Zero, Offset.VectorConverter)
@@ -104,6 +105,7 @@ public class LiquidGlassState internal constructor(public val interactive: Boole
     private var physics: Job? = null
     private var appearTarget = true
     internal val adaptation = LiquidAdaptation()
+    internal val settings: LiquidSettings get() = LiquidSettings.of(options)
     internal var groupAdaptation: LiquidAdaptation? = null
     internal var glowX by mutableFloatStateOf(0f)
     internal var glowY by mutableFloatStateOf(0f)
@@ -139,7 +141,7 @@ public class LiquidGlassState internal constructor(public val interactive: Boole
 
     public fun press(position: Offset = Offset.Unspecified) {
         pressed = true
-        val calm = LiquidGlassSettings.reduceMotion
+        val calm = options.reducedMotion
         val grow = if (calm) CALM_PRESS_SCALE else 1f + PRESS_GROW * (1f - PRESS_SIZE_DAMP * sizeFactor())
         scope.launch { offsetAnim.stop() }
         scope.launch { pressX.animateTo(grow, if (calm) CALM_SPRING else spring(PRESS_X_DAMPING, PRESS_X_STIFFNESS)) }
@@ -171,7 +173,7 @@ public class LiquidGlassState internal constructor(public val interactive: Boole
         pressed = false
         dragging = false
         dragVelocity = Velocity.Zero
-        val calm = LiquidGlassSettings.reduceMotion
+        val calm = options.reducedMotion
         scope.launch { pressX.animateTo(1f, if (calm) CALM_SPRING else spring(RELEASE_DAMPING, RELEASE_X_STIFFNESS)) }
         scope.launch { pressY.animateTo(1f, if (calm) CALM_SPRING else spring(RELEASE_DAMPING, RELEASE_Y_STIFFNESS)) }
         scope.launch { glowStrengthAnim.animateTo(0f, tween(if (calm) CALM_GLOW_MILLIS else GLOW_OUT_MILLIS)) }
@@ -179,7 +181,7 @@ public class LiquidGlassState internal constructor(public val interactive: Boole
     }
 
     public suspend fun animateOffsetTo(target: Offset) {
-        offsetAnim.animateTo(target, if (LiquidGlassSettings.reduceMotion) CALM_SPRING_OFFSET else spring(PULL_DAMPING, PULL_STIFFNESS))
+        offsetAnim.animateTo(target, if (options.reducedMotion) CALM_SPRING_OFFSET else spring(PULL_DAMPING, PULL_STIFFNESS))
     }
 
     public suspend fun snapOffsetTo(target: Offset) {
@@ -190,7 +192,7 @@ public class LiquidGlassState internal constructor(public val interactive: Boole
         if (visible == appearTarget && appearAnim.targetValue == (if (visible) 1f else 0f)) return
         appearTarget = visible
         val spec: AnimationSpec<Float> =
-            if (LiquidGlassSettings.reduceMotion) tween(CALM_APPEAR_MILLIS, easing = LinearEasing) else spring(APPEAR_DAMPING, APPEAR_STIFFNESS)
+            if (options.reducedMotion) tween(CALM_APPEAR_MILLIS, easing = LinearEasing) else spring(APPEAR_DAMPING, APPEAR_STIFFNESS)
         scope.launch { appearAnim.animateTo(if (visible) 1f else 0f, spec) }
     }
 
@@ -223,14 +225,14 @@ public class LiquidGlassState internal constructor(public val interactive: Boole
         for (i in 0 until PolyEffect.Liquid.CORNER_STRIDE) out[SHAPE_CORNERS + i] = if (capsule) half else min(corners[i] * k, half)
     }
 
-    private fun stretch(): Float = if (LiquidGlassSettings.reduceMotion) 0f else stretchValue
+    private fun stretch(): Float = if (options.reducedMotion) 0f else stretchValue
 
     private fun squashX(): Float = squash(offsetAnim.value.x - displayedOffset().x, width) / squash(offsetAnim.value.y - displayedOffset().y, height)
 
     private fun squashY(): Float = squash(offsetAnim.value.y - displayedOffset().y, height) / squash(offsetAnim.value.x - displayedOffset().x, width)
 
     private fun squash(overflow: Float, size: Float): Float {
-        if (overflow == 0f || size <= 0f || LiquidGlassSettings.reduceMotion) return 1f
+        if (overflow == 0f || size <= 0f || options.reducedMotion) return 1f
         return 1f - min(abs(overflow) / size * SQUASH_GAIN, MAX_SQUASH)
     }
 
@@ -255,7 +257,7 @@ public class LiquidGlassState internal constructor(public val interactive: Boole
             val dt = ((now - last) / NANOS_PER_SECOND).coerceIn(0f, MAX_STEP)
             last = now
             val target = when {
-                LiquidGlassSettings.reduceMotion -> 0f
+                options.reducedMotion -> 0f
                 !pressed && offsetAnim.isRunning -> stretchFor(Velocity(offsetAnim.velocity.x, offsetAnim.velocity.y))
                 System.nanoTime() - movedAt > STALE_NANOS -> 0f
                 else -> stretchFor(dragVelocity)
@@ -349,7 +351,7 @@ public class LiquidGlassState internal constructor(public val interactive: Boole
             val inside = start.x in lo.x..max(lo.x, hi.x) && start.y in lo.y..max(lo.y, hi.y)
             if (inside && clamped == target) offsetAnim.animateDecay(v, decay)
             else {
-                val spec = if (LiquidGlassSettings.reduceMotion) CALM_SPRING_OFFSET else spring(WALL_DAMPING, WALL_STIFFNESS)
+                val spec = if (options.reducedMotion) CALM_SPRING_OFFSET else spring(WALL_DAMPING, WALL_STIFFNESS)
                 offsetAnim.animateTo(clamped, spec, v)
             }
         }
@@ -428,7 +430,7 @@ public fun Modifier.liquidGlass(
         }
     } else {
         LaunchedEffect(state, variant) {
-            state.adaptation.track({ min(state.width, state.height) / state.density }, { variant == LiquidVariant.Clear }, { state.appear > 0f })
+            state.adaptation.track({ min(state.width, state.height) / state.density }, { variant == LiquidVariant.Clear }, { state.appear > 0f }, { state.settings })
         }
     }
     LaunchedEffect(state, visible) { state.show(visible) }
@@ -541,7 +543,7 @@ internal class LiquidMember(val state: LiquidGlassState) {
         params.glowY = state.glowY
         params.glowRadius = state.glowRadius
         params.glowStrength = state.glowStrength
-        params.draw(scope, Color.Unspecified, 1f)
+        params.draw(scope, Color.Unspecified, 1f, state.settings)
     }
 
     fun configure(params: LiquidParams, density: Float, adaptation: LiquidAdaptation, sizeFactor: Float, appear: Float) {

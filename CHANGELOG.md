@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Screens can override `ComposeScreen.onSceneRebuilding(SceneFailure)` to learn what made their scene fail, and whether it happened during input
 - API: Added `GlHost.HudLayer.failure` and `GlHost.hudFailure`, so a mod can tell that a live part of its HUD layer failed and leave it out
 - API: `ComposeOptions.isDarkTheme` sets what `isSystemInDarkTheme()` returns in your screens and HUDs. It is dark by default
+- API: `ComposeOptions.reducedTransparency` and `ComposeOptions.increasedContrast` make liquid glass easier to read in your screens and HUDs
 - API: Added support for Compose Resources, so mods can use strings, plurals, images, SVGs, and fonts from `Res`. They follow the language picked in Minecraft
 - API: Added `PolyRenderer.refractBackdrop`, which draws refracting glass with your own color fringing and blur
 - API: `BackdropSupport.isAvailable` and `BackdropSupport.unavailableReason` tell you whether backdrop effects work, and why not
@@ -28,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `Effect.Refract` has no color fringing unless you set `dispersion`
 - API: `Effect.Highlight` needs a color
 - API: `ComposeOptions.focusRing` can be `null` to draw no focus ring
+- API: `ComposeOptions.reducedMotion` now also calms liquid glass
+- API: `drawBackdrop` takes the `ComposeOptions` whose liquid glass settings it should follow
 - The default controller focus ring is now a thin white square with a black edge
 - The profiler now uses the game font
 - API: Text without a font now uses the game font instead of Inter
@@ -42,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `GlassSupport` and `GlassSurface`. Use `BackdropSupport`
 - API: `Modifier.polyGlass`, `polyGlassSplit`, `polyGlassGlow`, `PolyGlassLight`, `drawBackdropGlass`, and `PolyRenderer.backdropGlass`. PolyGlass is now part of the Polyfrost design system. For your own glass, use `PolyRenderer.refractBackdrop`
 - API: The Inter font files, and the font names `inter`, `inter-medium`, `inter-semibold`, and `inter-bold`
+- API: `LiquidGlassSettings`, which applied to every mod at once. Use `reducedTransparency`, `increasedContrast`, and `reducedMotion` in your `ComposeOptions`
 - API: The deprecated `PolyBox`, `PolyRow`, `PolyColumn`, `PolyText`, `PolyMcText`, `PolyImage`, `PolySpacer`, `PolyRect`, and `PolyCanvas` composables. Use the `Node` versions
 
 ### Fixed

@@ -16,8 +16,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -28,6 +30,8 @@ import org.polyfrost.compose.backend.PolyDrawCanvas
 import org.polyfrost.compose.backend.clipTo
 import org.polyfrost.compose.backend.imageBlur
 import org.polyfrost.compose.host.BackdropSample
+import org.polyfrost.compose.host.ComposeOptions
+import org.polyfrost.compose.host.LocalComposeOptions
 import org.polyfrost.compose.render.PolyBackdrop
 import org.polyfrost.compose.render.PolyEffect
 import org.polyfrost.compose.render.PolyEffectChain
@@ -48,13 +52,14 @@ public fun DrawScope.drawBackdrop(
     topLeft: Offset = Offset.Zero,
     size: Size = this.size,
     alpha: Float = 1f,
+    options: ComposeOptions = ComposeOptions.Default,
 ) {
     if (size.width <= 0f || size.height <= 0f || alpha <= 0f) return
-    val settings = settingsStamp()
+    val settings = LiquidSettings.of(options)
     val last = lastDraw
     if (last != null && last.key.matches(backdrop, shape, size, layoutDirection, density, fontScale, settings)) return last.resolved.draw(this, topLeft, alpha)
     val key = DrawKey(backdrop, shape, size, layoutDirection, density, fontScale, settings)
-    val resolved = drawCache[key] ?: ResolvedBackdrop.of(backdrop, shape, size, layoutDirection, this, null).also { drawCache[key] = it }
+    val resolved = drawCache[key] ?: ResolvedBackdrop.of(backdrop, shape, size, layoutDirection, this, null, settings).also { drawCache[key] = it }
     lastDraw = LastDraw(key, resolved)
     resolved.draw(this, topLeft, alpha)
 }
@@ -70,9 +75,9 @@ private data class DrawKey(
     val direction: LayoutDirection,
     val density: Float,
     val fontScale: Float,
-    val settings: Int,
+    val settings: LiquidSettings,
 ) {
-    fun matches(backdrop: Backdrop, shape: Shape, size: Size, direction: LayoutDirection, density: Float, fontScale: Float, settings: Int): Boolean =
+    fun matches(backdrop: Backdrop, shape: Shape, size: Size, direction: LayoutDirection, density: Float, fontScale: Float, settings: LiquidSettings): Boolean =
         backdrop == this.backdrop && shape == this.shape && size == this.size && direction == this.direction &&
             density.compareTo(this.density) == 0 && fontScale.compareTo(this.fontScale) == 0 && settings == this.settings
 }
@@ -81,11 +86,6 @@ private const val DRAW_CACHE_SIZE = 32
 
 private val drawCache = object : LinkedHashMap<DrawKey, ResolvedBackdrop>(DRAW_CACHE_SIZE, 0.75f, true) {
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<DrawKey, ResolvedBackdrop>?): Boolean = size > DRAW_CACHE_SIZE
-}
-
-private fun settingsStamp(): Int {
-    val s = LiquidGlassSettings
-    return (if (s.reduceTransparency) 1 else 0) or (if (s.increaseContrast) 2 else 0) or (if (s.reduceMotion) 4 else 0)
 }
 
 private class BackdropElement(val backdrop: Backdrop, val shape: Shape, val alpha: Float) : ModifierNodeElement<BackdropNode>() {
@@ -98,14 +98,14 @@ private class BackdropElement(val backdrop: Backdrop, val shape: Shape, val alph
     override fun hashCode(): Int = (backdrop.hashCode() * 31 + shape.hashCode()) * 31 + alpha.hashCode()
 }
 
-private class BackdropNode(private var backdrop: Backdrop, private var shape: Shape, private var alpha: Float) : Modifier.Node(), DrawModifierNode {
+private class BackdropNode(private var backdrop: Backdrop, private var shape: Shape, private var alpha: Float) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
     private val region = BackdropSample.Region()
     private var resolved: ResolvedBackdrop? = null
     private var resolvedSize = Size.Unspecified
     private var resolvedDirection = LayoutDirection.Ltr
     private var resolvedDensity = 0f
     private var resolvedFontScale = 0f
-    private var resolvedSettings = -1
+    private var resolvedSettings = LiquidSettings(-1)
 
     fun update(backdrop: Backdrop, shape: Shape, alpha: Float) {
         if (backdrop != this.backdrop || shape != this.shape) {
@@ -121,10 +121,10 @@ private class BackdropNode(private var backdrop: Backdrop, private var shape: Sh
     }
 
     override fun ContentDrawScope.draw() {
-        val settings = settingsStamp()
+        val settings = LiquidSettings.of(currentValueOf(LocalComposeOptions))
         var r = resolved
         if (r == null || !matches(settings)) {
-            r = ResolvedBackdrop.of(backdrop, shape, size, layoutDirection, this, region)
+            r = ResolvedBackdrop.of(backdrop, shape, size, layoutDirection, this, region, settings)
             resolved = r
             resolvedSize = size
             resolvedDirection = layoutDirection
@@ -136,7 +136,7 @@ private class BackdropNode(private var backdrop: Backdrop, private var shape: Sh
         drawContent()
     }
 
-    private fun ContentDrawScope.matches(settings: Int): Boolean {
+    private fun ContentDrawScope.matches(settings: LiquidSettings): Boolean {
         if (resolvedSize != size || resolvedDirection != layoutDirection) return false
         return resolvedDensity == density && resolvedFontScale == fontScale && resolvedSettings == settings
     }
@@ -270,7 +270,7 @@ internal class ResolvedBackdrop private constructor(
         val list = ArrayList<PolyEffect>(effects.size + LIQUID_EXTRA)
         for (i in effects.indices) {
             val e = effects[i]
-            if (liquid != null && i == liquid.index) liquid.params.addEffects(list, liquid.density)
+            if (liquid != null && i == liquid.index) liquid.params.addEffects(list, liquid.density, liquid.settings)
             else if (e != null) list += e
             else if (auto != null && tint != 0) {
                 val a = alphaByte(auto[i])
@@ -311,6 +311,7 @@ internal class ResolvedBackdrop private constructor(
             layoutDirection: LayoutDirection,
             density: Density,
             region: BackdropSample.Region?,
+            settings: LiquidSettings,
         ): ResolvedBackdrop {
             val outline = shape.createOutline(size, layoutDirection, density)
             val src = backdrop.effects
@@ -337,14 +338,14 @@ internal class ResolvedBackdrop private constructor(
             val liquid = if (liquidIndex >= 0) {
                 val corners = FloatArray(PolyEffect.Liquid.CORNER_STRIDE)
                 LiquidMaterial.corners(outline, corners)
-                LiquidBinding.of(src[liquidIndex] as Effect.Liquid, liquidIndex, b.left, b.top, b.width, b.height, corners, density)
+                LiquidBinding.of(src[liquidIndex] as Effect.Liquid, liquidIndex, b.left, b.top, b.width, b.height, corners, density, settings)
             } else {
                 null
             }
             for (i in src.indices) {
                 val e = src[i]
                 if (i == liquidIndex && liquid != null) {
-                    liquid.params.addEffects(known, density.density)
+                    liquid.params.addEffects(known, density.density, settings)
                     continue
                 }
                 val p = e.toPoly(density)
@@ -382,6 +383,7 @@ internal class LiquidBinding private constructor(
     val params: LiquidParams,
     val index: Int,
     val density: Float,
+    val settings: LiquidSettings,
     private val autoStyle: Boolean,
     private val autoShadow: Boolean,
     private val minDp: Float,
@@ -393,13 +395,13 @@ internal class LiquidBinding private constructor(
     fun adapts(pixels: IntArray): Boolean {
         if (!auto || pixels.isEmpty()) return false
         estimate.measure(pixels)
-        if (autoStyle) params.style = estimate.style(minDp)
+        if (autoStyle) params.style = estimate.style(minDp, settings)
         if (autoShadow) params.shadow = estimate.shadow(params.sizeFactor, false)
         return true
     }
 
     companion object {
-        fun of(e: Effect.Liquid, index: Int, x: Float, y: Float, w: Float, h: Float, corners: FloatArray, density: Density): LiquidBinding {
+        fun of(e: Effect.Liquid, index: Int, x: Float, y: Float, w: Float, h: Float, corners: FloatArray, density: Density, settings: LiquidSettings): LiquidBinding {
             val d = density.density
             val minDp = min(w, h) / d
             val p = LiquidParams()
@@ -422,7 +424,7 @@ internal class LiquidBinding private constructor(
             p.sizeFactor = LiquidMaterial.sizeFactor(minDp)
             p.style = if (e.style.isNaN()) 0f else e.style
             p.shadow = if (e.shadow.isNaN()) LiquidEstimate().shadow(p.sizeFactor, p.clear) else e.shadow
-            return LiquidBinding(p, index, d, e.style.isNaN(), e.shadow.isNaN(), minDp)
+            return LiquidBinding(p, index, d, settings, e.style.isNaN(), e.shadow.isNaN(), minDp)
         }
     }
 }

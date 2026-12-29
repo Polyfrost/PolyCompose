@@ -374,8 +374,8 @@ public final class org/polyfrost/compose/effect/Backdrop$Companion {
 public final class org/polyfrost/compose/effect/BackdropModifierKt {
 	public static final fun backdrop (Landroidx/compose/ui/Modifier;Lorg/polyfrost/compose/effect/Backdrop;Landroidx/compose/ui/graphics/Shape;F)Landroidx/compose/ui/Modifier;
 	public static synthetic fun backdrop$default (Landroidx/compose/ui/Modifier;Lorg/polyfrost/compose/effect/Backdrop;Landroidx/compose/ui/graphics/Shape;FILjava/lang/Object;)Landroidx/compose/ui/Modifier;
-	public static final fun drawBackdrop-DBWKusU (Landroidx/compose/ui/graphics/drawscope/DrawScope;Lorg/polyfrost/compose/effect/Backdrop;Landroidx/compose/ui/graphics/Shape;JJF)V
-	public static synthetic fun drawBackdrop-DBWKusU$default (Landroidx/compose/ui/graphics/drawscope/DrawScope;Lorg/polyfrost/compose/effect/Backdrop;Landroidx/compose/ui/graphics/Shape;JJFILjava/lang/Object;)V
+	public static final fun drawBackdrop-JqoCqck (Landroidx/compose/ui/graphics/drawscope/DrawScope;Lorg/polyfrost/compose/effect/Backdrop;Landroidx/compose/ui/graphics/Shape;JJFLorg/polyfrost/compose/host/ComposeOptions;)V
+	public static synthetic fun drawBackdrop-JqoCqck$default (Landroidx/compose/ui/graphics/drawscope/DrawScope;Lorg/polyfrost/compose/effect/Backdrop;Landroidx/compose/ui/graphics/Shape;JJFLorg/polyfrost/compose/host/ComposeOptions;ILjava/lang/Object;)V
 }
 
 public abstract class org/polyfrost/compose/effect/BackdropSource {
@@ -526,17 +526,6 @@ public final class org/polyfrost/compose/effect/LiquidGlassKt {
 	public static final fun rememberLiquidGlassState (ZLandroidx/compose/runtime/Composer;II)Lorg/polyfrost/compose/effect/LiquidGlassState;
 }
 
-public final class org/polyfrost/compose/effect/LiquidGlassSettings {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/polyfrost/compose/effect/LiquidGlassSettings;
-	public final fun getIncreaseContrast ()Z
-	public final fun getReduceMotion ()Z
-	public final fun getReduceTransparency ()Z
-	public final fun setIncreaseContrast (Z)V
-	public final fun setReduceMotion (Z)V
-	public final fun setReduceTransparency (Z)V
-}
-
 public final class org/polyfrost/compose/effect/LiquidGlassState {
 	public static final field $stable I
 	public final fun animateOffsetTo-3MmeM6k (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -632,8 +621,10 @@ public class org/polyfrost/compose/host/ComposeOptions {
 	public fun createWheelHandler (Lorg/polyfrost/compose/host/SceneKind;)Lorg/polyfrost/compose/host/WheelHandler;
 	public fun getAnimationScale ()F
 	public fun getFocusRing ()Lorg/polyfrost/compose/host/FocusRingStyle;
+	public fun getIncreasedContrast ()Z
 	public fun getMessages ()Lorg/polyfrost/compose/host/HostMessages;
 	public fun getReducedMotion ()Z
+	public fun getReducedTransparency ()Z
 	public fun isCapturingInput ()Z
 	public fun isDarkTheme ()Z
 	public fun onFrame (Ljava/lang/Object;)Z
