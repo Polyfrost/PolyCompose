@@ -37,8 +37,10 @@ val skikoRemoved = setOf("org/jetbrains/compose/resources/SvgPainter")
 val skikoUnreachable = setOf(
     "androidx/compose/ui/graphics/DesktopImageConverters_desktopKt",
     "androidx/compose/ui/graphics/Rects_skikoKt",
+    "androidx/compose/ui/graphics/SkiaBackedCanvas",
     "androidx/compose/ui/graphics/SkiaBackedCanvas_skikoKt",
     "androidx/compose/ui/graphics/SkiaBackedPaint_skikoKt",
+    "androidx/compose/ui/graphics/SkiaCanvasHolder",
     "androidx/compose/ui/graphics/SkiaImageAsset_skikoKt",
     "androidx/compose/ui/platform/ComposeUiSkikoRuntime_nonAndroidKt",
 )
@@ -193,6 +195,7 @@ abstract class VerifySkikoRemap : DefaultTask() {
         skikoUi.forEach { jar -> forEachClass(jar) { name, _ -> skikoClasses += name.removeSuffix(".class") } }
         val targetShapes = HashMap<String, Shape>()
         targets.forEach { jar -> forEachClass(jar) { _, bytes -> readShape(bytes, targetShapes) } }
+        val standIns = targetNames + targetShapes.keys.filter { it in skikoClasses && it !in unreachable }
         val pool = HashMap<String, Shape>(targetShapes)
         val unmapped = sortedMapOf<String, MutableSet<String>>()
         val leftovers = sortedSetOf<String>()
@@ -212,18 +215,19 @@ abstract class VerifySkikoRemap : DefaultTask() {
                             in mapping -> leftovers += "${jar.name}!/$entry -> $internalName"
                             in targetNames -> seenTargets += internalName
                             in unreachable -> seenUnreachable += internalName
+                            in standIns -> Unit
                             in skikoClasses -> unmapped.getOrPut(internalName) { sortedSetOf() } += "${jar.name}!/$entry"
                         }
                         return internalName
                     }
 
                     override fun mapMethodName(owner: String, name: String, descriptor: String): String {
-                        if (owner in targetNames) memberRefs += "$owner $name:$descriptor"
+                        if (owner in standIns) memberRefs += "$owner $name:$descriptor"
                         return name
                     }
 
                     override fun mapFieldName(owner: String, name: String, descriptor: String): String {
-                        if (owner in targetNames) memberRefs += "$owner $name:$descriptor"
+                        if (owner in standIns) memberRefs += "$owner $name:$descriptor"
                         return name
                     }
                 }

@@ -74,8 +74,10 @@ polyfrost {
 
 configurations.configureEach {
     exclude(group = "org.jetbrains.skiko")
-    exclude(group = "org.jetbrains.compose.ui", module = "ui-skiko")
-    exclude(group = "org.jetbrains.compose.ui", module = "ui-skiko-desktop")
+    if (name != "skikoUi") {
+        exclude(group = "org.jetbrains.compose.ui", module = "ui-skiko")
+        exclude(group = "org.jetbrains.compose.ui", module = "ui-skiko-desktop")
+    }
     if (name != "composeBundle") {
         exclude(group = "org.jetbrains.compose.ui", module = "ui")
         exclude(group = "org.jetbrains.compose.ui", module = "ui-desktop")
