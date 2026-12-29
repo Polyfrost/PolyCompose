@@ -135,8 +135,12 @@ dependencies {
     library("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:${dep("viewmodel")}")
 
     library(project(":core"))
-    if (!isForgeLike) {
+    if (isForgeLike) {
+        compileOnly(project(":nodes"))
+    } else {
+        implementation(project(":nodes"))
         "include"(project(":core"))
+        "include"(project(":nodes"))
         for (module in twelvemonkeysModules) {
             "include"("com.twelvemonkeys.$module:$twelvemonkeys")
         }
@@ -266,6 +270,7 @@ fun bundleMergedLibraries() {
     }
     dependencies {
         ownLibraries(project(":core"))
+        ownLibraries(project(":nodes"))
         ownLibraries("org.jetbrains.kotlinx:atomicfu-jvm:${dep("atomicfu")}")
     }
 

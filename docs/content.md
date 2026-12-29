@@ -14,7 +14,7 @@ McSprite("textures/block/stone.png", size = 32.dp)
 - `McGuiSprite` draws a GUI sprite and follows the sprite's own nine-slice or tiling rules, so panels and bars stretch the way vanilla stretches them
 - `McSprite` takes a texture path, GUI sprite or block atlas sprite (`kind`), and can draw part of it with `region`
 
-Each of these has a `Node` version (`NodeMcItemIcon` and so on) for code built on PolyCompose's node API.
+Each of these has a `Node` version (`NodeMcItemIcon` and so on) for code built on PolyCompose's node API. The node API is a small separate toolkit for HUDs. In 3.3.0 it comes with PolyCompose, so you don't have to add anything. From the next release it has its own artifact. The mod jar still contains it, so add it as `compileOnly("org.polyfrost:polycompose-nodes:<version>")`.
 
 ## Entity and player previews
 

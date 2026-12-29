@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ComposeNode
 import org.polyfrost.compose.node.McTextNode
 import org.polyfrost.compose.render.PolyColor
-import org.polyfrost.compose.runtime.NodeApplier
+import org.polyfrost.compose.runtime.PolyApplier
 
 @Composable
 // public API; reordering the parameters would break positional callers
@@ -16,7 +16,7 @@ public fun NodeMcText(
     color: PolyColor = PolyColor.WHITE,
     shadow: Boolean = true,
     scale: Float = 1f,
-    modifier: NodeModifier = NodeModifier,
+    modifier: PolyModifier = PolyModifier,
     @IntroducedAt("1.8.0") literal: Boolean = false,
 ) {
     NodeMcText(text, null, color, shadow, scale, modifier, literal)
@@ -31,10 +31,10 @@ public fun NodeMcText(
     color: PolyColor = PolyColor.WHITE,
     shadow: Boolean = true,
     scale: Float = 1f,
-    modifier: NodeModifier = NodeModifier,
+    modifier: PolyModifier = PolyModifier,
     @IntroducedAt("1.8.0") literal: Boolean = false,
 ) {
-    ComposeNode<McTextNode, NodeApplier>(
+    ComposeNode<McTextNode, PolyApplier>(
         factory = { McTextNode() },
         update = {
             set(literal) { this.literal = it }
@@ -57,10 +57,10 @@ public fun NodeMcText(
     color: PolyColor = PolyColor.WHITE,
     shadow: Boolean = true,
     scale: Float = 1f,
-    modifier: NodeModifier = NodeModifier,
+    modifier: PolyModifier = PolyModifier,
     @IntroducedAt("1.8.0") literal: Boolean = false,
 ) {
-    ComposeNode<McTextNode, NodeApplier>(
+    ComposeNode<McTextNode, PolyApplier>(
         factory = { McTextNode() },
         update = {
             set(literal) { this.literal = it }

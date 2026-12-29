@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - API: Coroutines launched on the render thread from Compose screens and HUDs now start right after the code that launches them, instead of inside `launch`
 - API: `ComposeOptions.onPointer` now gets the HUD scene that takes the pointer. PolyCompose also calls it when a screen closes under the pointer
+- API: The node API (`NodeText`, `PolyModifier`, and so on) is now in its own artifact, `org.polyfrost:polycompose-nodes`. Add it as `compileOnly` if your mod uses it. The mod jar still includes it
 - API: `Effect.Refract` has no color fringing unless you set `dispersion`
 - API: `Effect.Highlight` needs a color
 - API: `ComposeOptions.focusRing` can be `null` to draw no focus ring
@@ -36,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `Backdrop.glass` and `Backdrop.frosted`. Build a `Backdrop` with the effects you want
 - API: `PolyShadow.drop`, `PolyShadow.ambient`, and the default values of `PolyShadow`
 - API: The named `PolyColor` shades, except `WHITE`, `BLACK`, and `TRANSPARENT`
+- API: The second names for node types, such as `NodeModifier` and `NodeAlign`. Use `PolyModifier`, `PolyAlign`, and so on
 - API: `GlassSupport` and `GlassSurface`. Use `BackdropSupport`
 - API: The deprecated `PolyBox`, `PolyRow`, `PolyColumn`, `PolyText`, `PolyMcText`, `PolyImage`, `PolySpacer`, `PolyRect`, and `PolyCanvas` composables. Use the `Node` versions
 

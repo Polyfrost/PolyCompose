@@ -56,4 +56,5 @@ polyfrost {
 }
 
 include(":core")
+include(":nodes")
 include(":compose-ui")
