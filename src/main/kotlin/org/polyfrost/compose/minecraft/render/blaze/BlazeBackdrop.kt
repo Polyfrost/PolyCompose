@@ -43,6 +43,7 @@ import net.minecraft.client.renderer.RenderPassLayouts
 //?}
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.host.BackdropSample
+import org.polyfrost.compose.minecraft.platform.BackdropSupport
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.profile.EffectGpuTimer
 import org.polyfrost.compose.minecraft.profile.RenderCounters
@@ -123,7 +124,10 @@ internal object BlazeBackdrop {
     private val bottomUp = !topDownTargets
 
     init {
-        HostEvents.onResourcesReloaded { failed.clear() }
+        HostEvents.onResourcesReloaded {
+            failed.clear()
+            BackdropSupport.pipelineFailed = false
+        }
     }
 
     fun pipeline(location: String, fragment: String, blend: Boolean, vararg uniforms: String): RenderPipeline {
@@ -170,6 +174,7 @@ internal object BlazeBackdrop {
         }
         if (!ok) {
             failed.add(pipeline)
+            if (pipeline === composite) BackdropSupport.pipelineFailed = true
             LOG.warn("PolyCompose effect pipeline {} is unavailable; backdrops using it are skipped", pipeline.location)
         }
         return ok

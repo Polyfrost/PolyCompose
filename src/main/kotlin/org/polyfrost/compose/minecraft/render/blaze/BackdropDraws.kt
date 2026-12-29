@@ -17,13 +17,13 @@ import net.minecraft.client.renderer.state.gui.GuiElementRenderState
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect
 
-internal object LiquidGlass {
+internal object BackdropDraws {
     val pipeline: RenderPipeline = RenderPipeline.builder(PolyGuiPipelines.snippet)
-        .withLocation(Identifier.fromNamespaceAndPath("polycompose", "pipeline/liquid_glass"))
+        .withLocation(Identifier.fromNamespaceAndPath("polycompose", "pipeline/backdrop_draws"))
         //? if >= 26.3 {
-        .withFragmentShader(Identifier.fromNamespaceAndPath("polycompose", "core/liquid_glass"))
+        .withFragmentShader(Identifier.fromNamespaceAndPath("polycompose", "core/backdrop_draws"))
         //?} else
-        //.withFragmentShader(Identifier.fromNamespaceAndPath("polycompose", "core/liquid_glass_legacy"))
+        //.withFragmentShader(Identifier.fromNamespaceAndPath("polycompose", "core/backdrop_draws_legacy"))
         .build()
 
     private val specs = IdentityHashMap<Any, ArrayList<BackdropSpec>>()

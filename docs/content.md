@@ -60,6 +60,6 @@ Pass your mod's class loader as the owner when you add images to the cache yours
 
 ## Chroma and emoji
 
-`Modifier.chromaBackground()` and `Modifier.chromaBorder(2.dp)` give you the cycling rainbow look. `Modifier.outerBorder(1.dp, color, shape)` draws a border around the outside of a shape instead of over its edge, so it covers none of the content. `chromaBrush()` works anywhere Compose takes a `Brush`, text included.
+`PolyColor.toComposeBrush()` turns a color setting into a `Brush` for backgrounds, borders and text. If the player turned chroma on for that color, the brush cycles through the hues. `Modifier.outerBorder(1.dp, color, shape)` draws a border around the outside of a shape instead of over its edge, so it covers none of the content.
 
 `CustomEmoji.register(source)` adds your own emoji to all PolyCompose text. `EmojiSource.atlas(bitmap, cell) { codepoint -> index }` cuts them out of a sprite sheet. Close the returned `AutoCloseable` to remove them again.

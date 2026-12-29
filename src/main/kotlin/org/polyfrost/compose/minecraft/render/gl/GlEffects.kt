@@ -253,6 +253,7 @@ internal object GlEffects {
 
     private var core = false
     private var failed = false
+    val unavailable: Boolean get() = failed || GlGlass.failed
     private var main: Prog? = null
     private var mainJob: GlShaderJob? = null
     private var mainJobLiquid = false

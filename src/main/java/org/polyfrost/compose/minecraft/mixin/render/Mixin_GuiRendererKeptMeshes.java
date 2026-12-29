@@ -18,10 +18,10 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.polyfrost.compose.minecraft.compat.GnetumCompat;
 import org.polyfrost.compose.minecraft.render.GpuBackend;
+import org.polyfrost.compose.minecraft.render.blaze.BackdropDraws;
 import org.polyfrost.compose.minecraft.render.blaze.BitmapTextures;
 import org.polyfrost.compose.minecraft.render.blaze.KeptMeshScissor;
 import org.polyfrost.compose.minecraft.render.blaze.KeptMeshes;
-import org.polyfrost.compose.minecraft.render.blaze.LiquidGlass;
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -63,7 +63,7 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
         if (!KeptMeshes.submitted) return;
         Object draw = draws.get(draws.size() - 1);
         KeptMeshes.added(draw, element);
-        LiquidGlass.added(draw, element);
+        BackdropDraws.added(draw, element);
     }
 
     @Inject(method = "executeDraw", at = @At("HEAD"), cancellable = true)
@@ -77,13 +77,13 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
     private void polycompose$noteKept(GuiElementRenderState element, CallbackInfo ci) {
         if (!KeptMeshes.submitted) return;
         KeptMeshes.added(meshesToDraw.size(), element);
-        LiquidGlass.added(meshesToDraw.size(), element);
+        BackdropDraws.added(meshesToDraw.size(), element);
     }
 
     @Inject(method = "recordDraws", at = @At("TAIL"))
     private void polycompose$bindKept(CallbackInfo ci) {
         KeptMeshes.recorded(draws);
-        LiquidGlass.recorded(draws);
+        BackdropDraws.recorded(draws);
     }
 
     // VulkanMod's setIndexBuffer accepts null, and later draws then go without an index buffer
@@ -98,21 +98,21 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
 
     //? if >= 26.2 {
     @WrapMethod(method = "executeDrawRange")
-    private void polycompose$splitForGlass(Supplier<String> label, RenderTarget mainRenderTarget, GpuBufferSlice dynamicTransforms, int startIndex, int endIndex, Operation<Void> original) {
-        if (!LiquidGlass.has(draws, startIndex, endIndex)) {
+    private void polycompose$splitForBackdrops(Supplier<String> label, RenderTarget mainRenderTarget, GpuBufferSlice dynamicTransforms, int startIndex, int endIndex, Operation<Void> original) {
+        if (!BackdropDraws.has(draws, startIndex, endIndex)) {
             original.call(label, mainRenderTarget, dynamicTransforms, startIndex, endIndex);
             return;
         }
-        LiquidGlass.split(draws, startIndex, endIndex, mainRenderTarget, (from, to) -> original.call(label, mainRenderTarget, dynamicTransforms, from, to));
+        BackdropDraws.split(draws, startIndex, endIndex, mainRenderTarget, (from, to) -> original.call(label, mainRenderTarget, dynamicTransforms, from, to));
     }
     //?} else {
     /*@WrapMethod(method = "executeDrawRange")
-    private void polycompose$splitForGlass(Supplier<String> label, RenderTarget mainRenderTarget, GpuBufferSlice fogBuffer, GpuBufferSlice dynamicTransforms, GpuBuffer indexBuffer, VertexFormat.IndexType indexType, int startIndex, int endIndex, Operation<Void> original) {
-        if (!LiquidGlass.has(draws, startIndex, endIndex)) {
+    private void polycompose$splitForBackdrops(Supplier<String> label, RenderTarget mainRenderTarget, GpuBufferSlice fogBuffer, GpuBufferSlice dynamicTransforms, GpuBuffer indexBuffer, VertexFormat.IndexType indexType, int startIndex, int endIndex, Operation<Void> original) {
+        if (!BackdropDraws.has(draws, startIndex, endIndex)) {
             original.call(label, mainRenderTarget, fogBuffer, dynamicTransforms, indexBuffer, indexType, startIndex, endIndex);
             return;
         }
-        LiquidGlass.split(draws, startIndex, endIndex, mainRenderTarget, (from, to) -> original.call(label, mainRenderTarget, fogBuffer, dynamicTransforms, indexBuffer, indexType, from, to));
+        BackdropDraws.split(draws, startIndex, endIndex, mainRenderTarget, (from, to) -> original.call(label, mainRenderTarget, fogBuffer, dynamicTransforms, indexBuffer, indexType, from, to));
     }
     *///?}
 
@@ -147,7 +147,7 @@ public class Mixin_GuiRendererKeptMeshes implements KeptMeshScissor {
         polycompose$renderDepth--;
         KeptMeshes.endFrame(!GnetumCompat.isFlushing());
         if (GuiTargetRedirect.target == null) BitmapTextures.endFrame();
-        LiquidGlass.endFrame();
+        BackdropDraws.endFrame();
     }
 }
 //?}

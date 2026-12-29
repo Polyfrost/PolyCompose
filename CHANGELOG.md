@@ -18,12 +18,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `ComposeOptions.isDarkTheme` sets what `isSystemInDarkTheme()` returns in your screens and HUDs. It is dark by default
 - API: Added support for Compose Resources, so mods can use strings, plurals, images, SVGs, and fonts from `Res`. They follow the language picked in Minecraft
 - API: Added `PolyRenderer.refractBackdrop`, which draws refracting glass with your own color fringing and blur
+- API: `BackdropSupport.isAvailable` and `BackdropSupport.unavailableReason` tell you whether backdrop effects work, and why not
 
 ### Changed
 
 - API: Coroutines launched on the render thread from Compose screens and HUDs now start right after the code that launches them, instead of inside `launch`
 - API: `ComposeOptions.onPointer` now gets the HUD scene that takes the pointer. PolyCompose also calls it when a screen closes under the pointer
+- API: `Effect.Refract` has no color fringing unless you set `dispersion`
+- API: `Effect.Highlight` needs a color
+- API: `ComposeOptions.focusRing` can be `null` to draw no focus ring
+- The default controller focus ring is now a thin white square with a black edge
 - The profiler now uses the game font
+
+### Removed
+
+- API: `chromaBrush`, `Modifier.chromaBackground`, and `Modifier.chromaBorder`. Use `PolyColor.toComposeBrush()` with `background` or `border`
+- API: `Backdrop.glass` and `Backdrop.frosted`. Build a `Backdrop` with the effects you want
+- API: `PolyShadow.drop`, `PolyShadow.ambient`, and the default values of `PolyShadow`
+- API: The named `PolyColor` shades, except `WHITE`, `BLACK`, and `TRANSPARENT`
+- API: `GlassSupport` and `GlassSurface`. Use `BackdropSupport`
+- API: The deprecated `PolyBox`, `PolyRow`, `PolyColumn`, `PolyText`, `PolyMcText`, `PolyImage`, `PolySpacer`, `PolyRect`, and `PolyCanvas` composables. Use the `Node` versions
 
 ### Fixed
 

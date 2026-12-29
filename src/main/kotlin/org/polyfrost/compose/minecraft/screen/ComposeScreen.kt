@@ -986,7 +986,7 @@ abstract class ComposeScreen(
     private fun drawFocusRing(canvas: PolyCanvas) {
         val rect = withScene { it.focusManager.getFocusRect(false) } ?: return
         if (controllerSemantics?.focusedHidesRing() == true) return
-        val style = HostCallbacks.call(options, "ComposeOptions.focusRing", FocusRingStyle.Default) { options.focusRing }
+        val style = HostCallbacks.call(options, "ComposeOptions.focusRing", FocusRingStyle.Default) { options.focusRing } ?: return
         val density = scaledDensity()
         val stroke = (style.width.value * density).coerceAtLeast(1f)
         val gap = style.gap.value * density
@@ -1002,7 +1002,8 @@ abstract class ComposeScreen(
         val outset = gap + stroke / 2f
         paint.strokeWidth = stroke
         paint.color = style.color
-        canvas.drawRoundRect(rect.left - outset, rect.top - outset, rect.right + outset, rect.bottom + outset, radius + outset, radius + outset, paint)
+        val outer = if (radius > 0f) radius + outset else 0f
+        canvas.drawRoundRect(rect.left - outset, rect.top - outset, rect.right + outset, rect.bottom + outset, outer, outer, paint)
     }
 
     private fun drawKeyboardPreview(canvas: PolyCanvas) {

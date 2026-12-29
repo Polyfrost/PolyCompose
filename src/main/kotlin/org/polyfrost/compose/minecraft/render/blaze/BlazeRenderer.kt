@@ -420,7 +420,7 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
             val p = texture.pad
             val box = rectGui(texture.x0 - p, texture.y0 - p, texture.x1 + p, texture.y1 + p) ?: return
             val setup = GlyphAtlas.page(PolyGlyphPage.pages[0]).setup()
-            ops.add(MeshOp(Mesh(LiquidGlass.pipeline, setup, elementPose, verts, IntArray(colors.size), box, false, backdrop = texture)))
+            ops.add(MeshOp(Mesh(BackdropDraws.pipeline, setup, elementPose, verts, IntArray(colors.size), box, false, backdrop = texture)))
             return
         }
         if (texture is ItemCutKey) {
@@ -1149,7 +1149,7 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
 
     internal class MeshOp(val mesh: Mesh) : (GuiGraphicsExtractor) -> Unit {
         override fun invoke(g: GuiGraphicsExtractor) {
-            if (mesh.glass) LiquidGlass.submit()
+            if (mesh.glass) BackdropDraws.submit()
             RenderCounters.batch(mesh.vertexCount)
             //~ if >= 26.1 'submitGuiElement' -> 'addGuiElement'
             g.guiRenderState.addGuiElement(mesh)
