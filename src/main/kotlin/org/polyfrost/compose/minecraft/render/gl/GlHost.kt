@@ -886,7 +886,7 @@ object GlHost {
                     *///? } else if >= 1.21.5 {
                     /*TextureTarget(null, w, h, true)
                     *///? } elif > 1.8.9 {
-                    /*TextureTarget(w, h, true, Minecraft.ON_OSX)
+                    /*TextureTarget(w, h, false, Minecraft.ON_OSX)
                     *///? } else
                     //RenderTarget(w, h, false)
                 } catch (e: Throwable) {
