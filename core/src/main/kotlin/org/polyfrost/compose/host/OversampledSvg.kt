@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import org.polyfrost.compose.backend.asComposeImageBitmap
+import org.polyfrost.compose.host.svg.SvgDoc
 import org.polyfrost.compose.host.svg.SvgMask
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
@@ -67,10 +68,12 @@ private val svgHeight = svgAttrRegex("height")
 private val svgViewBox = Regex("viewBox\\s*=\\s*[\"']([^\"']+)[\"']")
 private val svgSeparators = Regex("[\\s,]+")
 
-private fun svgAttrRegex(name: String) = Regex("\\s$name\\s*=\\s*[\"']\\s*([0-9.]+)\\s*(px)?\\s*[\"']")
+private fun svgAttrRegex(name: String) = Regex("\\s$name\\s*=\\s*[\"']\\s*([0-9.]+)\\s*(px|pt|pc|mm|cm|in)?\\s*[\"']")
 
-private fun svgAttr(el: String, attr: Regex): Float? =
-    attr.find(el)?.groupValues?.get(1)?.toFloatOrNull()
+private fun svgAttr(el: String, attr: Regex): Float? {
+    val (number, unit) = attr.find(el)?.destructured ?: return null
+    return number.toFloatOrNull()?.let { it * (SvgDoc.pixelsPer(unit) ?: return null) }
+}
 
 public class OversampledSvgPainter(
     bytes: ByteArray,

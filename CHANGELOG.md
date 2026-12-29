@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Fixed `rememberSaveable` state being lost when a screen or HUD layer is rebuilt after an error
 - Fixed the game hanging on exit when a mod includes Swing coroutines and a ViewModel is still running
 - API: Fixed SVG text on top of a shape showing as a solid box
+- API: Fixed SVGs sized in `pt`, `pc`, `mm`, `cm`, or `in` having no size or the wrong one
 - API: `OffscreenReadback` now reports that it is not supported with VulkanMod on 1.21.1, where it always failed
 - Fixed notifications and other overlays being drawn over themselves again and again on 1.8.9 and 1.21.1 while Dynamic FPS skips frames in the background
 
