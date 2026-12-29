@@ -27,7 +27,12 @@ val skikoRemapped: Attribute<Boolean> = Attribute.of("org.polyfrost.compose.skik
 val skikoRemapping = mapOf(
     "androidx/compose/ui/graphics/SkiaGraphicsContext" to "org/polyfrost/compose/skiko/SkiaGraphicsContext",
     "androidx/compose/ui/text/platform/FontLoader" to "org/polyfrost/compose/skiko/FontLoader",
+    "org/jetbrains/compose/resources/ImageResources_skikoKt" to "org/polyfrost/compose/skiko/ResourceImagesKt",
+    "org/jetbrains/compose/resources/SvgElement" to "org/polyfrost/compose/skiko/SvgElement",
+    "org/jetbrains/compose/resources/ResourceEnvironment_desktopKt" to "org/polyfrost/compose/skiko/ResourceEnvironmentsKt",
 )
+
+val skikoRemoved = setOf("org/jetbrains/compose/resources/SvgPainter")
 
 val skikoUnreachable = setOf(
     "androidx/compose/ui/graphics/DesktopImageConverters_desktopKt",
@@ -42,6 +47,9 @@ abstract class RemapSkikoReferences : TransformAction<RemapSkikoReferences.Param
     interface Parameters : TransformParameters {
         @get:Input
         val mapping: MapProperty<String, String>
+
+        @get:Input
+        val removed: SetProperty<String>
     }
 
     @get:InputArtifact
@@ -51,11 +59,17 @@ abstract class RemapSkikoReferences : TransformAction<RemapSkikoReferences.Param
     override fun transform(outputs: TransformOutputs) {
         val file = input.get().asFile
         val mapping = parameters.mapping.get()
+        val replaced = mapping.keys + parameters.removed.get()
         val needles = mapping.keys.flatMap { listOf(it, it.replace('/', '.')) }.map { it.toByteArray() }
         val rewritten = HashMap<String, ByteArray>()
+        val dropped = HashSet<String>()
         ZipFile(file).use { zip ->
             for (entry in zip.entries()) {
                 if (!entry.name.endsWith(".class")) continue
+                if (entry.name.removeSuffix(".class") in replaced) {
+                    dropped += entry.name
+                    continue
+                }
                 val bytes = zip.getInputStream(entry).use { it.readBytes() }
                 if (needles.none { bytes.contains(it) }) continue
                 val remapped = remap(bytes, mapping)
@@ -67,7 +81,7 @@ abstract class RemapSkikoReferences : TransformAction<RemapSkikoReferences.Param
                 rewritten[entry.name] = remapped
             }
         }
-        if (rewritten.isEmpty()) {
+        if (rewritten.isEmpty() && dropped.isEmpty()) {
             outputs.file(input)
             return
         }
@@ -75,6 +89,7 @@ abstract class RemapSkikoReferences : TransformAction<RemapSkikoReferences.Param
         ZipFile(file).use { zip ->
             ZipOutputStream(output.outputStream().buffered()).use { out ->
                 for (entry in zip.entries()) {
+                    if (entry.name in dropped) continue
                     val copy = ZipEntry(entry.name)
                     copy.time = entry.time
                     out.putNextEntry(copy)
@@ -134,7 +149,10 @@ dependencies {
     registerTransform(RemapSkikoReferences::class) {
         from.attribute(skikoRemapped, false).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, ArtifactTypeDefinition.JAR_TYPE)
         to.attribute(skikoRemapped, true).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, ArtifactTypeDefinition.JAR_TYPE)
-        parameters { mapping.set(skikoRemapping) }
+        parameters {
+            mapping.set(skikoRemapping)
+            removed.set(skikoRemoved)
+        }
     }
 }
 
@@ -178,6 +196,7 @@ abstract class VerifySkikoRemap : DefaultTask() {
         val pool = HashMap<String, Shape>(targetShapes)
         val unmapped = sortedMapOf<String, MutableSet<String>>()
         val leftovers = sortedSetOf<String>()
+        val resourcesOnSkia = sortedSetOf<String>()
         val memberRefs = sortedSetOf<String>()
         val seenTargets = HashSet<String>()
         val seenUnreachable = sortedSetOf<String>()
@@ -186,6 +205,9 @@ abstract class VerifySkikoRemap : DefaultTask() {
                 readShape(bytes, pool)
                 val recorder = object : Remapper(Opcodes.ASM9) {
                     override fun map(internalName: String): String {
+                        if (entry.startsWith("org/jetbrains/compose/resources/") && internalName.startsWith("org/jetbrains/ski")) {
+                            resourcesOnSkia += "${jar.name}!/$entry -> $internalName"
+                        }
                         when (internalName) {
                             in mapping -> leftovers += "${jar.name}!/$entry -> $internalName"
                             in targetNames -> seenTargets += internalName
@@ -211,6 +233,7 @@ abstract class VerifySkikoRemap : DefaultTask() {
 
         val problems = ArrayList<String>()
         leftovers.forEach { problems += "Not remapped: $it" }
+        resourcesOnSkia.forEach { problems += "Compose Resources still uses Skia: $it" }
         unmapped.forEach { (name, users) ->
             problems += "$name comes from the excluded ui-skiko jar and has no target. Used by ${users.take(3)}. " +
                 "Add a stand-in to core and a mapping entry, or list it as unreachable in skiko-remap.gradle.kts."

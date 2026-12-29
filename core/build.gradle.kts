@@ -101,6 +101,7 @@ tasks.named("checkKotlinAbi") {
 
 tasks.named<KotlinCompile>("compileKotlin") {
     finalizedBy("checkKotlinAbi")
+    friendPaths.from(configurations.compileClasspath.map { classpath -> classpath.filter { it.name.startsWith("polycompose-compose-ui") } })
 }
 
 tasks.named<KotlinCompile>("compileTestKotlin") {

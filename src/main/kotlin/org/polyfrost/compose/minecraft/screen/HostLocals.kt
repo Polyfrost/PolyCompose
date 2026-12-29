@@ -14,6 +14,7 @@ import org.polyfrost.compose.host.LocalMaxDensity
 import org.polyfrost.compose.minecraft.platform.HostUriHandler
 import org.polyfrost.compose.minecraft.platform.SystemClipboard
 import org.polyfrost.compose.minecraft.platform.SystemClipboardManager
+import org.polyfrost.compose.skiko.ResourceLanguage
 
 @OptIn(InternalComposeUiApi::class)
 @Composable
@@ -27,6 +28,7 @@ internal fun ProvideHostLocals(options: ComposeOptions, content: @Composable () 
         LocalClipboard provides SystemClipboard,
         LocalUriHandler provides HostUriHandler,
         LocalMaxDensity provides providedMaxDensity(),
+        ResourceLanguage.provided(),
         content = content,
     )
 }

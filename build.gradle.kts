@@ -163,6 +163,7 @@ dependencies {
     composeBundle("org.jetbrains.compose.ui:ui-desktop:$compose")
     composeBundle("org.jetbrains.compose.ui:ui-util-desktop:$compose")
     composeBundle("org.jetbrains.compose.ui:ui-backhandler-desktop:$compose")
+    composeBundle("org.jetbrains.compose.components:components-resources-desktop:$compose")
     composeBundle("org.jetbrains.androidx.navigation:navigation-compose:${dep("compose_navigation")}")
     composeBundle("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:${dep("lifecycle")}")
     composeBundle("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:${dep("viewmodel")}")
