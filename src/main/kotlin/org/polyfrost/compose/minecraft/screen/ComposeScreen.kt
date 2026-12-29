@@ -200,6 +200,7 @@ abstract class ComposeScreen(
     private inline fun <T> withScene(input: Boolean = false, block: (ComposeScene) -> T): T? {
         val handle = sceneHandle ?: return null
         val scene = liveScene() ?: return null
+        val wasShowing = showing
         val outer = busyScene
         busyScene = scene
         return try {
@@ -209,7 +210,7 @@ abstract class ComposeScreen(
                     if (sceneHandle === handle) poisonScene(failure)
                     else LOGGER.warn("Retired Compose scene of {} failed", this::class.java.simpleName, failure.cause)
                 },
-            ) { if (sceneHandle === handle) block(scene) else null }
+            ) { if (sceneHandle === handle && showing == wasShowing) block(scene) else null }
         } finally {
             busyScene = outer
             if (outer == null && retiredScenes.isNotEmpty()) {
