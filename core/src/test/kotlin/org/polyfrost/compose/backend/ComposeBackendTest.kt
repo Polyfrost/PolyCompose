@@ -61,6 +61,8 @@ import org.polyfrost.compose.render.PolyGradient
 import org.polyfrost.compose.render.PolyPath
 import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.render.PolyShadow
+import org.polyfrost.compose.text.MinecraftFontFamily
+import kotlin.math.floor
 
 class ComposeBackendTest {
     private class LogRenderer : PolyRenderer {
@@ -338,6 +340,48 @@ class ComposeBackendTest {
         assertEquals(21f to 28f, span(3, 4))
         assertEquals(35f to 49f, span(4, 6))
         assertEquals(21f to 49f, span(3, 6))
+    }
+
+    private fun gameFont(align: TextAlign): TextStyle {
+        PolyCompose.install()
+        return TextStyle(fontFamily = MinecraftFontFamily, fontSize = 8.sp, textAlign = align)
+    }
+
+    private fun gameTextX(p: PlatformParagraph): List<Float> {
+        val xs = ArrayList<Float>()
+        val r = object : PolyRenderer by LogRenderer() {
+            override fun mcText(text: String, x: Float, y: Float, color: Int, shadow: Boolean, scale: Float, literal: Boolean, snapX: Boolean) {
+                xs += x
+            }
+        }
+        p.paint(PolyCanvas(r), Color.Black, null, null)
+        return xs
+    }
+
+    @Test
+    fun centeredGameFontStartsOnAWholePixel() {
+        for ((maxWidth, left) in listOf(100 to 41f, 101 to 41f, 102 to 42f)) {
+            val p = paragraph("000", gameFont(TextAlign.Center), maxWidth)
+            assertEquals(listOf(left), gameTextX(p))
+            assertEquals(left, p.getLineLeft(0))
+            assertEquals(left + 6f, p.getCursorRect(1).left)
+            assertEquals(left + 6f to left + 12f, p.getPathForRange(1, 2).getBounds().let { it.left to it.right })
+            assertEquals(1, p.getOffsetForPosition(Offset(left + 8.9f, 5f)))
+            assertEquals(2, p.getOffsetForPosition(Offset(left + 9f, 5f)))
+        }
+        assertEquals(39.5f, paragraph("abc", TextStyle(textAlign = TextAlign.Center)).getLineLeft(0))
+    }
+
+    @Test
+    fun justifiedGameFontKeepsWordsOnWholePixels() {
+        val p = paragraph("0 0 0 0 0 0", gameFont(TextAlign.Justify), 53)
+        assertEquals(2, p.lineCount)
+        val end = p.getLineEnd(0, true)
+        val carets = (0..end).map { p.getHorizontalPosition(it, true) }
+        assertEquals(carets.map { floor(it) }, carets)
+        assertEquals(53f, carets.last())
+        assertEquals((0 until end step 2).map { carets[it] }, gameTextX(p).dropLast(1))
+        for (o in 0 until end) assertEquals(o, p.getOffsetForPosition(Offset(carets[o], 5f)))
     }
 
     @Test

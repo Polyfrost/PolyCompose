@@ -83,6 +83,7 @@ import java.util.function.IntSupplier
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
@@ -656,6 +657,7 @@ internal class Line(
     val justifyFrom: Int = start,
     val ascent: Float = 0f,
     val descent: Float = 0f,
+    val pixelated: Boolean = false,
 )
 
 internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, overflow: TextOverflow, private val maxWidth: Float) : PlatformParagraph {
@@ -723,20 +725,22 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
             val from = if (justify) firstInk(s, vEnd) else s
             val spaces = if (justify) justifiable(from, vEnd) else 0
             val extra = if (spaces > 0 && room > w) (room - w) / spaces else 0f
-            val left = when (intr.align) {
+            val aligned = when (intr.align) {
                 TextAlign.Center -> start + (room - w) / 2f
                 TextAlign.Right -> start + room - w
                 TextAlign.End -> if (rtl) start else start + room - w
                 TextAlign.Left -> start
                 else -> if (rtl) start + room - w else start
             }
+            val pixelated = inGameFont(s, vEnd)
+            val left = max(start, aligned).let { if (pixelated) floor(it) else it }
             val baseline = top + above
             val line = if (gap != null) {
-                Line(s, e, vEnd, top, top + lineH, baseline, max(start, left), w, true, rtl, gapStart = gap[0], gapEnd = gap[1], gapW = ew, ascent = metrics[2], descent = metrics[3])
+                Line(s, e, vEnd, top, top + lineH, baseline, left, w, true, rtl, gapStart = gap[0], gapEnd = gap[1], gapW = ew, ascent = metrics[2], descent = metrics[3])
             } else {
                 Line(
-                    s, e, vEnd, top, top + lineH, baseline, max(start, left), if (extra > 0f) room else w, ellipsize, rtl, extra = extra, justifyFrom = from,
-                    ascent = metrics[2], descent = metrics[3],
+                    s, e, vEnd, top, top + lineH, baseline, left, if (extra > 0f) room else w, ellipsize, rtl, extra = extra, justifyFrom = from,
+                    ascent = metrics[2], descent = metrics[3], pixelated = pixelated,
                 )
             }
             if (b == null || lv == null) line else bidiLine(line, b, paraStart, if (ellipsize) vEnd else min(e, paraEnd), ew, lv)
@@ -911,7 +915,19 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
     private fun stretched(l: Line, i: Int): Boolean = l.extra != 0f && i >= l.justifyFrom && i < l.visibleEnd && Character.isWhitespace(text[i])
 
     private fun span(l: Line, a: Int, b: Int): Float =
-        intr.width(a, b) + if (l.extra == 0f || b <= a) 0f else l.extra * justifiable(max(a, l.justifyFrom), min(b, l.visibleEnd))
+        intr.width(a, b) + if (l.extra == 0f || b <= a) 0f else stretch(l, a, b)
+
+    private fun stretch(l: Line, a: Int, b: Int): Float {
+        if (!l.pixelated) return l.extra * justifiable(max(a, l.justifyFrom), min(b, l.visibleEnd))
+        fun until(i: Int) = round(l.extra * justifiable(l.justifyFrom, min(i, l.visibleEnd)))
+        return until(b) - until(a)
+    }
+
+    // Halfway between two pixels, the GPU's rounding can draw the letters of the game's font a column too wide
+    private fun inGameFont(s: Int, e: Int): Boolean {
+        forLineRuns(s, e) { if (McFonts.isMinecraft(it.font.name)) return true }
+        return false
+    }
 
     private fun placeholderVisible(at: Int, s: Int, vEnd: Int, gap: IntArray?): Boolean =
         at in s until vEnd && (gap == null || at < gap[0] || at >= gap[1])
@@ -1183,7 +1199,7 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
                 i = max(l.gapEnd, i + 1)
                 continue
             }
-            val a = intr.advances[i] + if (stretched(l, i)) l.extra else 0f
+            val a = intr.advances[i] + if (stretched(l, i)) stretch(l, i, i + 1) else 0f
             if (a != 0f) {
                 if (position.x < x + a / 2f) return i
                 x += a
