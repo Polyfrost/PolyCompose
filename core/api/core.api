@@ -1,5 +1,19 @@
+public final class androidx/compose/ui/graphics/DesktopImageConverters_desktopKt {
+	public static final fun asAwtImage (Landroidx/compose/ui/graphics/ImageBitmap;)Ljava/awt/image/BufferedImage;
+	public static final fun asAwtImage-Ug5Nnss (Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/ui/unit/Density;Landroidx/compose/ui/unit/LayoutDirection;J)Ljava/awt/Image;
+	public static synthetic fun asAwtImage-Ug5Nnss$default (Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/ui/unit/Density;Landroidx/compose/ui/unit/LayoutDirection;JILjava/lang/Object;)Ljava/awt/Image;
+	public static final fun asPainter (Ljava/awt/image/BufferedImage;)Landroidx/compose/ui/graphics/painter/Painter;
+	public static final fun toAwtImage (Landroidx/compose/ui/graphics/ImageBitmap;)Ljava/awt/image/BufferedImage;
+	public static final fun toAwtImage-Ug5Nnss (Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/ui/unit/Density;Landroidx/compose/ui/unit/LayoutDirection;J)Ljava/awt/Image;
+	public static synthetic fun toAwtImage-Ug5Nnss$default (Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/ui/unit/Density;Landroidx/compose/ui/unit/LayoutDirection;JILjava/lang/Object;)Ljava/awt/Image;
+	public static final fun toComposeBitmap (Ljava/awt/image/BufferedImage;)Landroidx/compose/ui/graphics/ImageBitmap;
+	public static final fun toComposeImageBitmap (Ljava/awt/image/BufferedImage;)Landroidx/compose/ui/graphics/ImageBitmap;
+	public static final fun toPainter (Ljava/awt/image/BufferedImage;)Landroidx/compose/ui/graphics/painter/Painter;
+}
+
 public final class androidx/compose/ui/graphics/SkiaBackedPaint_skikoKt {
 	public static final fun Paint ()Landroidx/compose/ui/graphics/Paint;
+	public static final fun isSupported-s9anfk8 (I)Z
 }
 
 public final class androidx/compose/ui/graphics/SkiaBackedPathMeasure_skikoKt {
@@ -8,6 +22,15 @@ public final class androidx/compose/ui/graphics/SkiaBackedPathMeasure_skikoKt {
 
 public final class androidx/compose/ui/graphics/SkiaBackedPath_skikoKt {
 	public static final fun Path ()Landroidx/compose/ui/graphics/Path;
+}
+
+public final class androidx/compose/ui/graphics/SkiaPathIterator_skikoKt {
+	public static final fun PathIterator (Landroidx/compose/ui/graphics/Path;Landroidx/compose/ui/graphics/PathIterator$ConicEvaluation;F)Landroidx/compose/ui/graphics/PathIterator;
+	public static synthetic fun PathIterator$default (Landroidx/compose/ui/graphics/Path;Landroidx/compose/ui/graphics/PathIterator$ConicEvaluation;FILjava/lang/Object;)Landroidx/compose/ui/graphics/PathIterator;
+}
+
+public final class androidx/compose/ui/graphics/SkiaTileMode_skikoKt {
+	public static final fun isSupported-0vamqd0 (I)Z
 }
 
 public final class org/polyfrost/compose/backend/BackdropGlassKt {

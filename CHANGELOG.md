@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `McContent`, `EntityPreview`, and `PlayerPreview` still rendering while scrolled out of view
 - Fixed item icons that failed to draw sometimes showing another item on 1.8.9 and 1.21.1
 - API: Fixed libraries built with an older Compose version, such as compose-shimmer and konfetti, crashing when they draw
+- API: Fixed Compose libraries that convert Java images crashing
 - API: Fixed gaps in filled shapes made from several paths, such as the area under a line chart
 - API: Fixed a crash when a path is added to itself
 - API: `OffscreenReadback` now reports that it is not supported with VulkanMod on 1.21.1, where it always failed
