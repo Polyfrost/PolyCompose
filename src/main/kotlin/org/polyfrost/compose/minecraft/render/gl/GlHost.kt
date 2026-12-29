@@ -746,7 +746,8 @@ object GlHost {
             fresh = false
             val generation = McItemAtlas.contentGeneration
             if (generation != atlasGeneration && !GlRenderer.Layer.samplesAtlas(stableLayer, volatileLayer)) atlasGeneration = generation
-            if (paintFailure == null && !liveStale && generation == atlasGeneration && (wasFresh || !GlRenderer.Layer.dirty(stableLayer, volatileLayer))) return
+            val retry = paintFailure != null && System.nanoTime() - paintRetryAt >= 0
+            if (!retry && !liveStale && generation == atlasGeneration && (wasFresh || !GlRenderer.Layer.dirty(stableLayer, volatileLayer))) return
             val fbo = RenderTargetFbo.getFboId(rt)
             if (fbo <= 0) return
             atlasGeneration = generation
@@ -792,6 +793,8 @@ object GlHost {
 
         private fun paintFailed(message: String, error: Throwable) {
             paintFailure = error
+            //? if > 1.8.9
+            paintRetryAt = System.nanoTime() + PAINT_RETRY_NANOS
             HostErrors.warn(message, error)
         }
 
@@ -807,6 +810,9 @@ object GlHost {
         //private val cache = GlRenderer.Layer.Cache()
         //? if > 1.8.9
         private var fresh = false
+
+        //? if > 1.8.9
+        private var paintRetryAt = 0L
 
         //? if > 1.8.9
         private var atlasGeneration = 0
@@ -958,6 +964,9 @@ object GlHost {
     private var allocReported = false
 
     private const val ALLOC_RETRY_COOLDOWN_MS = 2000L
+
+    //? if > 1.8.9
+    private const val PAINT_RETRY_NANOS = 1_000_000_000L
     private const val PRESENT_FALLBACK_FRAMES = 120
     private const val OVERLAY_SWEEP_FRAMES = 64L
     private const val OVERLAY_RELEASE_FRAMES = 600L
