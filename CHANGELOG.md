@@ -61,6 +61,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Fixed SVG text on top of a shape showing as a solid box
 - API: Fixed SVGs sized in `pt`, `pc`, `mm`, `cm`, or `in` having no size or the wrong one
 - API: Fixed `px` in `Effect.Custom` shaders starting at a different point on 1.21.1 and older
+- API: Fixed gradient masks fading the wrong area and moving content drawn after them
+- API: Fixed eight blend modes, such as `SrcIn`, `SrcAtop`, and `Screen`, drawing as normal colors on 1.21.11 and newer
+- API: Fixed masks made with a blended layer leaving content visible outside the mask's shape
+- API: Fixed blurred shapes and shadows with a blend mode such as `SrcIn` or `Src` erasing the area around them
+- API: Fixed blurred shapes drawn with `Clear` erasing too little when their color is see-through
+- API: Fixed `dropShadow` and `innerShadow` having hard edges on custom shapes
+- API: Fixed Minecraft font text ignoring rounded corners, masks, and blend modes on 1.21.11 and newer
+- API: Fixed points drawn with a gradient showing up black
+- API: Fixed tiled images not updating after they were redrawn
 - API: `OffscreenReadback` now reports that it is not supported with VulkanMod on 1.21.1, where it always failed
 - Fixed notifications and other overlays being drawn over themselves again and again on 1.8.9 and 1.21.1 while Dynamic FPS skips frames in the background
 

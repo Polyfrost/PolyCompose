@@ -106,6 +106,35 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
         layer(mark, alpha)
     }
 
+    override fun layerEffect(mark: Any, chain: PolyEffectChain, x0: Float, y0: Float, x1: Float, y1: Float, radius: Float, scale: Float) {
+        val o = mark as Offscreen
+        if (offscreens.lastOrNull() === o && o.x1 >= o.x0 && o.y1 >= o.y0) applyEffect(o, chain, x0, y0, x1, y1, radius, scale)
+    }
+
+    override fun coversLayer(mark: Any): Boolean = offscreens.lastOrNull() === mark
+
+    override fun layerTexture(mark: Any, box: FloatArray): Any? {
+        val o = mark as Offscreen
+        offscreens.removeAt(offscreens.lastIndex)
+        box[0] = max(box[0], 0f)
+        box[1] = max(box[1], 0f)
+        box[2] = min(box[2], target.width.toFloat())
+        box[3] = min(box[3], target.height.toFloat())
+        val l = box[0].toInt()
+        val t = box[1].toInt()
+        val w = box[2].toInt() - l
+        val h = box[3].toInt() - t
+        val from = max(o.x0, l)
+        val to = min(o.x1, l + w - 1)
+        if (w <= 0 || h <= 0 || from > to) return null.also { release(o) }
+        val out = ByteArray(w * h * 4)
+        for (y in max(o.y0, t)..min(o.y1, t + h - 1)) {
+            System.arraycopy(o.pixels, ((y - o.oy) * o.ow + from - o.ox) * 4, out, ((y - t) * w + from - l) * 4, (to - from + 1) * 4)
+        }
+        release(o)
+        return PolyBitmap(w, h, out)
+    }
+
     override fun fade(mark: Any, alpha: Float): Boolean {
         layer(mark, alpha)
         return true
@@ -120,10 +149,11 @@ internal class BitmapRenderer(private val target: PolyImageBitmap) : PolyTessell
         val dy = (chain.offsetY * scale).roundToInt()
         if (passless && dx == 0 && dy == 0) return
         val pad = if (passless) 0f else chain.outset * scale
-        val l = max(0, floor((if (passless) o.x0.toFloat() else min(o.x0.toFloat(), bx0)) - pad).toInt())
-        val t = max(0, floor((if (passless) o.y0.toFloat() else min(o.y0.toFloat(), by0)) - pad).toInt())
-        val r = min(target.width - 1, ceil((if (passless) o.x1 + 1f else max(o.x1 + 1f, bx1)) + pad).toInt() - 1)
-        val b = min(target.height - 1, ceil((if (passless) o.y1 + 1f else max(o.y1 + 1f, by1)) + pad).toInt() - 1)
+        val spill = if (clampFirst) 0 else ceil(pad).toInt()
+        val l = max(-spill, floor((if (passless) o.x0.toFloat() else min(o.x0.toFloat(), bx0)) - pad).toInt())
+        val t = max(-spill, floor((if (passless) o.y0.toFloat() else min(o.y0.toFloat(), by0)) - pad).toInt())
+        val r = min(target.width - 1 + spill, ceil((if (passless) o.x1 + 1f else max(o.x1 + 1f, bx1)) + pad).toInt() - 1)
+        val b = min(target.height - 1 + spill, ceil((if (passless) o.y1 + 1f else max(o.y1 + 1f, by1)) + pad).toInt() - 1)
         if (l > r || t > b) return
         val w = r - l + 1
         val h = b - t + 1

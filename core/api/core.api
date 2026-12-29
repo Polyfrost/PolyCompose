@@ -104,7 +104,9 @@ public final class org/polyfrost/compose/backend/PolyCanvasKt {
 public final class org/polyfrost/compose/backend/PolyCompose {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/polyfrost/compose/backend/PolyCompose;
+	public static final fun getScreenBlending ()Z
 	public static final fun install ()V
+	public static final fun setScreenBlending (Z)V
 }
 
 public final class org/polyfrost/compose/backend/PolyComposePath : androidx/compose/ui/graphics/Path {
@@ -2929,6 +2931,7 @@ public abstract class org/polyfrost/compose/render/PolyTessellator : org/polyfro
 	public fun clipRRect (FFFFF)V
 	public fun clipRect (FFFF)V
 	public fun commitShifted (Ljava/lang/Object;)V
+	protected fun coversLayer (Ljava/lang/Object;)Z
 	public fun deviceScale ()F
 	public fun deviceTransform ()[F
 	protected final fun drawBoxesSince (I)[F
@@ -2952,7 +2955,9 @@ public abstract class org/polyfrost/compose/render/PolyTessellator : org/polyfro
 	protected fun layer (Ljava/lang/Object;F)V
 	protected fun layer (Ljava/lang/Object;FLorg/polyfrost/compose/render/PolyEffectChain;FFFFFF)V
 	protected fun layerBlendSupported (I)Z
+	protected fun layerEffect (Ljava/lang/Object;Lorg/polyfrost/compose/render/PolyEffectChain;FFFFFF)V
 	protected fun layerMark ()Ljava/lang/Object;
+	protected fun layerTexture (Ljava/lang/Object;[F)Ljava/lang/Object;
 	public fun line (FFFFIF)V
 	public fun live (FFFFLjava/util/function/IntSupplier;Lkotlin/jvm/functions/Function1;)V
 	public fun live (FFFFLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
@@ -2968,6 +2973,7 @@ public abstract class org/polyfrost/compose/render/PolyTessellator : org/polyfro
 	public fun mcTextOutline (Ljava/lang/String;FFIIFZZ)V
 	public final fun movableKey ()Ljava/lang/Object;
 	protected final fun mulAlpha (IF)I
+	protected final fun needsCut (FFFF)Z
 	public final fun offsetFrom (Ljava/lang/Object;FF[F)Z
 	public final fun putState (Ljava/lang/Object;)V
 	protected final fun quadPx (FFFFFFFFI)V

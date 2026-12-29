@@ -10,6 +10,9 @@ public object PolyCompose {
     private var installed = false
 
     @JvmStatic
+    public var screenBlending: Boolean = true
+
+    @JvmStatic
     @Synchronized
     public fun install() {
         if (installed) return

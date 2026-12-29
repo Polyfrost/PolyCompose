@@ -28,6 +28,7 @@ import kotlin.math.sqrt
 
 internal abstract class PolyShader : PlatformShader {
     open fun prepare() {}
+    open fun sources(out: MutableList<PolyBitmap>) {}
     abstract fun color(x: Float, y: Float): Int
 }
 
@@ -99,6 +100,7 @@ internal class GradientShader(val brush: PolyGradient, val center: Offset?, val 
 
 internal class MaskedShader(val color: GradientShader, val mask: PolyFade, val source: PlatformShader) : PolyShader() {
     override fun prepare() = prepareShader(source)
+    override fun sources(out: MutableList<PolyBitmap>) = shaderSources(source, out)
     override fun color(x: Float, y: Float): Int = blendArgb(shaderColor(source, x, y), color.color(x, y), BlendMode.DstIn)
 }
 
@@ -118,6 +120,7 @@ internal class ImageShader(val image: ImageBitmap, val tileX: TileMode, val tile
     }
 
     override fun prepare() { sampled = bitmap() }
+    override fun sources(out: MutableList<PolyBitmap>) { bitmap()?.let(out::add) }
 
     override fun color(x: Float, y: Float): Int {
         val b = sampled ?: return 0
@@ -130,16 +133,27 @@ internal class ImageShader(val image: ImageBitmap, val tileX: TileMode, val tile
 
 internal class CompositeShader(private val dst: PlatformShader, private val src: PlatformShader, private val mode: BlendMode) : PolyShader() {
     override fun prepare() { prepareShader(dst); prepareShader(src) }
+    override fun sources(out: MutableList<PolyBitmap>) { shaderSources(dst, out); shaderSources(src, out) }
     override fun color(x: Float, y: Float): Int = blendArgb(shaderColor(src, x, y), shaderColor(dst, x, y), mode)
 }
 
 internal class TransformedShader(val inner: PlatformShader, val inverse: FloatArray) : PolyShader() {
     override fun prepare() = prepareShader(inner)
+    override fun sources(out: MutableList<PolyBitmap>) = shaderSources(inner, out)
     override fun color(x: Float, y: Float): Int {
         val m = inverse
         return shaderColor(inner, m[0] * x + m[1] * y + m[4], m[2] * x + m[3] * y + m[5])
     }
 }
+
+internal class MappedShader(private val inner: PlatformShader, private val map: (Int) -> Int) : PolyShader() {
+    override fun prepare() = prepareShader(inner)
+    override fun sources(out: MutableList<PolyBitmap>) = shaderSources(inner, out)
+    override fun color(x: Float, y: Float): Int = map(shaderColor(inner, x, y))
+}
+
+internal fun PlatformShader.mapped(map: (Int) -> Int): PlatformShader =
+    if (this is GradientShader && tile != TileMode.Decal) GradientShader(brush.filtered(map), center, radius, tile) else MappedShader(this, map)
 
 internal object ClearShader : PolyShader() {
     override fun color(x: Float, y: Float): Int = 0
@@ -185,6 +199,8 @@ internal val IDENTITY = floatArrayOf(1f, 0f, 0f, 1f, 0f, 0f)
 private val TileMode.edgeOnly: Boolean get() = this == TileMode.Clamp || this == TileMode.Decal
 
 internal fun prepareShader(s: PlatformShader) { (s as? PolyShader)?.prepare() }
+
+internal fun shaderSources(s: PlatformShader, out: MutableList<PolyBitmap>) { (s as? PolyShader)?.sources(out) }
 
 internal fun shaderColor(s: PlatformShader, x: Float, y: Float): Int = when (s) {
     is PolyShader -> s.color(x, y)
@@ -390,7 +406,24 @@ internal object ShaderRaster {
     private const val MAX_SIDE = 2048
     private const val MAX_PIXELS = 1 shl 20
 
-    private class Entry(val fill: PolyImageFill, val x: Float, val y: Float, val w: Float, val h: Float, val kx: Float, val ky: Float, val filter: ColorFilter?)
+    private class Entry(
+        val fill: PolyImageFill,
+        val x: Float,
+        val y: Float,
+        val w: Float,
+        val h: Float,
+        val kx: Float,
+        val ky: Float,
+        val filter: ColorFilter?,
+        val sources: List<PolyBitmap>,
+    ) {
+        fun current(shader: PlatformShader): Boolean {
+            if (sources.isEmpty()) return true
+            val now = ArrayList<PolyBitmap>(sources.size)
+            shaderSources(shader, now)
+            return now.size == sources.size && now.indices.all { now[it] === sources[it] }
+        }
+    }
 
     private val cache = WeakHashMap<PlatformShader, Entry>()
 
@@ -399,7 +432,7 @@ internal object ShaderRaster {
         synchronized(cache) {
             cache[shader]?.let { e ->
                 val covers = e.filter == filter && e.x <= x && e.y <= y && e.x + e.w >= x + w && e.y + e.h >= y + h
-                if (covers && e.kx >= kx * 0.9f && e.ky >= ky * 0.9f && e.kx <= kx * 2f && e.ky <= ky * 2f) return e.fill
+                if (covers && e.kx >= kx * 0.9f && e.ky >= ky * 0.9f && e.kx <= kx * 2f && e.ky <= ky * 2f && e.current(shader)) return e.fill
             }
         }
         var pw = ceil(w * kx).toInt().coerceIn(1, MAX_SIDE)
@@ -410,6 +443,8 @@ internal object ShaderRaster {
             ph = (ph * f).toInt().coerceAtLeast(1)
         }
         prepareShader(shader)
+        val sources = ArrayList<PolyBitmap>(0)
+        shaderSources(shader, sources)
         val platform = filter?.let { PolyPaint.filterPlatform(it) }
         val px = ByteArray(pw * ph * 4)
         for (j in 0 until ph) {
@@ -422,7 +457,7 @@ internal object ShaderRaster {
             }
         }
         val fill = PolyImageFill(PolyBitmap(pw, ph, px), 1f / w, 0f, -x / w, 0f, 1f / h, -y / h)
-        synchronized(cache) { cache[shader] = Entry(fill, x, y, w, h, pw / w, ph / h, filter) }
+        synchronized(cache) { cache[shader] = Entry(fill, x, y, w, h, pw / w, ph / h, filter, sources) }
         return fill
     }
 }

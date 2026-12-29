@@ -119,6 +119,8 @@ public abstract class PolyTessellator : PolyRenderer {
         public val box: FloatArray,
         public val rrect: Boolean = true,
     ) {
+        internal var hard: Boolean = false
+
         public val invLen: FloatArray = FloatArray(edge.size / 2) { e ->
             val n = edge.size / 2
             1f / max(length(edge[(e + 1) % n * 2] - edge[e * 2], edge[(e + 1) % n * 2 + 1] - edge[e * 2 + 1]), 1e-4f)
@@ -140,6 +142,7 @@ public abstract class PolyTessellator : PolyRenderer {
     ) {
         var mark: Any? = null
         var blended = false
+        var cover: State? = null
     }
 
     private class EffectBox(val chain: PolyEffectChain, val x0: Float, val y0: Float, val x1: Float, val y1: Float, val radius: Float, val scale: Float)
@@ -183,6 +186,13 @@ public abstract class PolyTessellator : PolyRenderer {
 
     protected open fun fade(mark: Any, alpha: Float): Boolean = false
 
+    protected open fun layerEffect(mark: Any, chain: PolyEffectChain, x0: Float, y0: Float, x1: Float, y1: Float, radius: Float, scale: Float): Unit =
+        layer(mark, 1f, chain, x0, y0, x1, y1, radius, scale)
+
+    protected open fun coversLayer(mark: Any): Boolean = false
+
+    protected open fun layerTexture(mark: Any, box: FloatArray): Any? = null
+
     private var drawBlend = PolyRenderer.BLEND_SRC_OVER
     private var wantBlend = PolyRenderer.BLEND_SRC_OVER
     private var discardFrom = Int.MAX_VALUE
@@ -197,6 +207,143 @@ public abstract class PolyTessellator : PolyRenderer {
     protected open fun blendSupported(mode: Int): Boolean = mode == PolyRenderer.BLEND_SRC_OVER
 
     protected open fun layerBlendSupported(mode: Int): Boolean = mode == PolyRenderer.BLEND_SRC_OVER
+
+    internal fun canBlend(mode: Int): Boolean = blendSupported(mode)
+
+    protected fun needsCut(x0: Float, y0: Float, x1: Float, y1: Float): Boolean {
+        val s = state
+        if (wantBlend != PolyRenderer.BLEND_SRC_OVER || s.hole != null || s.region != null) return true
+        var c = s.rclip
+        while (c != null) {
+            if (!inside(c, x0, y0) || !inside(c, x1, y0) || !inside(c, x1, y1) || !inside(c, x0, y1)) return true
+            c = c.parent
+        }
+        var m = s.mask
+        while (m != null) {
+            val f = m.fade
+            val span = f.span(if (f.vertical) y0 else x0)
+            if (!f.opaque(span) || f.span(if (f.vertical) y1 else x1) != span) return true
+            m = m.parent
+        }
+        return false
+    }
+
+    internal fun fillsWholePixels(x: Float, y: Float, w: Float, h: Float): Boolean {
+        val s = state
+        if (!antiAliased) return true
+        if (s.rot != null || s.proj != null || s.hole != null || s.region != null) return false
+        val x0 = x * s.sx + s.tx
+        val y0 = y * s.sy + s.ty
+        val x1 = x0 + w * s.sx
+        val y1 = y0 + h * s.sy
+        if (!whole(x0) || !whole(y0) || !whole(x1) || !whole(y1)) return false
+        var c = s.rclip
+        while (c != null) {
+            if (!inside(c, x0, y0) || !inside(c, x1, y0) || !inside(c, x1, y1) || !inside(c, x0, y1)) return false
+            c = c.parent
+        }
+        return true
+    }
+
+    private fun whole(v: Float): Boolean = abs(v - round(v)) <= ALIGN_EPSILON
+
+    internal fun boostAlpha(by: Float) {
+        state.alpha *= by
+    }
+
+    internal fun whiteOut() {
+        val c = state.clip
+        save()
+        state.rot = null
+        state.proj = null
+        beginDraw()
+        beginWhite()
+        val w = PolyGlyphPage.WHITE_UV
+        if (c == null) quadPx(-WHITE_REACH, -WHITE_REACH, WHITE_REACH, WHITE_REACH, w, w, w, w, -1) else quadPx(c[0], c[1], c[2], c[3], w, w, w, w, -1)
+        restore()
+    }
+
+    private var nextCover: State? = null
+
+    internal fun coverNext(clip: (PolyTessellator) -> Unit) {
+        if (discarding || !layered) return
+        save()
+        clip(this)
+        nextCover = state.copy().also {
+            if (it.clip == null) it.clip = floatArrayOf(-WHITE_REACH, -WHITE_REACH, WHITE_REACH, WHITE_REACH)
+            it.rot = null
+            it.proj = null
+            it.mask = null
+            it.alpha = 1f
+        }
+        restore()
+    }
+
+    private fun addLayer(l: Layer) {
+        layers.add(l)
+        l.cover = nextCover
+        nextCover = null
+    }
+
+    private fun clearedMode(composite: Int): Int {
+        val cover = nextCover ?: return composite
+        if (composite != PolyRenderer.BLEND_SRC || !blendSupported(PolyRenderer.BLEND_DST_OUT) || !layerBlendSupported(PolyRenderer.BLEND_PLUS)) {
+            if (zeroSourceKeepsDst(composite)) nextCover = null
+            return composite
+        }
+        nextCover = null
+        val outer = state
+        val want = wantBlend
+        state = cover
+        wantBlend = PolyRenderer.BLEND_DST_OUT
+        erase(checkNotNull(cover.clip))
+        state = outer
+        wantBlend = want
+        return PolyRenderer.BLEND_PLUS
+    }
+
+    private fun erase(box: FloatArray) {
+        beginDraw()
+        beginWhite()
+        val w = PolyGlyphPage.WHITE_UV
+        if (box[2] > box[0] && box[3] > box[1]) quadPx(box[0], box[1], box[2], box[3], w, w, w, w, -1)
+        flush()
+    }
+
+    private fun endCovering(l: Layer, cover: State) {
+        flush()
+        val mark = checkNotNull(l.mark)
+        val e = l.effect
+        val outer = drawBlend
+        drawBlend = PolyRenderer.BLEND_SRC_OVER
+        if (e != null) layerEffect(mark, e.chain, e.x0, e.y0, e.x1, e.y1, e.radius, e.scale)
+        val box = checkNotNull(cover.clip).copyOf()
+        val texture = layerTexture(mark, box)
+        drawBlend = outer
+        layers.removeAt(layers.lastIndex)
+        val inner = state
+        val want = wantBlend
+        val a = (l.alpha * 255f).roundToInt().coerceIn(0, 255)
+        state = cover
+        if (texture == null || a == 0) {
+            wantBlend = PolyRenderer.BLEND_DST_OUT
+            erase(box)
+        } else {
+            wantBlend = l.composite
+            cover.rclip = cover.rclip?.let(::hardened)
+            cover.hole = cover.hole?.let(::hardened)
+            beginDraw()
+            val straight = texture is PolyBitmap
+            begin(texture, !straight, true)
+            if (box[2] > box[0] && box[3] > box[1]) quadPx(box[0], box[1], box[2], box[3], 0f, 0f, 1f, 1f, if (straight) a shl 24 or 0xFFFFFF else a * 0x01010101)
+            flush()
+        }
+        state = inner
+        wantBlend = want
+        collapseBoxes(l.box, true)
+    }
+
+    private fun hardened(c: RClip): RClip = RClip(c.edge, c.edge, c.edge, c.parent?.let(::hardened), NO_SAFE, c.box, c.rrect).also { it.hard = true }
 
     private var antiAliased = true
 
@@ -2748,10 +2895,10 @@ public abstract class PolyTessellator : PolyRenderer {
 
     override fun saveLayerBlend(alpha: Float, mode: Int) {
         if (discarding) return save()
-        val composite = if (layerBlendSupported(mode)) mode else PolyRenderer.BLEND_SRC_OVER
+        val composite = clearedMode(if (layerBlendSupported(mode)) mode else PolyRenderer.BLEND_SRC_OVER)
         if (!layered || alpha <= 0f && zeroSourceKeepsDst(composite)) return saveLayerAlpha(alpha)
         save()
-        layers.add(Layer(stack.size, state.alpha * max(alpha, 0f), count, boxCount, isolated = true, composite = composite))
+        addLayer(Layer(stack.size, state.alpha * max(alpha, 0f), count, boxCount, isolated = true, composite = composite))
         state.alpha = 1f
     }
 
@@ -2766,7 +2913,8 @@ public abstract class PolyTessellator : PolyRenderer {
     override fun saveLayerEffect(x: Float, y: Float, w: Float, h: Float, radius: Float, chain: PolyEffectChain, alpha: Float, mode: Int) {
         if (discarding) return save()
         val s = state
-        if (chain.isEmpty || !layered || alpha <= 0f) return if (mode == PolyRenderer.BLEND_SRC_OVER) saveLayerAlpha(alpha) else saveLayerBlend(alpha, mode)
+        if (chain.isEmpty || !layered || alpha <= 0f && (mode == PolyRenderer.BLEND_SRC || zeroSourceKeepsDst(mode))) return if (mode == PolyRenderer.BLEND_SRC_OVER) saveLayerAlpha(alpha) else saveLayerBlend(alpha, mode)
+        val composite = clearedMode(if (layerBlendSupported(mode)) mode else PolyRenderer.BLEND_SRC_OVER)
         save()
         val m = s.rot
         val box = if (m == null) {
@@ -2794,8 +2942,7 @@ public abstract class PolyTessellator : PolyRenderer {
             EffectBox(chain, l, t, r, b, if (axisAligned(p)) radius * scale else 0f, scale)
         }
         clipImpure()
-        val composite = if (layerBlendSupported(mode)) mode else PolyRenderer.BLEND_SRC_OVER
-        layers.add(Layer(stack.size, s.alpha * alpha, count, boxCount, box, composite = composite))
+        addLayer(Layer(stack.size, s.alpha * max(alpha, 0f), count, boxCount, box, composite = composite))
         state.alpha = 1f
     }
 
@@ -2807,6 +2954,12 @@ public abstract class PolyTessellator : PolyRenderer {
             return
         }
         clipImpure()
+        val cover = l.cover
+        if (cover != null) {
+            layers.getOrNull(layers.lastIndex - 1)?.blended = true
+            flush()
+            if (coversLayer(checkNotNull(l.mark))) return endCovering(l, cover)
+        }
         val e = l.effect
         if (e != null || l.composite != PolyRenderer.BLEND_SRC_OVER) layers.getOrNull(layers.lastIndex - 1)?.blended = true
         if (e != null) {
@@ -3954,6 +4107,7 @@ public abstract class PolyTessellator : PolyRenderer {
         drawBlend = PolyRenderer.BLEND_SRC_OVER
         wantBlend = PolyRenderer.BLEND_SRC_OVER
         discardFrom = Int.MAX_VALUE
+        nextCover = null
         antiAliased = true
         minX = Float.MAX_VALUE
         minY = Float.MAX_VALUE
@@ -4031,7 +4185,7 @@ public abstract class PolyTessellator : PolyRenderer {
     }
 
     protected fun mulAlpha(color: Int, alpha: Float): Int {
-        if (alpha >= 1f) return color
+        if (alpha == 1f) return color
         val a = ((color ushr 24) * alpha).roundToInt().coerceIn(0, 255)
         return (a shl 24) or (color and 0x00FFFFFF)
     }
@@ -5091,6 +5245,7 @@ public abstract class PolyTessellator : PolyRenderer {
             if (outside.size >= 3) out.add(outside)
             if (rest.size < 3) return
         }
+        if (hole.hard) return
         for (e in 0 until 4) {
             rest = band(rest, hole.inner, e, corners = true) { b ->
                 for (i in 0 until b.size) b.c[i] = coverColor(b.c[i], 1f - coverage(hole, b.x[i], b.y[i]), batchPremul)
@@ -5180,6 +5335,7 @@ public abstract class PolyTessellator : PolyRenderer {
     }
 
     private fun covered(p: Poly, clip: RClip): Poly {
+        if (clip.hard) return p
         for (i in 0 until p.size) if (!inSafe(clip, p.x[i], p.y[i])) p.c[i] = coverColor(p.c[i], coverage(clip, p.x[i], p.y[i]), batchPremul)
         return p
     }
@@ -5340,6 +5496,7 @@ public abstract class PolyTessellator : PolyRenderer {
         private const val MAX_WARP = 8
 
         private const val CULL_PAD = 2f
+        private const val WHITE_REACH = 16384f
         private const val MAX_RRECT_SHAPES = 32
         private const val TEXT_ASCENT_REACH = 3f
         private const val TEXT_DESCENT_REACH = 2f
@@ -5832,6 +5989,8 @@ private val MC_COLORS = intArrayOf(
     0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA,
     0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
 )
+
+internal fun PolyRenderer.canBlend(mode: Int): Boolean = this is PolyTessellator && canBlend(mode)
 
 internal fun zeroSourceKeepsDst(mode: Int): Boolean = when (mode) {
     PolyRenderer.BLEND_SRC, PolyRenderer.BLEND_DST_IN, PolyRenderer.BLEND_SRC_IN, PolyRenderer.BLEND_SRC_OUT,

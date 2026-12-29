@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.texture.TextureHandle
 //?} else
 //import net.minecraft.client.renderer.texture.AbstractTexture
 import org.lwjgl.opengl.GL11
+import org.polyfrost.compose.backend.PolyCompose
 import org.polyfrost.compose.host.ComposeHost
 import org.polyfrost.compose.host.HostCallbacks
 import org.polyfrost.compose.host.HostErrors
@@ -112,6 +113,10 @@ object GlHost {
     val legacyGl = false
     //?} else
     //val legacyGl = vanillaPipeline || !isVulkanModInstalled
+
+    init {
+        PolyCompose.screenBlending = !vanillaPipeline
+    }
 
     @JvmOverloads
     // returns a constant only on 1.21.8 and newer
