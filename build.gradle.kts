@@ -271,6 +271,25 @@ fun bundleMergedLibraries() {
         .zip(supersededBundleJars) { jars, superseded -> jars.filter { it.asFile.name !in superseded } }
     apply(from = rootDir.resolve("gradle/merge-libraries.gradle.kts"))
 
+    val dispatcherClasses = "org/polyfrost/compose/dispatch/"
+    tasks.named("mergeLibraries") {
+        checkNotNull(property("skipped")).withGroovyBuilder { "add"("$dispatcherClasses.*") }
+    }
+    val archives = objects.newInstance<Injected>().archives
+    val dispatcherJar = tasks.register<Jar>("dispatcherJar") {
+        from(ownLibraries.elements.map { jars -> jars.map { archives.zipTree(it) } }) {
+            include("$dispatcherClasses**", "META-INF/services/kotlinx.coroutines.internal.MainDispatcherFactory")
+        }
+        archiveBaseName = "polycompose-dispatcher"
+        archiveClassifier = ""
+        destinationDirectory = layout.buildDirectory.dir(name)
+        manifest.attributes(
+            "FMLModType" to "LIBRARY",
+            "Automatic-Module-Name" to "org.polyfrost.polycompose.dispatcher",
+            "Implementation-Version" to archiveVersion.get(),
+        )
+    }
+
     val mergedJar = files(tasks.named("mergeLibraries"))
     val runLibraries = JarJar.registerWithConfiguration(project, "runLibraries")
     val runLibrariesJar = tasks.register<Jar>("runLibrariesJar") {
@@ -281,8 +300,10 @@ fun bundleMergedLibraries() {
     }
     dependencies {
         runtimeOnly(mergedJar)
+        runtimeOnly(files(dispatcherJar))
         runtimeOnly(files(runLibrariesJar))
         "jarJar"(mergedJar)
+        "jarJar"(files(dispatcherJar))
         for (module in twelvemonkeysModules) {
             for (configuration in listOf("runLibraries", "jarJar")) {
                 configuration("com.twelvemonkeys.$module:$twelvemonkeys") { isTransitive = false }

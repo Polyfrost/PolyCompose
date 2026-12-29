@@ -6,6 +6,7 @@ import org.polyfrost.compose.backend.PolyCompose
 import org.polyfrost.compose.host.BackStack
 import org.polyfrost.compose.minecraft.font.McFontService
 import org.polyfrost.compose.minecraft.platform.ComposeClasspathCheck
+import org.polyfrost.compose.minecraft.platform.MainDispatcherHost
 import org.polyfrost.compose.minecraft.platform.McScreens
 import org.polyfrost.compose.minecraft.profile.ProfilerHooks
 import org.polyfrost.compose.minecraft.screen.ScreenNavigator
@@ -30,6 +31,7 @@ object PolyComposeClient : ClientModInitializer {
         if (started) return
         ComposeClasspathCheck.verify()
         started = true
+        MainDispatcherHost.start()
         PolyCompose.install()
         //? if forgelike
         //PolyBitmap.registerImageReaders()

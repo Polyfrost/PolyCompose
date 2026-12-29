@@ -16,6 +16,12 @@
   "environment": "client",
   "accessWidener": "polycompose.ct",
   "entrypoints": {
+    "preLaunch": [
+      {
+        "adapter": "kotlin",
+        "value": "org.polyfrost.compose.minecraft.platform.MainDispatcherHost"
+      }
+    ],
     "client": [
       {
         "adapter": "kotlin",

@@ -5,11 +5,19 @@ import java.util.function.Supplier
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import net.minecraft.client.Minecraft
+import org.polyfrost.compose.dispatch.GameThread
 import org.polyfrost.compose.host.HostErrors
 
 //? if = 1.8.9 {
 /*import java.util.concurrent.FutureTask
 *///?}
+
+//? if forgelike {
+/*import com.mojang.blaze3d.systems.RenderSystem
+import net.neoforged.fml.ModLoadingContext
+*///?} else {
+import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint
+//?}
 
 object RenderThread {
     @JvmStatic
@@ -65,4 +73,27 @@ object RenderThreadDispatcher : CoroutineDispatcher() {
     override fun dispatch(context: CoroutineContext, block: Runnable) {
         RenderThread.execute(block)
     }
+}
+
+//? if forgelike {
+/*internal object MainDispatcherHost {
+    private fun bind() = GameThread.bind { RenderSystem.isOnRenderThread() || isLoadingMod() }
+
+    private fun isLoadingMod() = ModLoadingContext.get().activeNamespace != "minecraft"
+*///?} else {
+internal object MainDispatcherHost : PreLaunchEntrypoint {
+    override fun onPreLaunch() {
+        val thread = Thread.currentThread()
+        GameThread.bind { Thread.currentThread() === thread }
+    }
+//?}
+
+    fun start() {
+        //? if forgelike
+        //bind()
+        HostEvents.onFrameEnd(::runTasks)
+        HostEvents.onClientTick(::runTasks)
+    }
+
+    private fun runTasks() = GameThread.runTasks { HostErrors.error("A task on Dispatchers.Main failed", it) }
 }
