@@ -414,6 +414,14 @@ internal class PolyIntrinsics(
         }
     }
 
+    private val wordStarts: IntArray by lazy {
+        val out = IntArray(text.length + 1)
+        for (i in text.indices) out[i + 1] = if (Character.isWhitespace(text[i])) i + 1 else out[i]
+        out
+    }
+
+    fun wordStart(at: Int): Int = wordStarts[at]
+
     fun spaces(from: Int, to: Int): Int = if (to <= from) 0 else spaceCounts[to] - spaceCounts[from]
 
     fun indentAt(lineStart: Int): Float = if (lineStart <= 0 || text[lineStart - 1] == '\n') firstIndent else restIndent
@@ -752,8 +760,8 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
                 return if (b == null || lv == null) line else bidiLine(line, b, paraStart, if (ellipsize) vEnd else min(e, paraEnd), ew, lv)
             }
             val placed = line(snapped(max(start, aligned), start, lead))
-            val seg = placed.segs?.filter { McFonts.isMinecraft(it.run.font.name) }?.minByOrNull { it.x }
-            val left = if (seg == null) placed.left else snapped(max(start, aligned), start, seg.x - placed.left)
+            val visualLead = if (placed.rtl && ellipsize && McFonts.isMinecraft(intr.runAt(max(0, vEnd - 1)).font.name)) 0f else gameFontLead(placed)
+            val left = if (visualLead.isNaN()) placed.left else snapped(max(start, aligned), start, visualLead)
             if (left == placed.left) placed else line(left)
         }
         levels = lv
@@ -935,8 +943,7 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
     }
 
     private fun wholeStretch(s: Int, from: Int, left: Float, extra: Float, to: Int): Float {
-        var i = to
-        while (i > from && !Character.isWhitespace(text[i - 1])) i--
+        val i = intr.wordStart(to)
         if (i <= from) return 0f
         val x = left + intr.width(s, i)
         return wholePixel(x + extra * justifiable(from, i)) - x
@@ -966,9 +973,21 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
         var k = intr.runIndexAt(s)
         while (k < runs.size && runs[k].start < e) {
             val run = runs[k++]
-            if (run.placeholder == null && run.end > s && McFonts.isMinecraft(run.font.name)) return intr.width(s, max(s, run.start))
+            if (run.placeholder != null || run.end <= s || !McFonts.isMinecraft(run.font.name)) continue
+            val ink = firstInk(max(s, run.start), min(e, run.end))
+            if (ink < min(e, run.end)) return intr.width(s, ink)
         }
         return Float.NaN
+    }
+
+    private fun gameFontLead(l: Line): Float {
+        val segs = l.segs ?: return Float.NaN
+        var x = Float.NaN
+        for (seg in segs) {
+            if (seg.run.placeholder != null || seg.x >= x || seg.str.isBlank() || !McFonts.isMinecraft(seg.run.font.name)) continue
+            x = seg.x
+        }
+        return x - l.left
     }
 
     private fun placeholderVisible(at: Int, s: Int, vEnd: Int, gap: IntArray?): Boolean =
