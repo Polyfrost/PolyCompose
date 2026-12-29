@@ -561,9 +561,7 @@ public final class org/polyfrost/compose/host/BackStack {
 	public static final fun closeTop ()Z
 	public static final fun dispatch ()Z
 	public static final fun getHasOpen ()Z
-	public static final fun push (Lkotlin/jvm/functions/Function0;)V
 	public static final fun register (Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
-	public static final fun remove (Lkotlin/jvm/functions/Function0;)V
 }
 
 public final class org/polyfrost/compose/host/BackdropSample {
@@ -625,7 +623,6 @@ public class org/polyfrost/compose/host/ComposeOptions {
 	public fun isDarkTheme ()Z
 	public fun onFrame (Ljava/lang/Object;)Z
 	public fun onInputKind (Ljava/lang/Object;Lorg/polyfrost/compose/host/InputKind;)V
-	public fun onInputKind (Ljava/lang/Object;Z)V
 	public fun onPointer-MZcJ67o (Ljava/lang/Object;Landroidx/compose/ui/geometry/Offset;)V
 	public fun onRemoved (Ljava/lang/Object;)V
 	public fun onSceneCreated (Ljava/lang/Object;Lorg/polyfrost/compose/host/SceneKind;)V
@@ -986,14 +983,10 @@ public final class org/polyfrost/compose/host/controller/NavigationDirection : j
 public final class org/polyfrost/compose/mc/McFontQueue {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/polyfrost/compose/mc/McFontQueue;
-	public final synthetic fun getOutlineRenderer ()Lkotlin/jvm/functions/Function7;
-	public final synthetic fun getRenderer ()Lkotlin/jvm/functions/Function7;
 	public final fun measureBlockHeight (IF)F
 	public final fun measureTextHeight (F)F
 	public final fun measureTextWidth (Ljava/lang/String;F)F
 	public final fun measureTextWidth (Ljava/lang/String;FZ)F
-	public final synthetic fun setOutlineRenderer (Lkotlin/jvm/functions/Function7;)V
-	public final synthetic fun setRenderer (Lkotlin/jvm/functions/Function7;)V
 }
 
 public final class org/polyfrost/compose/mc/McGlyph {
@@ -1567,10 +1560,7 @@ public final class org/polyfrost/compose/render/FontManager {
 	public final fun getRevision ()I
 	public final fun invalidateMetrics ()V
 	public final fun isPixelAligned (Ljava/lang/String;)Z
-	public final synthetic fun loadFromResource (Ljava/lang/String;)V
-	public final fun loadFromResource (Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;)Z
 	public final fun loadFromResource (Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;Z)Z
-	public static synthetic fun loadFromResource$default (Lorg/polyfrost/compose/render/FontManager;Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;ILjava/lang/Object;)Z
 	public static synthetic fun loadFromResource$default (Lorg/polyfrost/compose/render/FontManager;Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;ZILjava/lang/Object;)Z
 	public final fun register (Ljava/lang/String;[B)V
 	public final fun register (Ljava/lang/String;[BZ)V
@@ -1607,7 +1597,6 @@ public final class org/polyfrost/compose/render/ImageLoader {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/polyfrost/compose/render/ImageLoader;
 	public final fun cached (Lorg/polyfrost/compose/render/ImageSource;)Lorg/polyfrost/compose/render/PolyBitmap;
-	public final fun clear ()V
 	public final fun clear (Ljava/lang/ClassLoader;)V
 	public final fun evict (Ljava/lang/String;)V
 	public final fun evict (Lorg/polyfrost/compose/render/ImageSource;)V
@@ -2008,23 +1997,17 @@ public final class org/polyfrost/compose/render/PolyGlyphPage {
 	public static final field SIZE I
 	public static final field SUBPIXELS I
 	public static final field WHITE_UV F
-	public final synthetic fun atlas (Lorg/polyfrost/compose/render/PolyGlyphPage$Face;IFZI)Ljava/util/HashMap;
-	public final synthetic fun atlas (Lorg/polyfrost/compose/render/PolyGlyphPage$Face;II)Ljava/util/HashMap;
-	public static synthetic fun atlas$default (Lorg/polyfrost/compose/render/PolyGlyphPage;Lorg/polyfrost/compose/render/PolyGlyphPage$Face;IFZIILjava/lang/Object;)Ljava/util/HashMap;
-	public static synthetic fun atlas$default (Lorg/polyfrost/compose/render/PolyGlyphPage;Lorg/polyfrost/compose/render/PolyGlyphPage$Face;IIILjava/lang/Object;)Ljava/util/HashMap;
+	public final fun atlas (Lorg/polyfrost/compose/render/PolyGlyphPage$Face;IFZI)Lorg/polyfrost/compose/render/PolyGlyphPage$Atlas;
+	public final fun atlas (Lorg/polyfrost/compose/render/PolyGlyphPage$Face;II)Lorg/polyfrost/compose/render/PolyGlyphPage$Atlas;
+	public static synthetic fun atlas$default (Lorg/polyfrost/compose/render/PolyGlyphPage;Lorg/polyfrost/compose/render/PolyGlyphPage$Face;IFZIILjava/lang/Object;)Lorg/polyfrost/compose/render/PolyGlyphPage$Atlas;
+	public static synthetic fun atlas$default (Lorg/polyfrost/compose/render/PolyGlyphPage;Lorg/polyfrost/compose/render/PolyGlyphPage$Face;IIILjava/lang/Object;)Lorg/polyfrost/compose/render/PolyGlyphPage$Atlas;
 	public static final fun bitmap (Lorg/polyfrost/compose/render/PolyBitmap;)Lorg/polyfrost/compose/render/PolyGlyphPage$Glyph;
 	public static final fun dropPrerastered ()I
 	public static final fun fallback (II)Lorg/polyfrost/compose/render/PolyGlyphPage$Face;
 	public static final fun getPages ()Ljava/util/List;
 	public static final fun getRevision ()J
-	public final synthetic fun glyph (Ljava/util/HashMap;Lorg/polyfrost/compose/render/PolyGlyphPage$Face;IIFZII)Lorg/polyfrost/compose/render/PolyGlyphPage$Glyph;
 	public final fun glyph (Lorg/polyfrost/compose/render/PolyGlyphPage$Atlas;Lorg/polyfrost/compose/render/PolyGlyphPage$Face;IIFZII)Lorg/polyfrost/compose/render/PolyGlyphPage$Glyph;
-	public static synthetic fun glyph$default (Lorg/polyfrost/compose/render/PolyGlyphPage;Ljava/util/HashMap;Lorg/polyfrost/compose/render/PolyGlyphPage$Face;IIFZIIILjava/lang/Object;)Lorg/polyfrost/compose/render/PolyGlyphPage$Glyph;
 	public static synthetic fun glyph$default (Lorg/polyfrost/compose/render/PolyGlyphPage;Lorg/polyfrost/compose/render/PolyGlyphPage$Atlas;Lorg/polyfrost/compose/render/PolyGlyphPage$Face;IIFZIIILjava/lang/Object;)Lorg/polyfrost/compose/render/PolyGlyphPage$Glyph;
-	public final fun glyphAtlas (Lorg/polyfrost/compose/render/PolyGlyphPage$Face;IFZI)Lorg/polyfrost/compose/render/PolyGlyphPage$Atlas;
-	public final fun glyphAtlas (Lorg/polyfrost/compose/render/PolyGlyphPage$Face;II)Lorg/polyfrost/compose/render/PolyGlyphPage$Atlas;
-	public static synthetic fun glyphAtlas$default (Lorg/polyfrost/compose/render/PolyGlyphPage;Lorg/polyfrost/compose/render/PolyGlyphPage$Face;IFZIILjava/lang/Object;)Lorg/polyfrost/compose/render/PolyGlyphPage$Atlas;
-	public static synthetic fun glyphAtlas$default (Lorg/polyfrost/compose/render/PolyGlyphPage;Lorg/polyfrost/compose/render/PolyGlyphPage$Face;IIILjava/lang/Object;)Lorg/polyfrost/compose/render/PolyGlyphPage$Atlas;
 	public static final fun isIgnorable (I)Z
 	public static final fun isPair (II)Z
 	public static final fun kernable (I)Z

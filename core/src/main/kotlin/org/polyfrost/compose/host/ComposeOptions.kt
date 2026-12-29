@@ -32,11 +32,7 @@ public open class ComposeOptions {
 
     public open fun onPointer(owner: Any, position: Offset?) {}
 
-    public open fun onInputKind(owner: Any, keyboard: Boolean) {}
-
-    public open fun onInputKind(owner: Any, kind: InputKind) {
-        onInputKind(owner, kind != InputKind.Pointer)
-    }
+    public open fun onInputKind(owner: Any, kind: InputKind) {}
 
     public open fun onRemoved(owner: Any) {}
 

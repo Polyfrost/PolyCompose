@@ -359,20 +359,8 @@ public object PolyGlyphPage {
     private val recent = arrayOfNulls<Atlas>(RECENT_ATLASES)
     private var recentNext = 0
 
-    // kept only for binary compatibility
-    @Suppress("UnusedParameter")
-    @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
-    public fun atlas(face: Face, bucket: Int, lum: Int = -1): HashMap<Int, Glyph?> = HashMap()
-
-    // kept only for binary compatibility
-    @Suppress("UnusedParameter")
-    @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
-    public fun atlas(face: Face, bucket: Int, outlinePx: Float, round: Boolean, lum: Int = -1): HashMap<Int, Glyph?> = HashMap()
-
-    @JvmName("glyphAtlas")
     public fun atlas(face: Face, bucket: Int, lum: Int = -1): Atlas = find(face, bucket, lum, 0)
 
-    @JvmName("glyphAtlas")
     public fun atlas(face: Face, bucket: Int, outlinePx: Float, round: Boolean, lum: Int = -1): Atlas {
         if (outlinePx <= 0f) return find(face, bucket, lum, 0)
         val q = max(1, (outlinePx * 4f).roundToInt())
@@ -575,10 +563,6 @@ public object PolyGlyphPage {
         prerastered.putIfAbsent(key, raster(face, bucket, id, phase) ?: BLANK)
         if (prerasterDropped) prerastered.remove(key)
     }
-
-    @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
-    public fun glyph(atlas: HashMap<Int, Glyph?>, face: Face, bucket: Int, id: Int, outlinePx: Float = 0f, round: Boolean = false, phase: Int = 0, lum: Int = -1): Glyph? =
-        glyph(atlas(face, bucket, outlinePx, round, lum), face, bucket, id, outlinePx, round, phase, lum)
 
     public fun glyph(atlas: Atlas, face: Face, bucket: Int, id: Int, outlinePx: Float = 0f, round: Boolean = false, phase: Int = 0, lum: Int = -1): Glyph? {
         applyInvalidations()

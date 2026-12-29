@@ -199,7 +199,7 @@ object HudInput {
     private fun escapeClosesPopup(): Boolean {
         if (runCatching { McScreens.current() }.getOrNull() is ComposeScreen) return false
         if (!anyTakingInput(liveScenes())) return false
-        return layersGoBack() || BackStack.dispatch()
+        return layersGoBack() || BackStack.closeTop()
     }
 
     private fun layersGoBack(): Boolean {

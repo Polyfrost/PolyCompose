@@ -237,12 +237,8 @@ abstract class ComposeScreen(
         )
     }
 
-    /** Called on the render thread before a scene that failed is replaced. Calls [onSceneRebuilding] by default. */
-    protected open fun onSceneRebuilding(failure: SceneFailure) {
-        onSceneRebuilding()
-    }
-
-    protected open fun onSceneRebuilding() {}
+    /** Called on the render thread before a scene that failed is replaced. */
+    protected open fun onSceneRebuilding(failure: SceneFailure) {}
 
     private fun ensureScene(): ComposeScene? {
         if (sceneFailure != null) {

@@ -312,17 +312,6 @@ public object ImageLoader {
         custom.remove(CustomKey(owner, key))
     }
 
-    @Deprecated("Clears every mod's images. Use clear(owner) to clear only your own.", ReplaceWith("clear(owner)"))
-    public fun clear() {
-        custom.clear()
-        synchronized(loaded) {
-            generation++
-            loaded.clear()
-            inFlight.clear()
-            loadedBytes = 0L
-        }
-    }
-
     public fun clear(owner: ClassLoader) {
         custom.keys.removeIf { it.owner === owner }
         synchronized(loaded) {

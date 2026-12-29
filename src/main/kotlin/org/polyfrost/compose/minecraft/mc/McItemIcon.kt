@@ -82,19 +82,6 @@ private fun drawFadedDecorations(
     }
 }
 
-@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
-@Composable
-fun McItemIcon(
-    stack: ItemStack,
-    modifier: Modifier = Modifier,
-    size: Dp = 16.dp,
-    decorations: Boolean = true,
-    countOverride: String? = null,
-    alpha: Float = 1f,
-) {
-    McItemIcon(stack, modifier, size, decorations, countOverride, alpha, maxScale = 1f)
-}
-
 @Composable
 fun McItemIcon(
     stack: ItemStack,
@@ -137,19 +124,6 @@ fun McItemIcon(
         return
     }
     McItemIcon(stack, modifier, size, decorations = false, alpha = alpha)
-}
-
-@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
-@Composable
-fun NodeMcItemIcon(
-    stack: ItemStack,
-    size: Float = McItemIcons.ITEM_SIZE,
-    modifier: PolyModifier = PolyModifier,
-    decorations: Boolean = true,
-    countOverride: String? = null,
-    alpha: Float = 1f,
-) {
-    NodeMcItemIcon(stack, size, modifier, decorations, countOverride, alpha, maxScale = 1f)
 }
 
 @Composable

@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalVersionOverloading::class)
-
 package org.polyfrost.compose.render
 
 import androidx.compose.runtime.mutableIntStateOf
@@ -64,7 +62,7 @@ public object FontManager {
         return read
     }
 
-    public fun loadFromResource(path: String, name: String = DEFAULT_KEY, loader: ClassLoader? = null, @IntroducedAt("1.2.15") pixelAligned: Boolean = false): Boolean {
+    public fun loadFromResource(path: String, name: String = DEFAULT_KEY, loader: ClassLoader? = null, pixelAligned: Boolean = false): Boolean {
         val cl = loader ?: FontManager::class.java.classLoader
         val bytes = (cl?.getResourceAsStream(path) ?: FontManager::class.java.getResourceAsStream(path))
             ?.use { it.readBytes() }?.takeIf(::isReadableFont) ?: return false
@@ -128,12 +126,6 @@ public object FontManager {
     public fun fontData(name: String): ByteArray? = fontData[name]
 
     public fun isPixelAligned(name: String): Boolean = name in pixelFonts
-
-    @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
-    @JvmName("loadFromResource")
-    public fun loadDefaultFromResource(path: String) {
-        loadFromResource(path)
-    }
 
     private const val MEDIUM_WEIGHT = 500
     private val GENERIC_FAMILIES = setOf("sans-serif", "serif", "monospace", "cursive")
