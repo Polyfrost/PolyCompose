@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: The named `PolyColor` shades, except `WHITE`, `BLACK`, and `TRANSPARENT`
 - API: The second names for node types, such as `NodeModifier` and `NodeAlign`. Use `PolyModifier`, `PolyAlign`, and so on
 - API: `GlassSupport` and `GlassSurface`. Use `BackdropSupport`
+- API: `Modifier.polyGlass`, `polyGlassSplit`, `polyGlassGlow`, `PolyGlassLight`, `drawBackdropGlass`, and `PolyRenderer.backdropGlass`. PolyGlass is now part of the Polyfrost design system. For your own glass, use `PolyRenderer.refractBackdrop`
 - API: The deprecated `PolyBox`, `PolyRow`, `PolyColumn`, `PolyText`, `PolyMcText`, `PolyImage`, `PolySpacer`, `PolyRect`, and `PolyCanvas` composables. Use the `Node` versions
 
 ### Fixed

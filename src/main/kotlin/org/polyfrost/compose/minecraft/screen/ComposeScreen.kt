@@ -38,7 +38,6 @@ import net.minecraft.client.gui.screens.Screen
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.backend.PolyCanvas
 import org.polyfrost.compose.host.BackStack
-import org.polyfrost.compose.effect.PolyGlassLight
 import org.polyfrost.compose.host.ComposeHost
 import org.polyfrost.compose.host.ComposeOptions
 import org.polyfrost.compose.host.FocusRingStyle
@@ -666,7 +665,6 @@ abstract class ComposeScreen(
         consumedButtons.clear()
         if (pointerInside) notifyPointer(null)
         pointerInside = false
-        PolyGlassLight.reset()
         HostCallbacks.call(options, "ComposeOptions.onRemoved", Unit) { options.onRemoved(this) }
         releaseScene()
     }
@@ -957,7 +955,6 @@ abstract class ComposeScreen(
     }
 
     private fun notifyPointer(position: Offset?) {
-        if (position == null) PolyGlassLight.leave() else PolyGlassLight.moveTo(position)
         HostCallbacks.call(options, "ComposeOptions.onPointer", Unit) { options.onPointer(this, position) }
     }
 

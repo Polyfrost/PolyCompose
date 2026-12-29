@@ -12,7 +12,6 @@ import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.scene.PointerEventResult
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.screens.ChatScreen
-import org.polyfrost.compose.effect.PolyGlassLight
 import org.polyfrost.compose.host.ComposeHost
 import org.polyfrost.compose.host.ComposeOptions
 import org.polyfrost.compose.host.HostCallbacks
@@ -72,12 +71,8 @@ internal class HudPointerRouter(private val options: ComposeOptions, private val
             stop(scene)
             return
         }
-        if (!active) {
-            active = true
-            HudPointer.routerStarted()
-        }
+        active = true
         val pointer = HudPointer.position()
-        HudPointer.pointerRouted(pointer)
         report(pointer)
         if (!hasLastPointer || pointer != lastPointer) {
             lastPointer = pointer
@@ -97,7 +92,6 @@ internal class HudPointerRouter(private val options: ComposeOptions, private val
         wheel.stop()
         if (!active) return
         active = false
-        HudPointer.routerStopped()
         report(null)
         val hadPointer = hasLastPointer
         hasLastPointer = false
@@ -144,27 +138,6 @@ internal object HudPointer {
 
     private var allowedFrame = -1L
     private var allowed = false
-    private var routers = 0
-    private var notified = false
-    private var notifiedAt = Offset.Zero
-
-    fun routerStarted() {
-        routers++
-    }
-
-    fun routerStopped() {
-        routers = (routers - 1).coerceAtLeast(0)
-        if (routers > 0 || !notified) return
-        notified = false
-        PolyGlassLight.leave()
-    }
-
-    fun pointerRouted(position: Offset) {
-        if (notified && position == notifiedAt) return
-        notified = true
-        notifiedAt = position
-        PolyGlassLight.moveTo(position)
-    }
 
     fun inputAllowedThisFrame(): Boolean {
         val frame = HostEvents.frame

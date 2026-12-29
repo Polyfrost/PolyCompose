@@ -55,10 +55,6 @@ public final class androidx/compose/ui/text/platform/PlatformFont_skikoKt {
 	public static synthetic fun Font-wCLgNak$default (Ljava/lang/String;[BLandroidx/compose/ui/text/font/FontWeight;IILjava/lang/Object;)Landroidx/compose/ui/text/font/Font;
 }
 
-public final class org/polyfrost/compose/backend/BackdropGlassKt {
-	public static final fun drawBackdropGlass-bGhzSjQ (Landroidx/compose/ui/graphics/drawscope/DrawScope;JFFFF)V
-}
-
 public final class org/polyfrost/compose/backend/PolyCanvas : org/polyfrost/compose/backend/PolyDrawCanvas {
 	public static final field $stable I
 	public fun <init> (Lorg/polyfrost/compose/render/PolyRenderer;)V
@@ -567,23 +563,6 @@ public final class org/polyfrost/compose/effect/LiquidVariant : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/compose/effect/LiquidVariant;
 	public static fun values ()[Lorg/polyfrost/compose/effect/LiquidVariant;
-}
-
-public final class org/polyfrost/compose/effect/PolyGlassKt {
-	public static final fun polyGlass-du58o44 (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;FFFLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)Landroidx/compose/ui/Modifier;
-	public static final fun polyGlassGlow-NKG1LGE (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;FFJZLandroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
-	public static final fun polyGlassSplit-PcYyNuk (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;FFFLkotlin/jvm/functions/Function0;FFLkotlin/jvm/functions/Function0;)Landroidx/compose/ui/Modifier;
-	public static synthetic fun polyGlassSplit-PcYyNuk$default (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;FFFLkotlin/jvm/functions/Function0;FFLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
-}
-
-public final class org/polyfrost/compose/effect/PolyGlassLight {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/polyfrost/compose/effect/PolyGlassLight;
-	public final fun getKnown ()Z
-	public final fun getPresence ()F
-	public final fun leave ()V
-	public final fun moveTo-k-4lQ0M (J)V
-	public final fun reset ()V
 }
 
 public final class org/polyfrost/compose/host/BackStack {
@@ -2333,7 +2312,6 @@ public abstract interface class org/polyfrost/compose/render/PolyRenderer {
 	public fun antiAlias (Z)V
 	public fun backdrop (FFFFF)V
 	public fun backdropEffect (FFFFFLorg/polyfrost/compose/render/PolyBackdrop;F)V
-	public fun backdropGlass (FFFFFFFF)V
 	public fun blend (I)Z
 	public fun clipOutRect (FFFF)V
 	public fun clipPath (Lorg/polyfrost/compose/render/PolyPath;Z)V
@@ -2430,7 +2408,6 @@ public final class org/polyfrost/compose/render/PolyRenderer$DefaultImpls {
 	public static fun antiAlias (Lorg/polyfrost/compose/render/PolyRenderer;Z)V
 	public static fun backdrop (Lorg/polyfrost/compose/render/PolyRenderer;FFFFF)V
 	public static fun backdropEffect (Lorg/polyfrost/compose/render/PolyRenderer;FFFFFLorg/polyfrost/compose/render/PolyBackdrop;F)V
-	public static fun backdropGlass (Lorg/polyfrost/compose/render/PolyRenderer;FFFFFFFF)V
 	public static fun blend (Lorg/polyfrost/compose/render/PolyRenderer;I)Z
 	public static fun clipOutRect (Lorg/polyfrost/compose/render/PolyRenderer;FFFF)V
 	public static fun clipPath (Lorg/polyfrost/compose/render/PolyRenderer;Lorg/polyfrost/compose/render/PolyPath;Z)V
@@ -2505,7 +2482,6 @@ public abstract class org/polyfrost/compose/render/PolyTessellator : org/polyfro
 	protected final fun appendDrawBoxes ([F)V
 	public fun backdrop (FFFFF)V
 	public fun backdropEffect (FFFFFLorg/polyfrost/compose/render/PolyBackdrop;F)V
-	public fun backdropGlass (FFFFFFFF)V
 	protected fun backdropSource ()Lorg/polyfrost/compose/render/PolyTessellator$BackdropSource;
 	protected final fun begin (Ljava/lang/Object;ZZ)V
 	public static synthetic fun begin$default (Lorg/polyfrost/compose/render/PolyTessellator;Ljava/lang/Object;ZZILjava/lang/Object;)V

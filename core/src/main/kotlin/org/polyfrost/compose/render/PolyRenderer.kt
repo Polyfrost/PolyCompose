@@ -6,9 +6,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-private const val GLASS_DISPERSION = 0.12f
-private const val GLASS_FROST = 2.5f
-
 public interface PolyRenderer {
     public fun rect(x: Float, y: Float, w: Float, h: Float, color: Int, radius: Float)
 
@@ -119,9 +116,6 @@ public interface PolyRenderer {
     public fun live(x: Float, y: Float, w: Float, h: Float, key: () -> Int, draw: (PolyRenderer) -> Unit): Unit = live(draw)
 
     public fun live(x: Float, y: Float, w: Float, h: Float, key: IntSupplier, draw: (PolyRenderer) -> Unit): Unit = live(x, y, w, h, { key.asInt }, draw)
-
-    public fun backdropGlass(x: Float, y: Float, w: Float, h: Float, radius: Float, band: Float, refraction: Float, alpha: Float): Unit =
-        refractBackdrop(x, y, w, h, radius, band, refraction, GLASS_DISPERSION, GLASS_FROST, alpha)
 
     public fun refractBackdrop(x: Float, y: Float, w: Float, h: Float, radius: Float, band: Float, strength: Float, dispersion: Float, frost: Float, alpha: Float) {}
 
