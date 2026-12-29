@@ -24,6 +24,8 @@ val watermark = HudLayer("mymod:watermark", MyModOptions) { Watermark() }
 
 The options also set animation speed and the messages shown when the UI can't open, and they get called when a scene is created, on every frame, when the pointer moves, when the player switches between keyboard and mouse, and when the screen or layer goes away. `isCapturingInput`, `consumeEscape` and `consumeMouse` let you take input first, for example to record a key for a keybind picker. Inside your content, `LocalComposeOptions.current` gives you the options in use.
 
+From the next release, `isDarkTheme` sets what `isSystemInDarkTheme()` returns in your UI. It's `true` unless you override it, whatever theme the player's system uses. In 3.3.0, `isSystemInDarkTheme()` crashes the screen.
+
 To share a look with other mods, publish your options object and let them pass it. A library can hand out one options object, and every mod that uses it gets the same theme, motion settings and input handling.
 
 ## Global hooks

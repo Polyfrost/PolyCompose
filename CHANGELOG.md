@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Controller scrolling can be rebound with Controlify 4 (Menu: scroll up/down/left/right)
 - API: Screens can override `ComposeScreen.onSceneRebuilding(SceneFailure)` to learn what made their scene fail, and whether it happened during input
 - API: Added `GlHost.HudLayer.failure` and `GlHost.hudFailure`, so a mod can tell that a live part of its HUD layer failed and leave it out
+- API: `ComposeOptions.isDarkTheme` sets what `isSystemInDarkTheme()` returns in your screens and HUDs. It is dark by default
 
 ### Changed
 
@@ -39,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Fixed Compose libraries that convert Java images crashing
 - API: Fixed gaps in filled shapes made from several paths, such as the area under a line chart
 - API: Fixed a crash when a path is added to itself
+- API: Fixed screens and HUDs crashing when they call `isSystemInDarkTheme()`
 - API: Fixed `Dispatchers.Main`, `viewModelScope`, and `collectAsStateWithLifecycle` not working
 - Fixed the game refusing to start when another mod includes Skia
 - API: `OffscreenReadback` now reports that it is not supported with VulkanMod on 1.21.1, where it always failed

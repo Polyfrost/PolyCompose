@@ -18,10 +18,7 @@ import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.scene.ComposeScene
 import com.mojang.blaze3d.platform.InputConstants
 //? if >= 26.3
@@ -48,8 +45,6 @@ import org.polyfrost.compose.host.HostCallbacks
 import org.polyfrost.compose.host.HostErrors
 import org.polyfrost.compose.host.KeyState
 import org.polyfrost.compose.host.LocalUiOversample
-import org.polyfrost.compose.host.LocalMaxDensity
-import org.polyfrost.compose.host.LocalComposeOptions
 import org.polyfrost.compose.host.SceneKind
 import org.polyfrost.compose.host.InputKind
 import org.polyfrost.compose.host.controller.ControllerButton
@@ -68,9 +63,6 @@ import org.polyfrost.compose.minecraft.compat.controlify.SceneSemantics
 import org.polyfrost.compose.minecraft.compat.controlify.SpatialNavigation
 import org.polyfrost.compose.minecraft.platform.GameKeyRouter
 import org.polyfrost.compose.minecraft.platform.HostEvents
-import org.polyfrost.compose.minecraft.platform.HostUriHandler
-import org.polyfrost.compose.minecraft.platform.SystemClipboard
-import org.polyfrost.compose.minecraft.platform.SystemClipboardManager
 import org.polyfrost.compose.minecraft.platform.McKeys
 import org.polyfrost.compose.minecraft.platform.McScreens
 import org.polyfrost.compose.minecraft.platform.McWindow
@@ -401,23 +393,18 @@ abstract class ComposeScreen(
     private fun setContentOn(scene: ComposeScene) {
         val probe = checkNotNull(sceneContextOrNull).pointerProbe
         scene.setContent {
-            // LocalClipboardManager is still provided for code that reads the deprecated local
-            @Suppress("DEPRECATION")
-            CompositionLocalProvider(
-                probe.provided(),
-                LocalClipboardManager provides SystemClipboardManager,
-                LocalClipboard provides SystemClipboard,
-                LocalUriHandler provides HostUriHandler,
-                LocalUiOversample provides uiOversample.floatValue,
-                LocalMaxDensity provides providedMaxDensity(),
-                *wheel.provided(),
-                LocalComposeOptions provides options,
-                LocalTickActivity provides tickActivity,
-                LocalControllerTargets provides actionTargets,
-            ) {
-                val focusManager = LocalFocusManager.current
-                SideEffect { controllerFocus = focusManager }
-                decorate { compose() }
+            ProvideHostLocals(options) {
+                CompositionLocalProvider(
+                    probe.provided(),
+                    LocalUiOversample provides uiOversample.floatValue,
+                    *wheel.provided(),
+                    LocalTickActivity provides tickActivity,
+                    LocalControllerTargets provides actionTargets,
+                ) {
+                    val focusManager = LocalFocusManager.current
+                    SideEffect { controllerFocus = focusManager }
+                    decorate { compose() }
+                }
             }
         }
     }

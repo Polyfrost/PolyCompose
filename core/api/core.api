@@ -731,6 +731,7 @@ public class org/polyfrost/compose/host/ComposeOptions {
 	public fun getMessages ()Lorg/polyfrost/compose/host/HostMessages;
 	public fun getReducedMotion ()Z
 	public fun isCapturingInput ()Z
+	public fun isDarkTheme ()Z
 	public fun onFrame (Ljava/lang/Object;)Z
 	public fun onInputKind (Ljava/lang/Object;Lorg/polyfrost/compose/host/InputKind;)V
 	public fun onInputKind (Ljava/lang/Object;Z)V

@@ -21,6 +21,7 @@ import org.polyfrost.compose.minecraft.platform.McScreens
 import org.polyfrost.compose.minecraft.platform.McWindow
 import org.polyfrost.compose.minecraft.screen.ComposeSceneContextImpl
 import org.polyfrost.compose.minecraft.screen.ComposeSupport
+import org.polyfrost.compose.minecraft.screen.ProvideHostLocals
 import org.polyfrost.compose.minecraft.screen.SceneHandle
 import org.polyfrost.compose.minecraft.screen.ScenePlatformContext
 import org.polyfrost.compose.profile.FrameProfiler
@@ -137,7 +138,9 @@ internal class ProfilerComposeOverlay(private val sampler: LiveSampler) : Overla
             handle = created
             scope = newScope
             dirty = true
-            created.scene.setContent { ProfilerOverlayContent(this, sampler) }
+            created.scene.setContent {
+                ProvideHostLocals(ComposeOptions.Default) { ProfilerOverlayContent(this, sampler) }
+            }
             created
         } catch (t: Throwable) {
             fail(t)
