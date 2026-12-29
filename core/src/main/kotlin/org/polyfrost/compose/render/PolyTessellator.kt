@@ -5278,12 +5278,11 @@ public abstract class PolyTessellator : PolyRenderer {
     }
 
     private fun edgeSide(clip: FloatArray, e: Int, x: Float, y: Float): Float {
-        val n = clip.size / 2
-        val ax = clip[e * 2]
-        val ay = clip[e * 2 + 1]
-        val bx = clip[(e + 1) % n * 2]
-        val by = clip[(e + 1) % n * 2 + 1]
-        return (bx - ax) * (y - ay) - (by - ay) * (x - ax)
+        val a = e * 2
+        val b = if (a + 2 < clip.size) a + 2 else 0
+        val ax = clip[a]
+        val ay = clip[a + 1]
+        return (clip[b] - ax) * (y - ay) - (clip[b + 1] - ay) * (x - ax)
     }
 
     private fun quadInside(clip: RClip): Boolean {
@@ -5459,6 +5458,11 @@ public abstract class PolyTessellator : PolyRenderer {
     }
 
     private fun cutPiece(p: Poly, clip: RClip, out: MutableList<Poly>) {
+        if (clip.rrect && !clip.hard && clip.inner[0] != clip.outer[0]) {
+            val s = clip.safe
+            if (between(p.x, p.size, s[0], s[2])) return cutSides(p, true, clip.box[1], clip.box[3], out)
+            if (between(p.y, p.size, s[5], s[7])) return cutSides(p, false, clip.box[0], clip.box[2], out)
+        }
         var rest = p
         for (e in 0 until clip.outer.size / 2) {
             if (rest.size < 3) return
@@ -5470,6 +5474,26 @@ public abstract class PolyTessellator : PolyRenderer {
             rest = band(rest, clip.inner, e, corners = !clip.rrect) { out.add(covered(it, clip)) }
         }
         if (rest.size >= 3) out.add(covered(rest, clip))
+    }
+
+    private fun between(v: FloatArray, n: Int, from: Float, to: Float): Boolean {
+        for (i in 0 until n) if (v[i] < from || v[i] > to) return false
+        return true
+    }
+
+    private fun cutSides(p: Poly, vertical: Boolean, from: Float, to: Float, out: MutableList<Poly>) {
+        var rest = splitAxis(p, vertical, from - EDGE_REACH, null)
+        if (rest.size >= 3) rest = splitAxis(rest, vertical, to + EDGE_REACH, null, -1f)
+        for (side in 0 until 2) {
+            if (rest.size < 3) return
+            val edge = poly()
+            rest = if (side == 0) splitAxis(rest, vertical, from + EDGE_REACH, edge) else splitAxis(rest, vertical, to - EDGE_REACH, edge, -1f)
+            if (edge.size < 3) continue
+            val at = if (vertical) edge.y else edge.x
+            for (i in 0 until edge.size) edge.c[i] = coverColor(edge.c[i], (min(at[i] - from, to - at[i]) + EDGE_REACH).coerceIn(0f, 1f), batchPremul)
+            out.add(edge)
+        }
+        if (rest.size >= 3) out.add(rest)
     }
 
     private fun covered(p: Poly, clip: RClip): Poly {
@@ -5621,6 +5645,7 @@ public abstract class PolyTessellator : PolyRenderer {
         private const val MAX_PATH_MESH_VERTICES = 16384
         private const val TIGHT_GAP = 1.25f
         private const val TOUCHING = 0.01f
+        private const val EDGE_REACH = 0.5f
         private const val CLOSE = 0.2f
         private const val CONTACT_NONE = 0
         private const val CONTACT_EDGE = 1
