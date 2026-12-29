@@ -173,6 +173,8 @@ object GlHost {
 
     fun drawHudGl(draw: (RenderContext, RenderContext?) -> Unit): Boolean = hud.draw(draw)
 
+    val hudFailure: Throwable? get() = hud.failure
+
     private var glScreen: ((RenderContext) -> Unit)? = null
     private var glScreenDirty = false
     private var glBlurAlpha = 0f
@@ -629,9 +631,11 @@ object GlHost {
     private val liveReads = SnapshotStateObserver { it() }.also { it.start() }
 
     class HudLayer internal constructor(name: String) {
-        /** Why the last [draw] or [blit] failed, or null if it worked. Live parts run in [blit], so check after both. */
-        var failure: Throwable? = null
-            private set
+        /** What the layer's content last threw in [draw] or [blit], or null once it could be painted. Live parts run in [blit], so check after both. */
+        val failure: Throwable? get() = drawFailure ?: paintFailure
+
+        private var drawFailure: Throwable? = null
+        private var paintFailure: Throwable? = null
 
         private var target: RenderTarget? = null
         private var frame: GlRenderer? = null
@@ -651,8 +655,8 @@ object GlHost {
                 val vanillaFrame = frame ?: return
                 guiGraphics.flush()
                 runCatching { vanillaFrame.drawVanilla(McWindow.viewportWidth(), McWindow.viewportHeight(), topDown = false) }
-                    .onSuccess { failure = null }
-                    .onFailure { failed("GlHost.blitHud() error", it) }
+                    .onSuccess { paintFailure = null }
+                    .onFailure { paintFailed("GlHost.blitHud() error", it) }
                 return
             }
             *///?}
@@ -742,16 +746,16 @@ object GlHost {
             fresh = false
             val generation = McItemAtlas.contentGeneration
             if (generation != atlasGeneration && !GlRenderer.Layer.samplesAtlas(stableLayer, volatileLayer)) atlasGeneration = generation
-            if (!liveStale && generation == atlasGeneration && (wasFresh || !GlRenderer.Layer.dirty(stableLayer, volatileLayer))) return
+            if (paintFailure == null && !liveStale && generation == atlasGeneration && (wasFresh || !GlRenderer.Layer.dirty(stableLayer, volatileLayer))) return
             val fbo = RenderTargetFbo.getFboId(rt)
             if (fbo <= 0) return
             atlasGeneration = generation
             gl.capture()
             try {
                 paint(fbo, rt.width, rt.height)
-                failure = null
+                paintFailure = null
             } catch (e: Throwable) {
-                failed("GlHost.blitHud() error", e)
+                paintFailed("GlHost.blitHud() error", e)
             } finally {
                 gl.restore()
             }
@@ -766,23 +770,28 @@ object GlHost {
                 val h = McWindow.viewportHeight()
                 if (w > 0 && h > 0) {
                     if (GLX.useFbo()) {
-                        cache.draw(fbo, w, h, stableLayer, volatileLayer, liveStale, reads)
+                        cache.draw(fbo, w, h, stableLayer, volatileLayer, liveStale || paintFailure != null, reads)
                     } else {
                         cache.invalidate()
                         GlRenderer.Layer.draw(fbo, w, h, topDown = false, clear = false, stableLayer, volatileLayer)
                     }
-                    failure = null
+                    paintFailure = null
                 }
             } catch (e: Throwable) {
-                failed("GlHost.blitHud() error", e)
+                paintFailed("GlHost.blitHud() error", e)
             } finally {
                 gl.restore()
             }
         }
         *///?}
 
-        private fun failed(message: String, error: Throwable) {
-            failure = error
+        private fun drawFailed(message: String, error: Throwable) {
+            drawFailure = error
+            HostErrors.warn(message, error)
+        }
+
+        private fun paintFailed(message: String, error: Throwable) {
+            paintFailure = error
             HostErrors.warn(message, error)
         }
 
@@ -825,8 +834,8 @@ object GlHost {
             //? if < 1.21.4 && > 1.8.9 {
             /*if (vanillaPipeline) {
                 frame = runCatching { GlRenderer().also { draw(RenderContext(it), null) } }
-                    .onSuccess { failure = null }
-                    .onFailure { failed("GlHost.drawHudGl() error", it) }
+                    .onSuccess { drawFailure = null }
+                    .onFailure { drawFailed("GlHost.drawHudGl() error", it) }
                     .getOrNull()
                 return frame != null
             }
@@ -841,10 +850,10 @@ object GlHost {
                 volatileLayer.take(volatile)
                 cache.touch()
                 layersReady = true
-                failure = null
+                drawFailure = null
                 return true
             } catch (e: Throwable) {
-                failed("GlHost.drawHudGl() error", e)
+                drawFailed("GlHost.drawHudGl() error", e)
                 return false
             } finally {
                 gl.restore()
@@ -853,6 +862,7 @@ object GlHost {
             val rt = resolveTarget() ?: return true
             val fbo = RenderTargetFbo.getFboId(rt)
             if (fbo <= 0) return true
+            var taken = false
             gl.capture()
             try {
                 val stable = reuse(stableRenderer).also { stableRenderer = it }
@@ -860,13 +870,15 @@ object GlHost {
                 draw(RenderContext(stable), RenderContext(volatile))
                 stableLayer.take(stable)
                 volatileLayer.take(volatile)
+                taken = true
+                drawFailure = null
                 paint(fbo, rt.width, rt.height)
                 fresh = true
-                failure = null
+                paintFailure = null
                 atlasGeneration = McItemAtlas.contentGeneration
                 return true
             } catch (e: Throwable) {
-                failed("GlHost.drawHudGl() error", e)
+                if (taken) paintFailed("GlHost.drawHudGl() error", e) else drawFailed("GlHost.drawHudGl() error", e)
                 return false
             } finally {
                 gl.restore()
