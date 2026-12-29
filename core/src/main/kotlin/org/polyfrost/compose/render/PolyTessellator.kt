@@ -987,10 +987,12 @@ public abstract class PolyTessellator : PolyRenderer {
         val tx = state.tx
         val ty = state.ty
         val w = PolyGlyphPage.WHITE_UV
-        for (i in solid.indices) vertex(xy[i * 2] + tx, xy[i * 2 + 1] + ty, w, w, if (solid[i]) c else clear)
+        val cover = mesh.cover
+        if (cover == null) for (i in solid.indices) vertex(xy[i * 2] + tx, xy[i * 2 + 1] + ty, w, w, if (solid[i]) c else clear)
+        else for (i in cover.indices) vertex(xy[i * 2] + tx, xy[i * 2 + 1] + ty, w, w, mulAlpha(c, cover[i] / 255f))
     }
 
-    private class PathMesh(val xy: FloatArray, val solid: BooleanArray, val convex: Boolean) {
+    private class PathMesh(val xy: FloatArray, val solid: BooleanArray, val cover: IntArray?, val convex: Boolean) {
         var l = Float.MAX_VALUE
         var t = Float.MAX_VALUE
         var r = -Float.MAX_VALUE
@@ -1038,17 +1040,22 @@ public abstract class PolyTessellator : PolyRenderer {
 
     private var recording = false
     private var recXy = FloatArray(256)
-    private var recSolid = BooleanArray(128)
+    private var recCover = IntArray(128)
     private var recCount = 0
 
     private fun record(x: Float, y: Float, color: Int) {
-        if (recCount == recSolid.size) {
-            recSolid = recSolid.copyOf(recCount * 2)
+        if (recCount == recCover.size) {
+            recCover = recCover.copyOf(recCount * 2)
             recXy = recXy.copyOf(recCount * 4)
         }
         recXy[recCount * 2] = x
         recXy[recCount * 2 + 1] = y
-        recSolid[recCount++] = color ushr 24 != 0
+        recCover[recCount++] = color ushr 24
+    }
+
+    private fun hasPartialCover(): Boolean {
+        for (i in 0 until recCount) if (recCover[i] in 1..254) return true
+        return false
     }
 
     private fun pathMesh(path: PolyPath): PathMesh {
@@ -1074,7 +1081,8 @@ public abstract class PolyTessellator : PolyRenderer {
             s.ty = ty
             s.alpha = alpha
         }
-        val mesh = PathMesh(recXy.copyOf(recCount * 2), recSolid.copyOf(recCount), convex)
+        val cover = if (hasPartialCover()) recCover.copyOf(recCount) else null
+        val mesh = PathMesh(recXy.copyOf(recCount * 2), BooleanArray(recCount) { recCover[it] != 0 }, cover, convex)
         if (recCount <= MAX_PATH_MESH_VERTICES) pathMeshes[PathKey().also { it.set(path.snapshot(), s.sx, s.sy, antiAliased) }] = mesh
         return mesh
     }
@@ -1092,6 +1100,15 @@ public abstract class PolyTessellator : PolyRenderer {
         val parent = IntArray(n) { -1 }
         val outside = IntArray(n)
         val eo = path.evenOdd
+        for (i in 0 until n) {
+            for (j in 0 until i) {
+                if (!eo && (area[i] > 0f) == (area[j] > 0f)) continue
+                val smaller = if (abs(area[i]) <= abs(area[j])) i else j
+                if (contact(loops[smaller], loops[i + j - smaller]) != CONTACT_OVERLAP) continue
+                fillRegion(region(loops, eo, difference = false), color)
+                return false
+            }
+        }
         fun own(i: Int) = if (eo || area[i] > 0f) 1 else -1
         for (i in 0 until n) {
             for (j in 0 until n) {
@@ -1112,10 +1129,103 @@ public abstract class PolyTessellator : PolyRenderer {
         for (i in 0 until n) {
             if (!outer[i]) continue
             val h = holes[i]
-            if (h == null) fillPolygonPx(loops[i], loops[i].size / 2, color, convex = false)
-            else fillWithHoles(loops, area, i, h, color)
+            when {
+                h == null -> fillPolygonPx(loops[i], loops[i].size / 2, color, convex = false)
+                anyContact(loops, h) -> fillRegion(region((h + i).map { loops[it] }, eo, difference = false), color)
+                else -> fillWithHoles(loops, area, i, h, color)
+            }
         }
         return false
+    }
+
+    private fun anyContact(loops: List<FloatArray>, among: List<Int>): Boolean =
+        among.indices.any { a -> (0 until a).any { b -> contact(loops[among[a]], loops[among[b]]) != CONTACT_NONE } }
+
+    private fun contact(p: FloatArray, q: FloatArray): Int {
+        if (minOf(p, 0) > maxOf(q, 0) + TOUCHING || minOf(q, 0) > maxOf(p, 0) + TOUCHING) return CONTACT_NONE
+        if (minOf(p, 1) > maxOf(q, 1) + TOUCHING || minOf(q, 1) > maxOf(p, 1) + TOUCHING) return CONTACT_NONE
+        val n = p.size / 2
+        for (i in 0 until n) {
+            val j = (i + 1) % n
+            if (crossesLoop(p[i * 2], p[i * 2 + 1], p[j * 2], p[j * 2 + 1], q)) return CONTACT_OVERLAP
+        }
+        var touching = false
+        var inside = false
+        var outside = false
+        for (i in 0 until n) {
+            val j = (i + 1) % n
+            for (half in 0..1) {
+                val x = if (half == 0) p[i * 2] else (p[i * 2] + p[j * 2]) / 2f
+                val y = if (half == 0) p[i * 2 + 1] else (p[i * 2 + 1] + p[j * 2 + 1]) / 2f
+                when {
+                    nearPolyline(x, y, q, TOUCHING) -> touching = true
+                    pointInLoop(q, x, y) -> inside = true
+                    else -> outside = true
+                }
+            }
+        }
+        for (i in q.indices step 2) if (!touching && nearPolyline(q[i], q[i + 1], p, TOUCHING)) touching = true
+        return when {
+            !touching -> CONTACT_NONE
+            inside || !outside -> CONTACT_OVERLAP
+            else -> CONTACT_EDGE
+        }
+    }
+
+    private fun crossesLoop(ax: Float, ay: Float, bx: Float, by: Float, q: FloatArray): Boolean {
+        val ex = bx - ax
+        val ey = by - ay
+        val reach = TOUCHING * length(ex, ey)
+        val n = q.size / 2
+        for (i in 0 until n) {
+            val cx = q[i * 2] - ax
+            val cy = q[i * 2 + 1] - ay
+            val dx = q[(i + 1) % n * 2] - ax
+            val dy = q[(i + 1) % n * 2 + 1] - ay
+            val c = ex * cy - ey * cx
+            val d = ex * dy - ey * dx
+            if (!(c > reach && d < -reach) && !(c < -reach && d > reach)) continue
+            val fx = dx - cx
+            val fy = dy - cy
+            val near = TOUCHING * length(fx, fy)
+            val a = fy * cx - fx * cy
+            val b = fx * (ey - cy) - fy * (ex - cx)
+            if ((a > near && b < -near) || (a < -near && b > near)) return true
+        }
+        return false
+    }
+
+    private fun fillRegion(g: Region, color: Int) {
+        val b = g.bounds
+        polyUsed = 0
+        val box = poly()
+        box.add(b[0], b[1], 0f, 0f, color)
+        box.add(b[2], b[1], 0f, 0f, color)
+        box.add(b[2], b[3], 0f, 0f, color)
+        box.add(b[0], b[3], 0f, 0f, color)
+        val out = clipA
+        out.clear()
+        if (antiAliased) {
+            cutRegion(box, g, out)
+        } else {
+            for (piece in g.pieces) {
+                var p = box
+                for (line in piece.outer) p = split(p, line, 0, null)
+                for (line in piece.cover) p = split(p, line, 0, null)
+                out.add(p)
+            }
+        }
+        for (p in out) {
+            for (i in 0 until p.size) {
+                p.x[i] = round(p.x[i] * REGION_GRID) / REGION_GRID
+                p.y[i] = round(p.y[i] * REGION_GRID) / REGION_GRID
+            }
+            val o = p.size - 1
+            for (i in 0 until o - 1 step 2) {
+                val k = min(i + 2, o - 1)
+                quadVerts(p.x[o], p.y[o], 0f, 0f, p.c[o], p.x[i], p.y[i], 0f, 0f, p.c[i], p.x[i + 1], p.y[i + 1], 0f, 0f, p.c[i + 1], p.x[k], p.y[k], 0f, 0f, p.c[k])
+            }
+        }
     }
 
     private fun fillWithHoles(loops: List<FloatArray>, area: FloatArray, o: Int, holes: List<Int>, color: Int) {
@@ -1132,7 +1242,7 @@ public abstract class PolyTessellator : PolyRenderer {
         }
         val cw = area[o] > 0f
         var merged = ring(loops[o], if (cw) 1f else -1f).let { if (cw) it else reversed(it) }
-        for (h in holes.sortedBy { minX(loops[it]) }) {
+        for (h in holes.sortedBy { minOf(loops[it], 0) }) {
             val p = loops[h]
             val inner = ring(p, if (area[h] > 0f) -1f else 1f)
             if (antiAliased) {
@@ -1189,9 +1299,15 @@ public abstract class PolyTessellator : PolyRenderer {
         return false
     }
 
-    private fun minX(p: FloatArray): Float {
+    private fun minOf(p: FloatArray, axis: Int): Float {
         var m = Float.MAX_VALUE
-        for (i in p.indices step 2) m = min(m, p[i])
+        for (i in axis until p.size step 2) m = min(m, p[i])
+        return m
+    }
+
+    private fun maxOf(p: FloatArray, axis: Int): Float {
+        var m = -Float.MAX_VALUE
+        for (i in axis until p.size step 2) m = max(m, p[i])
         return m
     }
 
@@ -5481,8 +5597,13 @@ public abstract class PolyTessellator : PolyRenderer {
         private const val MAX_PATH_MESHES = 64
         private const val MAX_PATH_MESH_VERTICES = 16384
         private const val TIGHT_GAP = 1.25f
+        private const val TOUCHING = 0.01f
+        private const val CONTACT_NONE = 0
+        private const val CONTACT_EDGE = 1
+        private const val CONTACT_OVERLAP = 2
         private const val ALIGN_EPSILON = 1e-3f
         private const val MAX_REGIONS = 16
+        private const val REGION_GRID = 256f
         private const val SIDE_TOP = 0
         private const val SIDE_RIGHT = 1
         private const val SIDE_BOTTOM = 2
