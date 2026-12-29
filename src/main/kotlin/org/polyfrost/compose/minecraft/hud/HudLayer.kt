@@ -1,10 +1,14 @@
 package org.polyfrost.compose.minecraft.hud
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.movableContentOf
+import androidx.lifecycle.Lifecycle.State
 import java.util.concurrent.atomic.AtomicInteger
 import org.polyfrost.compose.host.ComposeOptions
+import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.platform.McWindow
 import org.polyfrost.compose.minecraft.platform.RenderThread
+import org.polyfrost.compose.minecraft.screen.SceneOwner
 import org.polyfrost.compose.minecraft.screen.positiveOrOne
 
 //? if > 1.8.9 {
@@ -56,6 +60,10 @@ open class HudLayer(
     internal val sharedScene: SharedHudScene
         get() = resolvedSharedScene ?: SharedHudScene.of(options).also { resolvedSharedScene = it }
 
+    internal var owner = SceneOwner()
+        private set
+    private var drawnFrame = 0L
+
     internal val slot = HudSlot(this, order)
     private var isolatedScene: IsolatedHudScene? = null
 
@@ -76,33 +84,71 @@ open class HudLayer(
         options.Decorate(this, content)
     }
 
+    private val placedContent = movableContentOf { decorate { content() } }
+
     @Composable
     internal fun LayerContent() {
-        decorate { content() }
+        placedContent()
     }
 
     //? if > 1.8.9 {
     fun draw(graphics: GuiGraphicsExtractor): Boolean {
         if (!drawable()) return false
         drawSeq = HudInput.nextDrawSeq()
-        return if (joinShared()) sharedScene.draw(slot, graphics) else isolatedScene().draw(graphics)
+        val joined = joinShared()
+        if (!resume()) return false
+        return if (joined) sharedScene.draw(slot, graphics) else isolatedScene().draw(graphics)
     }
     //?} else {
     /*
     fun draw(): Boolean {
         if (!drawable()) return false
         drawSeq = HudInput.nextDrawSeq()
-        return if (joinShared()) sharedScene.draw(slot) else isolatedScene().draw()
+        val joined = joinShared()
+        if (!resume()) return false
+        return if (joined) sharedScene.draw(slot) else isolatedScene().draw()
     }
     *///?}
 
     override fun close() {
         closed = true
         RenderThread.execute {
-            closeIsolated()
-            sharedScene.detach(slot)
+            owner.close {
+                closeIsolated()
+                sharedScene.detach(slot)
+            }
         }
     }
+
+    internal fun replaceOwner(): SceneOwner {
+        val failed = owner
+        owner = failed.afterFailure()
+        return failed
+    }
+
+    private fun resume(): Boolean {
+        drawnFrame = HostEvents.frame
+        if (owner.state == State.RESUMED) return true
+        HudWatch.add(this)
+        return moveOwner(State.RESUMED)
+    }
+
+    internal fun pauseIfIdle(now: Long): Boolean {
+        val drawn = HostEvents.frame - drawnFrame <= IDLE_FRAMES || now - slot.calledAt < HudPointer.INPUT_STALE_NANOS
+        if (visible && !closed && drawn) return false
+        stopInput()
+        moveOwner(State.CREATED)
+        return true
+    }
+
+    private fun moveOwner(state: State): Boolean =
+        try {
+            owner.moveTo(state)
+            true
+        } catch (t: Throwable) {
+            if (slot.attached) sharedScene.fail(t) else isolatedScene().fail(t)
+            false
+        }
 
     private fun drawable(): Boolean {
         if (closed) {
@@ -156,6 +202,7 @@ open class HudLayer(
 
     companion object {
         private val REGISTRATIONS = AtomicInteger()
+        private const val IDLE_FRAMES = 5L
 
         @JvmStatic
         var shared: Boolean = System.getProperty("polycompose.hud.shared")?.toBoolean() ?: true

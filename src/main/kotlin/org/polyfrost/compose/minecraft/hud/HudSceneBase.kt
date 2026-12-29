@@ -21,6 +21,7 @@ import org.polyfrost.compose.minecraft.screen.ProvideHostLocals
 import org.polyfrost.compose.minecraft.screen.SceneBack
 import org.polyfrost.compose.minecraft.screen.SceneFrames
 import org.polyfrost.compose.minecraft.screen.SceneHandle
+import org.polyfrost.compose.minecraft.screen.SceneOwner
 import org.polyfrost.compose.profile.FrameProfiler
 import org.polyfrost.compose.profile.ProfileHost
 import org.polyfrost.compose.profile.ProfilePhase
@@ -52,7 +53,7 @@ internal abstract class HudSceneBase(private val key: String, protected val opti
 
     protected abstract fun ensureScene(): SceneHandle?
 
-    protected abstract fun fail(cause: Throwable)
+    abstract fun fail(cause: Throwable)
 
     protected open fun afterFrame(now: Long) {
         if (failures > 0 && now - builtAt > HEALTHY_NANOS) failures = 0
@@ -117,8 +118,9 @@ internal abstract class HudSceneBase(private val key: String, protected val opti
         }
     }
 
-    protected fun openScene(content: @Composable () -> Unit): SceneHandle? =
+    protected fun openScene(owner: SceneOwner, content: @Composable () -> Unit): SceneHandle? =
         try {
+            text.back = SceneBack(owner)
             HostCallbacks.call(options, "ComposeOptions.onSceneCreated", Unit) { options.onSceneCreated(this, SceneKind.HudLayer) }
             val created = SceneHandle.create(text, options, frames.onInvalidation) { dirty = true }
             handle = created

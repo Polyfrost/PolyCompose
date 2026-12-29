@@ -20,6 +20,7 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.scene.ComposeScene
+import androidx.lifecycle.Lifecycle
 import com.mojang.blaze3d.platform.InputConstants
 //? if >= 26.3
 import org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode
@@ -165,6 +166,8 @@ abstract class ComposeScreen(
 
     private var sceneContextOrNull: SceneContext? = null
 
+    private var nextOwner: SceneOwner? = null
+
     private var showing = false
 
     internal val isShowing: Boolean get() = showing
@@ -190,7 +193,7 @@ abstract class ComposeScreen(
     }
 
     private inline fun <T> withScene(input: Boolean = false, block: (ComposeScene) -> T): T? {
-        val handle = sceneHandle ?: return null
+        val handle = sceneHandle?.takeUnless { it.closed } ?: return null
         val scene = liveScene() ?: return null
         val wasShowing = showing
         val outer = busyScene
@@ -243,7 +246,11 @@ abstract class ComposeScreen(
     protected open fun onSceneRebuilding() {}
 
     private fun ensureScene(): ComposeScene? {
-        if (sceneFailure != null) closeSceneQuietly()
+        if (sceneFailure != null) {
+            val recovered = sceneContextOrNull?.owner?.afterFailure()
+            closeSceneQuietly()
+            nextOwner = recovered
+        }
         sceneHandle?.let { return it.scene }
         if (!ComposeSupport.isAvailable) return null
         val created = try {
@@ -259,6 +266,8 @@ abstract class ComposeScreen(
     }
 
     private fun closeSceneQuietly() {
+        nextOwner?.close {}
+        nextOwner = null
         val handle = sceneHandle ?: return
         val sceneContext = sceneContextOrNull
         sceneHandle = null
@@ -282,6 +291,8 @@ abstract class ComposeScreen(
     }
 
     private fun closeScene(handle: SceneHandle, sceneContext: SceneContext?) {
+        val owner = sceneContext?.owner
+        owner?.destroy()
         try {
             sceneContext?.close()
         } catch (t: Throwable) {
@@ -289,13 +300,33 @@ abstract class ComposeScreen(
         } finally {
             handle.close()
         }
+        owner?.clear()
+    }
+
+    private fun syncLifecycle() {
+        val owner = sceneContextOrNull?.owner ?: return
+        val state = when {
+            showing && coveredBy == null -> Lifecycle.State.RESUMED
+
+            showing -> Lifecycle.State.STARTED
+
+            //? if = 1.8.9
+            //detachedWatch != null -> Lifecycle.State.RESUMED
+            else -> Lifecycle.State.CREATED
+        }
+        try {
+            owner.moveTo(state)
+        } catch (t: Throwable) {
+            poisonScene(SceneFailure(t, duringInput = false))
+        }
     }
 
     private fun createScene(): SceneHandle {
-        val sceneContext = SceneContext({ showing }, { clearsFocusOnOutsideClick }, ::scaledDensity)
+        val sceneContext = SceneContext(nextOwner ?: SceneOwner(), { showing }, { clearsFocusOnOutsideClick }, ::scaledDensity)
         val semantics = if (ControllerBridge.tracksSemantics) SceneSemantics() else null
         val handle = SceneHandle.create(semantics?.wrap(sceneContext) ?: sceneContext, options, frames.onInvalidation) { sceneDirty = true }
         sceneContextOrNull = sceneContext
+        nextOwner = null
         controllerSemantics = semantics
         HostCallbacks.call(options, "ComposeOptions.onSceneCreated", Unit) { options.onSceneCreated(this, SceneKind.Screen) }
         return handle
@@ -366,7 +397,7 @@ abstract class ComposeScreen(
         cachedSurfaceScale = -1f
         uiOversample.floatValue = surfaceScale()
 
-        if (!bindContent()) {
+        if (!bindRecoveredContent()) {
             closeWithMessage(options.messages.failedToStart)
             return
         }
@@ -381,6 +412,7 @@ abstract class ComposeScreen(
         }
         showing = true
         sceneContextOrNull?.sync()
+        syncLifecycle()
     }
 
     private fun bindContent(): Boolean {
@@ -391,12 +423,23 @@ abstract class ComposeScreen(
         return true
     }
 
+    private fun bindRecoveredContent(): Boolean {
+        if (bindContent()) return true
+        val failure = sceneFailure ?: return false
+        if (sceneContextOrNull?.owner?.recovered != true) return false
+        onSceneRebuilding(failure)
+        return ensureScene() != null && bindContent()
+    }
+
     private fun setContentOn(scene: ComposeScene) {
-        val probe = checkNotNull(sceneContextOrNull).pointerProbe
+        val sceneContext = checkNotNull(sceneContextOrNull)
+        val probe = sceneContext.pointerProbe
+        val owner = sceneContext.owner
         scene.setContent {
             ProvideHostLocals(options) {
                 CompositionLocalProvider(
                     probe.provided(),
+                    owner.savedValues(),
                     LocalUiOversample provides uiOversample.floatValue,
                     *wheel.provided(),
                     LocalTickActivity provides tickActivity,
@@ -616,6 +659,7 @@ abstract class ComposeScreen(
         *///?}
         showing = false
         sceneContextOrNull?.sync()
+        syncLifecycle()
         ComposeSceneContextImpl.resetPointerIcon()
         wheel.stop()
         releaseHeldInput()
@@ -634,6 +678,7 @@ abstract class ComposeScreen(
         wheel.stop()
         releaseHeldInput()
         if (coverWatch == null) coverWatch = HostEvents.onClientTick { checkCover() }
+        syncLifecycle()
     }
 
     private var keyboardArea: Rect? = null
@@ -671,7 +716,7 @@ abstract class ComposeScreen(
         val current = McScreens.current()
         if (overlay != null && current === overlay) return
         uncover()
-        if (current !== this && showing) hide()
+        if (current !== this && showing) hide() else syncLifecycle()
     }
 
     private fun isPresented(): Boolean {
@@ -802,11 +847,12 @@ abstract class ComposeScreen(
         sceneRebuilds++
         onSceneRebuilding(failure)
         val rebuilt = ensureScene()
-        if (rebuilt == null || !bindContent()) {
+        if (rebuilt == null || !bindRecoveredContent()) {
             closeSceneQuietly()
             closeWithMessage(ComposeSupport.unavailableReason(options.messages) ?: options.messages.renderError)
             return false
         }
+        syncLifecycle()
         sceneDirty = true
         hasLastPointer = false
         return true
@@ -819,6 +865,15 @@ abstract class ComposeScreen(
     private var detachedRatio = 0f
     private var detachedRevision = -1
     private var detachedFailed = false
+    private var detachedOn = 0L
+    private var detachedWatch: AutoCloseable? = null
+
+    private fun checkDetached() {
+        if (HostEvents.frame - detachedOn <= DETACHED_IDLE_FRAMES || System.nanoTime() - detachedAt < DETACHED_ACTIVITY_NANOS) return
+        detachedWatch?.close()
+        detachedWatch = null
+        syncLifecycle()
+    }
 
     fun drawDetached(fbo: Int, width: Int, height: Int, scale: Float, pointerX: Float, pointerY: Float) {
         cachedSurfaceScale = -1f
@@ -861,6 +916,9 @@ abstract class ComposeScreen(
             withScene(input = true) { it.sendPointer(PointerEventType.Exit, pointer) }
         }
         detachedAt = System.nanoTime()
+        detachedOn = HostEvents.frame
+        if (detachedWatch == null) detachedWatch = HostEvents.onClientTick(::checkDetached)
+        syncLifecycle()
         tickActivity.resume()
         val handle = sceneHandle
         withScene {
@@ -1763,6 +1821,9 @@ abstract class ComposeScreen(
         const val MAX_SCENE_REBUILDS = 3
 
         const val DETACHED_ACTIVITY_NANOS = 250_000_000L
+
+        //? if = 1.8.9
+        //const val DETACHED_IDLE_FRAMES = 5L
 
         const val MAX_FOCUS_TRAIL = 32
 

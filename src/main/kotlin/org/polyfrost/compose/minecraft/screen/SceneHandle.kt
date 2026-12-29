@@ -26,6 +26,9 @@ internal class SceneHandle private constructor(
     private val failure: AtomicReference<Throwable?>,
     private val dispatcher: SceneDispatcher,
 ) : AutoCloseable {
+    var closed = false
+        private set
+
     private var appliedW = -1
     private var appliedH = -1
     private var appliedDensity = 0f
@@ -64,6 +67,8 @@ internal class SceneHandle private constructor(
     }
 
     override fun close() {
+        closed = true
+        OpenScenes.remove(this)
         try {
             scene.close()
         } catch (t: Throwable) {
@@ -106,7 +111,7 @@ internal class SceneHandle private constructor(
                 runCatching { recomposer.close() }.exceptionOrNull()?.let(t::addSuppressed)
                 throw t
             }
-            return SceneHandle(scene, recomposer, failure, dispatcher)
+            return SceneHandle(scene, recomposer, failure, dispatcher).also(OpenScenes::add)
         }
     }
 }

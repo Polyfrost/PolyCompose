@@ -18,6 +18,7 @@ import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.screen.ComposeSupport
 import org.polyfrost.compose.minecraft.screen.SceneBack
 import org.polyfrost.compose.minecraft.screen.SceneHandle
+import org.polyfrost.compose.minecraft.screen.SceneOwner
 import org.polyfrost.compose.profile.ProfilePhase
 import org.polyfrost.compose.profile.measure
 
@@ -112,6 +113,7 @@ internal class SharedHudScene private constructor(options: ComposeOptions) :
         if (!slot.attached) return
         slot.attached = false
         slot.shown = false
+        slot.layer.owner.keepValues()
         if (raised === slot) raise(null)
         slots.remove(slot)
         attachedSlots.remove(slot)
@@ -134,7 +136,7 @@ internal class SharedHudScene private constructor(options: ComposeOptions) :
     private fun attach(slot: HudSlot) {
         if (slot.attached) return
         slot.attached = true
-        slot.back = SceneBack()
+        slot.back = SceneBack(slot.layer.owner)
         slots.add(slot)
         attachedSlots.add(slot)
         dirty = true
@@ -298,7 +300,7 @@ internal class SharedHudScene private constructor(options: ComposeOptions) :
     override fun ensureScene(): SceneHandle? {
         handle?.let { return it }
         if (!ComposeSupport.isAvailable) return null
-        return openScene {
+        return openScene(SceneOwner()) {
             CompositionLocalProvider(*pointer.wheel.provided()) {
                 for (slot in slots.sortedWith(slotOrder)) {
                     key(slot) { slot.Host() }
@@ -333,7 +335,9 @@ internal class SharedHudScene private constructor(options: ComposeOptions) :
         recovering = true
         lastAdmitted = null
         raise(null)
+        val owners = ArrayList<SceneOwner>()
         for (slot in slots.toList()) {
+            owners += slot.layer.replaceOwner()
             if (slot !== suspect) slot.probationUntil = until
             slot.attached = false
             slot.shown = false
@@ -341,7 +345,9 @@ internal class SharedHudScene private constructor(options: ComposeOptions) :
         }
         slots.clear()
         attachedSlots.clear()
+        for (owner in owners) owner.destroy()
         releaseScene()
+        for (owner in owners) owner.clear()
     }
 
     override fun releaseScene() {

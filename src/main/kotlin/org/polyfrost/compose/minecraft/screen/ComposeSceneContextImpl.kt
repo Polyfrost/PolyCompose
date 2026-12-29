@@ -328,10 +328,10 @@ private class PlatformImpl : PlatformContext by PlatformContext.Empty() {
 }
 
 @OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
-internal open class ScenePlatformContext : PlatformContext by ComposeSceneContextImpl.platformContext {
+internal open class ScenePlatformContext(var back: SceneBack = SceneBack(SceneOwner())) : PlatformContext by ComposeSceneContextImpl.platformContext {
     final override val windowInfo: WindowInfoImpl = WindowInfoImpl()
 
-    val back = SceneBack()
+    val owner: SceneOwner get() = back.owner
 
     final override val architectureComponentsOwner: PlatformArchitectureComponentsOwner get() = back
 
@@ -342,10 +342,11 @@ internal open class ScenePlatformContext : PlatformContext by ComposeSceneContex
 
 @OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
 internal class SceneContext(
+    owner: SceneOwner,
     private val isShowing: () -> Boolean,
     private val clearsFocus: () -> Boolean,
     density: () -> Float,
-) : ScenePlatformContext() {
+) : ScenePlatformContext(SceneBack(owner)) {
     override val viewConfiguration: ViewConfiguration = ScaledViewConfiguration(density)
 
     override val isClearFocusOnMouseDownEnabled: Boolean get() = clearsFocus()

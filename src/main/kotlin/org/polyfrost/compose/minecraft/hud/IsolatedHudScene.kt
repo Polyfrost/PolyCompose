@@ -43,6 +43,7 @@ internal class IsolatedHudScene(private val layer: HudLayer) : HudSceneBase("hud
     }
 
     override fun close() {
+        layer.owner.keepValues()
         releaseScene()
         surface.close()
     }
@@ -58,10 +59,12 @@ internal class IsolatedHudScene(private val layer: HudLayer) : HudSceneBase("hud
         handle?.let { return it }
         if (failures > 0 && System.nanoTime() - retryAt < 0) return null
         if (!ComposeSupport.isAvailable) return null
-        return openScene {
+        val owner = layer.owner
+        return openScene(owner) {
             CompositionLocalProvider(
                 *pointer.wheel.provided(),
                 LocalTickActivity provides tickActivity,
+                owner.savedValues(),
             ) {
                 layer.LayerContent()
             }
@@ -72,7 +75,7 @@ internal class IsolatedHudScene(private val layer: HudLayer) : HudSceneBase("hud
         failures++
         retryAt = System.nanoTime() + retryDelayNanos(failures)
         HostErrors.error("Compose HUD layer '${layer.id}' (${layer.ownerName}) failed; it will be rebuilt after a delay", cause, LOGGER)
-        releaseScene()
+        layer.replaceOwner().close { releaseScene() }
     }
 
     private companion object {

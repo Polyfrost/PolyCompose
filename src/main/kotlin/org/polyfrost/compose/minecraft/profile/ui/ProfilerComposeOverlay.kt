@@ -2,6 +2,7 @@
 
 package org.polyfrost.compose.minecraft.profile.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
@@ -9,6 +10,7 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.scene.SingleComposeSceneRenderingScope
+import androidx.lifecycle.Lifecycle.State
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
 import org.polyfrost.compose.backend.PolyCanvas
@@ -22,7 +24,9 @@ import org.polyfrost.compose.minecraft.platform.McWindow
 import org.polyfrost.compose.minecraft.screen.ComposeSceneContextImpl
 import org.polyfrost.compose.minecraft.screen.ComposeSupport
 import org.polyfrost.compose.minecraft.screen.ProvideHostLocals
+import org.polyfrost.compose.minecraft.screen.SceneBack
 import org.polyfrost.compose.minecraft.screen.SceneHandle
+import org.polyfrost.compose.minecraft.screen.SceneOwner
 import org.polyfrost.compose.minecraft.screen.ScenePlatformContext
 import org.polyfrost.compose.profile.FrameProfiler
 import org.polyfrost.compose.profile.ProfileHost
@@ -132,6 +136,8 @@ internal class ProfilerComposeOverlay(private val sampler: LiveSampler) : Overla
     private fun ensureScene(): SceneHandle? {
         handle?.let { return it }
         if (failed || System.nanoTime() - retryAt < 0L || !ComposeSupport.isAvailable) return null
+        if (platform.owner.state == State.DESTROYED) platform.back = SceneBack(SceneOwner())
+        val owner = platform.owner
         return try {
             val newScope = SingleComposeSceneRenderingScope { dirty = true }
             val created = SceneHandle.create(platform, ComposeOptions.Default, newScope::onSceneInvalidation) { dirty = true }
@@ -139,8 +145,11 @@ internal class ProfilerComposeOverlay(private val sampler: LiveSampler) : Overla
             scope = newScope
             dirty = true
             created.scene.setContent {
-                ProvideHostLocals(ComposeOptions.Default) { ProfilerOverlayContent(this, sampler) }
+                ProvideHostLocals(ComposeOptions.Default) {
+                    CompositionLocalProvider(owner.savedValues()) { ProfilerOverlayContent(this, sampler) }
+                }
             }
+            owner.moveTo(State.RESUMED)
             created
         } catch (t: Throwable) {
             fail(t)
@@ -153,14 +162,16 @@ internal class ProfilerComposeOverlay(private val sampler: LiveSampler) : Overla
         val old = handle
         handle = null
         scope = null
-        old?.close()
+        platform.owner.close { old?.close() }
     }
 
     private fun fail(cause: Throwable) {
         failures++
         retryAt = System.nanoTime() + (RETRY_NANOS shl (failures - 1).coerceIn(0, MAX_BACKOFF_SHIFT))
         HostErrors.error("PolyCompose profiler overlay failed; it will be rebuilt after a delay", cause, LOGGER)
+        val next = platform.owner.afterFailure()
         release()
+        platform.back = SceneBack(next)
     }
 
     private fun cursorFree(): Boolean = McWindow.isActive() && McScreens.current() != null

@@ -11,8 +11,8 @@ import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.NavigationEventInfo
 
-internal class SceneBack :
-    PlatformArchitectureComponentsOwner by ComposeSceneContextImpl.platformContext.architectureComponentsOwner,
+internal class SceneBack(val owner: SceneOwner) :
+    PlatformArchitectureComponentsOwner by owner.components,
     NavigationEventDispatcherOwner {
     private var handled = false
     private val input = DirectNavigationEventInput()
