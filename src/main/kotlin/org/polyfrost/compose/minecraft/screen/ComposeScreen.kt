@@ -209,7 +209,7 @@ abstract class ComposeScreen(
                     if (sceneHandle === handle) poisonScene(failure)
                     else LOGGER.warn("Retired Compose scene of {} failed", this::class.java.simpleName, failure.cause)
                 },
-            ) { block(scene) }
+            ) { if (sceneHandle === handle) block(scene) else null }
         } finally {
             busyScene = outer
             if (outer == null && retiredScenes.isNotEmpty()) {

@@ -118,7 +118,7 @@ internal abstract class HudSceneBase(private val key: String, protected val opti
             }
             if (dirty || frames.hasWork(handle)) frames.advance(handle, now, profile())
             handle.rethrow()
-            handle
+            handle.takeIf { it === this.handle }
         } catch (t: Throwable) {
             fail(t)
             null
