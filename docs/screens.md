@@ -66,4 +66,24 @@ The guard removes itself once your screen is gone. Close the returned `AutoClose
 
 ## Esc and back
 
-`BackStack.register { closeDropdown() }` makes Esc (or B on a controller) close your popup before it closes the screen. Close the returned `AutoCloseable` when the popup goes away. The newest entry closes first.
+Esc, or B on a controller, goes to the first of these that uses it:
+
+1. The focused element, as a normal key event
+2. The open `Dialog`, `Popup` or menu, then your back handlers and the pages of a `NavHost`. The newest one goes first
+3. The newest `BackStack` entry
+4. The screen, which closes
+
+The second step needs the next release. In 3.3.0, Esc skips dialogs and back handlers and closes the whole screen.
+
+```kotlin
+val back = rememberNavigationEventState(NavigationEventInfo.None)
+NavigationBackHandler(back, isBackEnabled = page != Page.Home) { page = Page.Home }
+```
+
+`NavigationBackHandler` is in `androidx.navigationevent.compose`. The older `BackHandler` from `androidx.compose.ui.backhandler` works too, but Compose has deprecated it.
+
+A `Dialog` or `Popup` with no `onDismissRequest` doesn't use Esc, so it goes on to the next step.
+
+`BackStack` is for popups you draw without Compose's `Popup`. `BackStack.register { closeDropdown() }` returns an `AutoCloseable`. Close it when the popup goes away.
+
+HUD layers follow the first two steps while they take input. After that, a focused text field loses its focus. Without one, `BackStack` is next, and an Esc that nothing uses reaches the game.

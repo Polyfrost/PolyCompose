@@ -12,6 +12,7 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
+import androidx.compose.ui.platform.PlatformArchitectureComponentsOwner
 import androidx.compose.ui.platform.PlatformContext
 import androidx.compose.ui.platform.PlatformPrefetchScheduler
 import androidx.compose.ui.platform.PlatformScreenReader
@@ -329,6 +330,10 @@ private class PlatformImpl : PlatformContext by PlatformContext.Empty() {
 @OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
 internal open class ScenePlatformContext : PlatformContext by ComposeSceneContextImpl.platformContext {
     final override val windowInfo: WindowInfoImpl = WindowInfoImpl()
+
+    val back = SceneBack()
+
+    final override val architectureComponentsOwner: PlatformArchitectureComponentsOwner get() = back
 
     fun updateContainerSize(width: Int, height: Int, density: Float) {
         windowInfo.update(width, height, density)

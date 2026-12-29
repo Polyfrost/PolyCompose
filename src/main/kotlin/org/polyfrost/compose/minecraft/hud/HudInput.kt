@@ -133,7 +133,7 @@ object HudInput {
         if (state == KeyState.Released && key >= 0 && heldKeys.isNotEmpty()) {
             val owner = heldKeys.remove(key)
             if (owner != null) {
-                if (key != InputConstants.KEY_ESCAPE) owner.sendKey(HudKeys.key(KeyEventType.KeyUp, key))
+                owner.sendKey(HudKeys.key(KeyEventType.KeyUp, key))
                 return true
             }
         }
@@ -163,13 +163,14 @@ object HudInput {
             val (key, owner) = iterator.next()
             if (owner !== scene) continue
             iterator.remove()
-            if (key != InputConstants.KEY_ESCAPE) scene.sendKey(HudKeys.key(KeyEventType.KeyUp, key))
+            scene.sendKey(HudKeys.key(KeyEventType.KeyUp, key))
         }
     }
 
     private fun typeInto(scene: HudInputTarget, key: Int, state: KeyState) {
         if (key == InputConstants.KEY_ESCAPE) {
-            if (state == KeyState.Pressed) scene.releaseFocus()
+            if (state != KeyState.Pressed) return
+            if (!scene.sendKey(HudKeys.key(KeyEventType.KeyDown, key)) && !layersGoBack()) scene.releaseFocus()
             return
         }
         if (key >= 0) scene.sendKey(HudKeys.key(KeyEventType.KeyDown, key))
@@ -198,7 +199,16 @@ object HudInput {
     private fun escapeClosesPopup(): Boolean {
         if (runCatching { McScreens.current() }.getOrNull() is ComposeScreen) return false
         if (!anyTakingInput(liveScenes())) return false
-        return BackStack.dispatch()
+        return layersGoBack() || BackStack.dispatch()
+    }
+
+    private fun layersGoBack(): Boolean {
+        val layers = topmostLayers()
+        for (i in layers.indices) {
+            val layer = layers[i]
+            if (layer.takingInput && layer.inputTarget?.back(layer) == true) return true
+        }
+        return false
     }
 
     private fun anyTakingInput(live: List<HudInputTarget>): Boolean {

@@ -8,7 +8,7 @@ If the player has Controlify installed, every `ComposeScreen` works with a contr
 | --- | --- |
 | Left stick, d-pad | Moves focus that way. If there's nothing to move to, the focused element gets an arrow key instead |
 | A | Sends Enter to the focused element. Text fields open Controlify's on-screen keyboard |
-| B | Sends Esc, so `BackStack` entries close first, then the screen |
+| B | Sends Esc, so an open dialog, menu, page or `BackStack` entry closes before the screen does. See [Esc and back](screens.md#esc-and-back) |
 | X | Runs the focused element's X action, or sends the Menu key so keyboard context menus open |
 | Bumpers, triggers | Run the focused element's action for that button, or move focus to the next or previous element |
 | Right stick | Scrolls whatever is under the focused element |
@@ -114,7 +114,7 @@ Call these from the client thread. Call `enable()` in your client initializer, b
 | --- | --- |
 | `move(direction)` | Same as the d-pad or left stick. `Next` and `Previous` cycle focus in order |
 | `activate()` | Same as A: sends Enter to the focused element. Returns `true` while a Compose screen is open, even if nothing used the Enter |
-| `back()` | Same as B: closes the top `BackStack` entry, then the screen |
+| `back()` | Same as B: closes the open dialog, menu, page or `BackStack` entry, or the screen if there is none |
 | `press(button)` | Runs the focused element's action for that button, or the screen-wide one. X falls back to the Menu key, bumpers and triggers to cycling focus |
 | `scroll(x, y)` | Same as the right stick, from -1 to 1 on each axis, once per tick. Returns `true` while a Compose screen is open, even if nothing scrolled |
 

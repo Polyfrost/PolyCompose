@@ -18,6 +18,7 @@ import org.polyfrost.compose.host.HostCallbacks
 import org.polyfrost.compose.host.SceneKind
 import org.polyfrost.compose.minecraft.platform.McWindow
 import org.polyfrost.compose.minecraft.screen.ProvideHostLocals
+import org.polyfrost.compose.minecraft.screen.SceneBack
 import org.polyfrost.compose.minecraft.screen.SceneFrames
 import org.polyfrost.compose.minecraft.screen.SceneHandle
 import org.polyfrost.compose.profile.FrameProfiler
@@ -180,6 +181,20 @@ internal abstract class HudSceneBase(private val key: String, protected val opti
         val handle = handle ?: return false
         return try {
             val handled = handle.scene.sendKeyEvent(event)
+            handle.rethrow()
+            handled
+        } catch (t: Throwable) {
+            fail(t)
+            false
+        }
+    }
+
+    protected open fun backOf(layer: HudLayer): SceneBack = text.back
+
+    override fun back(layer: HudLayer): Boolean {
+        val handle = handle ?: return false
+        return try {
+            val handled = backOf(layer).dispatch()
             handle.rethrow()
             handled
         } catch (t: Throwable) {

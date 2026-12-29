@@ -51,6 +51,8 @@ internal interface HudInputTarget {
 
     fun sendKey(event: KeyEvent): Boolean
 
+    fun back(layer: HudLayer): Boolean
+
     fun releaseFocus()
 }
 

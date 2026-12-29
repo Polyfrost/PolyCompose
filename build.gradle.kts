@@ -129,6 +129,7 @@ dependencies {
     library(project(":compose-ui"))
     library("org.jetbrains.compose.ui:ui-util-desktop:$compose")
     library("org.jetbrains.compose.ui:ui-backhandler-desktop:$compose")
+    compileOnly("androidx.navigationevent:navigationevent-compose-desktop:1.1.1")
     library("org.jetbrains.androidx.navigation:navigation-compose:${dep("compose_navigation")}")
     library("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:${dep("lifecycle")}")
     library("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:${dep("viewmodel")}")

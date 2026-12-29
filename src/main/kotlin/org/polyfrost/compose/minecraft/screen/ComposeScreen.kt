@@ -377,6 +377,7 @@ abstract class ComposeScreen(
             heldAtOpen.addAll(heldKeysNow())
             heldButtons.clear()
             mouseHeldAtOpen = mouseButtonsDownNow()
+            consumedKeys.clear()
         }
         showing = true
         sceneContextOrNull?.sync()
@@ -1122,6 +1123,7 @@ abstract class ComposeScreen(
             hasLastPointer = false
         }
         releaseHeldKeys()
+        consumedKeys.clear()
     }
 
     private fun releaseHeldKeys() {
@@ -1336,7 +1338,7 @@ abstract class ComposeScreen(
         } else {
             tapReady = false
         }
-        val handled = !consumedKeys.remove(bindingKey) && sendKeyReleasedEvent(bindingKey, shortcutKey, modifiers)
+        val handled = releaseKey(bindingKey, shortcutKey, modifiers)
         //? if >= 1.21.10 {
         return handled || super.keyReleased(event)
         //?} elif > 1.8.9 {
@@ -1359,6 +1361,7 @@ abstract class ComposeScreen(
     private fun dispatchKeyPressed(bindingKey: Int, shortcutKey: Int, modifiers: Int): Boolean {
         if (bindingKey in navigationKeys) reportInputKind(if (Controllers.isDispatching) InputKind.Controller else InputKind.Keyboard)
         if (bindingKey == InputConstants.KEY_ESCAPE) {
+            if (bindingKey in consumedKeys) return true
             if (HostCallbacks.call(options, "ComposeOptions.consumeEscape", false) { options.consumeEscape(this) }) {
                 consumedKeys += bindingKey
                 return true
@@ -1368,7 +1371,7 @@ abstract class ComposeScreen(
                 return true
             }
             if (sendKeyPressedEvent(bindingKey, shortcutKey, modifiers)) return true
-            if (BackStack.closeTop() || handleKeyPressed(bindingKey, modifiers)) {
+            if (sceneBack() || BackStack.closeTop() || handleKeyPressed(bindingKey, modifiers)) {
                 consumedKeys += bindingKey
                 return true
             }
@@ -1385,6 +1388,17 @@ abstract class ComposeScreen(
             return true
         }
         return false
+    }
+
+    private fun releaseKey(bindingKey: Int, shortcutKey: Int, modifiers: Int): Boolean {
+        val consumed = consumedKeys.remove(bindingKey)
+        if (consumed && bindingKey !in sentKeys) return false
+        return sendKeyReleasedEvent(bindingKey, shortcutKey, modifiers)
+    }
+
+    private fun sceneBack(): Boolean {
+        val back = sceneContextOrNull?.back ?: return false
+        return withScene(input = true) { back.dispatch() } ?: false
     }
 
     private fun sendKeyPressedEvent(bindingKey: Int, shortcutKey: Int, modifiers: Int): Boolean =
@@ -1505,7 +1519,7 @@ abstract class ComposeScreen(
         val shortcut = controllerShortcut(key)
         return Controllers.dispatching {
             if (pressed) dispatchKeyPressed(key, shortcut, modifiers)
-            else !consumedKeys.remove(key) && sendKeyReleasedEvent(key, shortcut, modifiers)
+            else releaseKey(key, shortcut, modifiers)
         }
     }
 

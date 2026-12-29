@@ -16,6 +16,7 @@ import org.polyfrost.compose.host.HostErrors
 import org.polyfrost.compose.minecraft.canvas.InlineCanvasSurface
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.screen.ComposeSupport
+import org.polyfrost.compose.minecraft.screen.SceneBack
 import org.polyfrost.compose.minecraft.screen.SceneHandle
 import org.polyfrost.compose.profile.ProfilePhase
 import org.polyfrost.compose.profile.measure
@@ -96,6 +97,8 @@ internal class SharedHudScene private constructor(options: ComposeOptions) :
         return true
     }
 
+    override fun backOf(layer: HudLayer): SceneBack = layer.slot.back
+
     private fun raise(slot: HudSlot?) {
         val previous = raised
         if (previous === slot) return
@@ -131,6 +134,7 @@ internal class SharedHudScene private constructor(options: ComposeOptions) :
     private fun attach(slot: HudSlot) {
         if (slot.attached) return
         slot.attached = true
+        slot.back = SceneBack()
         slots.add(slot)
         attachedSlots.add(slot)
         dirty = true
