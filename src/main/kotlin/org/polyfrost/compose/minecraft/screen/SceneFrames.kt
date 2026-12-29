@@ -5,7 +5,6 @@ package org.polyfrost.compose.minecraft.screen
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.graphics.Canvas
-import androidx.compose.ui.platform.FrameRecomposer
 import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.scene.hasInvalidations
 import org.polyfrost.compose.profile.ProfileHost
@@ -17,15 +16,21 @@ internal class SceneFrames(private val schedule: () -> Unit) {
 
     val onInvalidation: () -> Unit = { if (!inFrame) schedule() }
 
-    fun hasWork(recomposer: FrameRecomposer, scene: ComposeScene): Boolean {
+    fun hasWork(handle: SceneHandle): Boolean {
         Snapshot.sendApplyNotifications()
-        return recomposer.hasPendingWork() || scene.hasInvalidations()
+        // Any state write queues work in every scene, which counts as pending
+        handle.runQueued()
+        return handle.recomposer.hasPendingWork() || handle.scene.hasInvalidations()
     }
 
-    fun advance(recomposer: FrameRecomposer, scene: ComposeScene, nanos: Long, profile: ProfileHost?) {
+    fun advance(handle: SceneHandle, nanos: Long, profile: ProfileHost?) {
+        val scene = handle.scene
         inFrame = true
         try {
-            profile.measure(ProfilePhase.Compose) { recomposer.performFrame(nanos) }
+            profile.measure(ProfilePhase.Compose) {
+                handle.recomposer.performFrame(nanos)
+                handle.runQueued()
+            }
             profile.measure(ProfilePhase.Layout) { retryingDisposedLayers { scene.measureAndLayout() } }
         } finally {
             inFrame = false

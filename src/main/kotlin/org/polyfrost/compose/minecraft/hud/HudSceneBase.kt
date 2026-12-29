@@ -116,7 +116,7 @@ internal abstract class HudSceneBase(private val key: String, protected val opti
                 appliedRatio = ratio
                 dirty = true
             }
-            if (dirty || frames.hasWork(handle.recomposer, scene)) frames.advance(handle.recomposer, scene, now, profile())
+            if (dirty || frames.hasWork(handle)) frames.advance(handle, now, profile())
             handle.rethrow()
             handle
         } catch (t: Throwable) {
