@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - API: Coroutines launched on the render thread from Compose screens and HUDs now start right after the code that launches them, instead of inside `launch`
 
+### Changed
+
+- Reduced memory use on 1.20.1 and 1.21.1 by about 12 MB by storing the game font's Unicode glyphs more compactly
+- Reduced graphics memory use of HUDs on 1.20.1 and 1.21.1
+
 ### Fixed
 
 - Fixed the controller button guide showing on Compose screens while playing with keyboard and mouse
