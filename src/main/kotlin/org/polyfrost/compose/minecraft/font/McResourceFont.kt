@@ -464,7 +464,7 @@ internal object McResourceFont {
         val colon = line.indexOf(':')
         val perRow = (line.length - colon - 1) / 16
         if (colon !in 4..6 || perRow !in 2..8 step 2 || line.length - colon - 1 != perRow * 16) return false
-        val cp = line.substring(0, colon).toIntOrNull(16) ?: return false
+        val cp = line.substring(0, colon).toIntOrNull(16)?.takeIf(Character::isValidCodePoint) ?: return false
         val rows = IntArray(16)
         var mask = 0
         var p = colon + 1

@@ -6,7 +6,7 @@ internal class Unihex(val rows: IntArray, val left: Int, val right: Int)
 internal class UnihexGlyphs {
     private class Block {
         val present = BooleanArray(SIZE)
-        val bounds = ByteArray(SIZE * 2)
+        val bounds = IntArray(SIZE * 2)
         val high = ShortArray(SIZE * ROWS)
 
         // only glyphs over 16 pixels wide use the low half, and the game's font has none
@@ -29,8 +29,8 @@ internal class UnihexGlyphs {
         val block = blocks.getOrPut(cp shr BITS, ::Block)
         val i = cp and MASK
         block.present[i] = true
-        block.bounds[i * 2] = glyph.left.toByte()
-        block.bounds[i * 2 + 1] = glyph.right.toByte()
+        block.bounds[i * 2] = glyph.left
+        block.bounds[i * 2 + 1] = glyph.right
         for (r in 0 until ROWS) {
             val row = glyph.rows[r]
             block.high[i * ROWS + r] = (row ushr 16).toShort()
@@ -51,7 +51,7 @@ internal class UnihexGlyphs {
             val at = i * ROWS + r
             (block.high[at].toInt() shl 16) or if (low == null) 0 else low[at].toInt() and 0xFFFF
         }
-        return Unihex(rows, block.bounds[i * 2].toInt(), block.bounds[i * 2 + 1].toInt())
+        return Unihex(rows, block.bounds[i * 2], block.bounds[i * 2 + 1])
     }
 
     private companion object {
