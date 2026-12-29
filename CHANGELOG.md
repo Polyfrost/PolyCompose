@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Controller scrolling can be rebound with Controlify 4 (Menu: scroll up/down/left/right)
 - API: Screens can override `ComposeScreen.onSceneRebuilding(SceneFailure)` to learn what made their scene fail, and whether it happened during input
 
+### Changed
+
+- Reduced memory use on 1.20.1 and 1.21.1 by about 13 MB by storing the game font's Unicode glyphs more compactly
+
 ### Fixed
 
 - Fixed the controller button guide showing on Compose screens while playing with keyboard and mouse
