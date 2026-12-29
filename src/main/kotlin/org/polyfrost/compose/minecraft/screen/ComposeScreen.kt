@@ -36,6 +36,7 @@ import kotlin.math.round
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.compose.InternalPolyComposeApi
 import org.polyfrost.compose.backend.PolyCanvas
 import org.polyfrost.compose.host.BackStack
 import org.polyfrost.compose.host.ComposeHost
@@ -1280,16 +1281,16 @@ abstract class ComposeScreen(
         //return handled
     }
 
-    fun Int.ctrlDown() = this and InputConstants.MOD_CONTROL != 0
+    private fun Int.ctrlDown() = this and InputConstants.MOD_CONTROL != 0
 
     //? if >= 1.21.9 || = 1.8.9 {
-    fun Int.shiftDown() = this and InputConstants.MOD_SHIFT != 0
-    fun Int.altDown() = this and InputConstants.MOD_ALT != 0
-    fun Int.superDown() = this and InputConstants.MOD_SUPER != 0
+    private fun Int.shiftDown() = this and InputConstants.MOD_SHIFT != 0
+    private fun Int.altDown() = this and InputConstants.MOD_ALT != 0
+    private fun Int.superDown() = this and InputConstants.MOD_SUPER != 0
     //?} else {
-    /*fun Int.shiftDown() = this and GLFW.GLFW_MOD_SHIFT != 0
-    fun Int.altDown() = this and GLFW.GLFW_MOD_ALT != 0
-    fun Int.superDown() = this and GLFW.GLFW_MOD_SUPER != 0
+    /*private fun Int.shiftDown() = this and GLFW.GLFW_MOD_SHIFT != 0
+    private fun Int.altDown() = this and GLFW.GLFW_MOD_ALT != 0
+    private fun Int.superDown() = this and GLFW.GLFW_MOD_SUPER != 0
     *///?}
 
     protected open fun handleKeyPressed(key: Int, modifiers: Int): Boolean = false
@@ -1786,10 +1787,12 @@ abstract class ComposeScreen(
     internal val guiUnitsPerScenePixel: Float
         get() = width.toFloat() / McWindow.windowWidth().coerceAtLeast(1)
 
-    fun `controlify$collectSnapPoints`(consumer: Consumer<Any?>) {
+    @JvmName("controlify\$collectSnapPoints")
+    internal fun collectSnapPoints(consumer: Consumer<Any?>) {
         ControllerBridge.collectSnapPoints(this, consumer)
     }
 
+    @InternalPolyComposeApi
     var testPointer: Offset? = null
 
     protected fun pointerPosition(): Offset {
@@ -1846,6 +1849,7 @@ private val maxDensityState = mutableFloatStateOf(Float.POSITIVE_INFINITY)
 
 internal fun providedMaxDensity(): Float = maxDensityState.floatValue
 
+@InternalPolyComposeApi
 fun sceneDensity(): Float {
     val cache = SceneDensityCache
     val windowW = McWindow.windowWidth()
@@ -1910,7 +1914,7 @@ internal object RawScroll {
     *///?}
 }
 
-object RawKeys {
+internal object RawKeys {
     private val down = HashSet<Int>()
 
     @JvmStatic

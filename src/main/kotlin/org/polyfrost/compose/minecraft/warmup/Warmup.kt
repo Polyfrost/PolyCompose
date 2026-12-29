@@ -8,7 +8,7 @@ import org.polyfrost.compose.minecraft.platform.RenderThread
 import org.polyfrost.compose.minecraft.screen.sceneDensity
 import org.slf4j.LoggerFactory
 
-object Warmup {
+internal object Warmup {
     private val LOG = LoggerFactory.getLogger("PolyCompose/Warmup")
     private const val NANOS_PER_MILLI = 1_000_000L
 

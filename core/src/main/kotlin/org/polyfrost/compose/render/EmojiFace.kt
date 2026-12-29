@@ -12,12 +12,12 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-public class EmojiFace private constructor(
+internal class EmojiFace private constructor(
     private val font: ByteBuffer,
     outlines: ((ByteArray) -> PolyGlyphPage.Face)?,
     mappedOutlines: ((ByteBuffer) -> PolyGlyphPage.Face)?,
 ) : PolyGlyphPage.Face {
-    public constructor(font: ByteBuffer, outlines: ((ByteArray) -> PolyGlyphPage.Face)? = null) : this(font, outlines, null)
+    constructor(font: ByteBuffer, outlines: ((ByteArray) -> PolyGlyphPage.Face)? = null) : this(font, outlines, null)
 
     private val tables = HashMap<String, Int>()
     private val unitsPerEm: Int
@@ -441,7 +441,7 @@ public class EmojiFace private constructor(
     private fun s16(o: Int) = font.s16(o)
     private fun u32(o: Int) = font.u32(o)
 
-    public companion object {
+    companion object {
         private const val FOREGROUND = 0xFFFF
         private const val LIGATURE = 4
         private const val EXTENSION = 7
@@ -501,14 +501,14 @@ public class EmojiFace private constructor(
         }
 
         @JvmStatic
-        public fun system(outlines: (ByteArray) -> PolyGlyphPage.Face): EmojiFace? {
+        fun system(outlines: (ByteArray) -> PolyGlyphPage.Face): EmojiFace? {
             val file = systemFont() ?: return null
             val mapped = FileChannel.open(file.toPath(), StandardOpenOption.READ).use { it.map(FileChannel.MapMode.READ_ONLY, 0, it.size()) }
             return EmojiFace(mapped, outlines).also { it.async = true }
         }
 
         @JvmStatic
-        public fun systemMapped(outlines: (ByteBuffer) -> PolyGlyphPage.Face): EmojiFace? {
+        fun systemMapped(outlines: (ByteBuffer) -> PolyGlyphPage.Face): EmojiFace? {
             val file = systemFont() ?: return null
             val mapped = FileChannel.open(file.toPath(), StandardOpenOption.READ).use { it.map(FileChannel.MapMode.READ_ONLY, 0, it.size()) }
             return EmojiFace(mapped, null, outlines).also { it.async = true }

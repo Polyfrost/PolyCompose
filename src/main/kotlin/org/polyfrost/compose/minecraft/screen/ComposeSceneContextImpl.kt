@@ -403,7 +403,7 @@ internal class SceneContext(
 }
 
 @OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
-object ComposeSceneContextImpl : ComposeSceneContext {
+internal object ComposeSceneContextImpl : ComposeSceneContext {
     private val platform = PlatformImpl()
 
     override val platformContext: PlatformContext = platform

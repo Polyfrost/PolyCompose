@@ -1,10 +1,14 @@
 package org.polyfrost.compose.profile
 
+import org.polyfrost.compose.InternalPolyComposeApi
+
+@InternalPolyComposeApi
 public enum class SpikeReason {
     HostTime,
     FrameTime,
 }
 
+@InternalPolyComposeApi
 public data class SpikeCulprit(
     val host: String?,
     val phase: ProfilePhase?,
@@ -14,6 +18,7 @@ public data class SpikeCulprit(
     val recomposers: List<Recomposer>,
 )
 
+@InternalPolyComposeApi
 public class ProfileSpike internal constructor(
     public val frame: Long,
     public val epochMillis: Long,
@@ -26,6 +31,7 @@ public class ProfileSpike internal constructor(
     public val capture: ProfileCapture,
 )
 
+@InternalPolyComposeApi
 public object ProfilerSpikes {
     public const val DEFAULT_THRESHOLD_MS: Double = 8.0
     public const val FRAMES_BEFORE: Int = 60

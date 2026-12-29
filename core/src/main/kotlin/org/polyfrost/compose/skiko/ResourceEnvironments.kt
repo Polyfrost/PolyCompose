@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.compose.resources.ComposeEnvironment
 import org.jetbrains.compose.resources.DefaultComposeEnvironment
 import org.jetbrains.compose.resources.DensityQualifier
@@ -19,10 +18,9 @@ import org.jetbrains.compose.resources.ScriptQualifier
 import org.jetbrains.compose.resources.ThemeQualifier
 import java.util.Locale
 
-@ApiStatus.Internal
-public object ResourceLanguage {
+internal object ResourceLanguage {
     @Volatile
-    public var source: () -> String? = { null }
+    var source: () -> String? = { null }
 
     private val seen = mutableStateOf<String?>(null)
 
@@ -34,13 +32,13 @@ public object ResourceLanguage {
         }
     }
 
-    public fun refresh() {
+    fun refresh() {
         seen.value = source()
     }
 
-    public fun provided(): ProvidedValue<*> = LocalComposeEnvironment provides environment
+    fun provided(): ProvidedValue<*> = LocalComposeEnvironment provides environment
 
-    internal fun environmentOf(theme: ThemeQualifier, density: DensityQualifier): ResourceEnvironment {
+    fun environmentOf(theme: ThemeQualifier, density: DensityQualifier): ResourceEnvironment {
         val tag = source()?.takeIf { it.isNotBlank() }?.let(::tagOf) ?: Locale.getDefault().let { Tag(it.language, it.script, it.country) }
         return ResourceEnvironment(LanguageQualifier(tag.language), ScriptQualifier(tag.script), RegionQualifier(tag.region), theme, density)
     }
@@ -71,5 +69,4 @@ public object ResourceLanguage {
     }
 }
 
-@ApiStatus.Internal
-public fun getSystemEnvironment(): ResourceEnvironment = ResourceLanguage.environmentOf(ThemeQualifier.DARK, DensityQualifier.MDPI)
+internal fun getSystemEnvironment(): ResourceEnvironment = ResourceLanguage.environmentOf(ThemeQualifier.DARK, DensityQualifier.MDPI)

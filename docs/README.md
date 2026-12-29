@@ -37,6 +37,10 @@ PolyCompose ships the Compose runtime itself, so don't bundle Compose in your ow
 
 The examples in these pages use Mojang names from 26.3. Older versions use different class names in places (`GuiGraphics` instead of `GuiGraphicsExtractor`, and Feather names on 1.8.9), but the PolyCompose calls stay the same unless a page says otherwise.
 
+## Internal API
+
+Kotlin asks for `@OptIn(InternalPolyComposeApi::class)` when you use something that only exists for PolyCompose itself, like `GlHost` or `PolyTessellator`. Those parts can change or disappear in any release, so avoid them where you can. The warning comes with the next release. 3.3.0 doesn't have it.
+
 ## Turning it off
 
 Players can launch with `-Dpolycompose.ui.disable` to switch every PolyCompose screen and HUD off. Your mod keeps loading, so make sure it still works without its UI.

@@ -23,7 +23,7 @@ import org.joml.Vector4fc
 //?} else
 //import java.util.OptionalInt
 
-object UiBlur {
+internal object UiBlur {
     private val CHAIN = Identifier.fromNamespaceAndPath("polycompose", "ui_blur")
     private val OUT = Identifier.fromNamespaceAndPath("polycompose", "ui_blur_out")
     private val TARGETS = setOf(PostChain.MAIN_TARGET_ID, OUT)

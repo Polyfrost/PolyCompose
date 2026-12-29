@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.platform.PlatformGraphics
 import androidx.compose.ui.graphics.platform.PlatformRenderEffect
 import androidx.compose.ui.graphics.platform.PlatformShader
 import androidx.compose.ui.graphics.toArgb
+import org.polyfrost.compose.InternalPolyComposeApi
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.PolyEffect
@@ -53,7 +54,7 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-public object PolyGraphics : PlatformGraphics {
+internal object PolyGraphics : PlatformGraphics {
     override fun createCanvas(image: ImageBitmap): Canvas {
         val target = image as PolyImageBitmap
         // Canvases on one image share its renderer, so pending draws from each reach the pixels in order
@@ -268,6 +269,7 @@ internal class ChainEffect(val items: List<Any>) : PlatformRenderEffect {
     override fun hashCode(): Int = items.hashCode()
 }
 
+@InternalPolyComposeApi
 public class PolyImageBitmap internal constructor(
     private var current: PolyBitmap, override val config: ImageBitmapConfig, override val hasAlpha: Boolean,
 ) : ImageBitmap {
@@ -334,7 +336,7 @@ public class PolyImageBitmap internal constructor(
 
 public fun PolyBitmap.asComposeImageBitmap(): ImageBitmap = PolyImageBitmap(this)
 
-public class PolyPaint : Paint {
+internal class PolyPaint : Paint {
     override var isAntiAlias: Boolean = true
     override var color: Color = Color.Black
     override var alpha: Float
@@ -350,20 +352,20 @@ public class PolyPaint : Paint {
     override var shader: Shader? = null
     override var colorFilter: ColorFilter? = null
     override var pathEffect: PathEffect? = null
-    public var blur: Float = 0f
+    var blur: Float = 0f
 
-    public fun copy(): PolyPaint = PolyPaint().also {
+    fun copy(): PolyPaint = PolyPaint().also {
         it.isAntiAlias = isAntiAlias; it.color = color; it.blendMode = blendMode; it.style = style
         it.strokeWidth = strokeWidth; it.strokeCap = strokeCap; it.strokeJoin = strokeJoin; it.strokeMiterLimit = strokeMiterLimit
         it.filterQuality = filterQuality; it.shader = shader; it.colorFilter = colorFilter; it.pathEffect = pathEffect; it.blur = blur
     }
 
-    public fun argb(): Int {
+    fun argb(): Int {
         val filter = colorFilter ?: return color.toArgb()
         return filtered(filterPlatform(filter), color.toArgb())
     }
 
-    public companion object {
+    companion object {
         private val platformField = runCatching {
             ColorFilter::class.java.declaredFields.first { PlatformColorFilter::class.java.isAssignableFrom(it.type) }.apply { isAccessible = true }
         }.getOrNull()
@@ -389,7 +391,7 @@ public class PolyPaint : Paint {
     }
 }
 
-public class PolyComposePath : Path {
+internal class PolyComposePath : Path {
     internal val contours = ArrayList<FloatArray>()
     private var cur = FloatArrayList()
     private var startX = 0f

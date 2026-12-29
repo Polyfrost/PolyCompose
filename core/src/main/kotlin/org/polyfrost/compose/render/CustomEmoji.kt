@@ -1,6 +1,5 @@
 package org.polyfrost.compose.render
 
-import org.jetbrains.annotations.ApiStatus
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.max
@@ -57,9 +56,8 @@ public object CustomEmoji {
     @JvmStatic
     public fun has(codepoint: Int): Boolean = find(codepoint) != null
 
-    @ApiStatus.Internal
     @JvmStatic
-    public fun fallback(base: PolyGlyphPage.Face?): PolyGlyphPage.Face? {
+    internal fun fallback(base: PolyGlyphPage.Face?): PolyGlyphPage.Face? {
         if (sources.isEmpty()) return base
         val w = wrapped
         if (w != null && w.base === base && w.serial == serial) return w

@@ -1,5 +1,6 @@
 package org.polyfrost.compose.render
 
+import org.polyfrost.compose.InternalPolyComposeApi
 import org.polyfrost.compose.text.McFonts
 
 public data class PolyFont(val name: String, val size: Float) {
@@ -10,6 +11,7 @@ public data class PolyFont(val name: String, val size: Float) {
         public val spacing: Float get() = descent - ascent + leading
     }
 
+    @InternalPolyComposeApi
     public interface Engine {
         public fun measureTextWidth(font: PolyFont, text: String): Float
         public fun metrics(font: PolyFont): Metrics
@@ -31,7 +33,7 @@ public data class PolyFont(val name: String, val size: Float) {
         @JvmStatic
         public fun default(size: Float): PolyFont = PolyFont(FontManager.DEFAULT_KEY, size)
 
-        @JvmStatic
+        @InternalPolyComposeApi
         public var engine: Engine = object : Engine {
             override fun measureTextWidth(font: PolyFont, text: String) = error("PolyFont.engine is not installed")
             override fun metrics(font: PolyFont) = error("PolyFont.engine is not installed")

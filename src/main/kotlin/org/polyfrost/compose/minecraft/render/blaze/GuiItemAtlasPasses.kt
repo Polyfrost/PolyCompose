@@ -9,7 +9,7 @@ import net.minecraft.client.gui.render.state.GuiItemRenderState
 import net.minecraft.client.gui.render.state.GuiRenderState
 
 // the item atlas is GuiRenderer's own fields here, so each size swaps in its own copy and reruns prepareItemElements
-class GuiItemAtlasPasses(release: Consumer<Fields>) {
+internal class GuiItemAtlasPasses(release: Consumer<Fields>) {
     class Fields {
         @JvmField
         var positions: MutableMap<Any, Any> = Object2ObjectOpenHashMap()

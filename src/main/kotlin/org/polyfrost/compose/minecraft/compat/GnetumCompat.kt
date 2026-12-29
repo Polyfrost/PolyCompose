@@ -5,11 +5,11 @@ import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import org.polyfrost.compose.minecraft.platform.LoadedMods
 
-interface GnetumOffscreenState {
+internal interface GnetumOffscreenState {
     fun `polycompose$markOffscreen`()
 }
 
-object GnetumCompat {
+internal object GnetumCompat {
     private val rendering: Field? by lazy {
         runCatching {
             if (!LoadedMods.isLoaded("gnetum")) return@runCatching null

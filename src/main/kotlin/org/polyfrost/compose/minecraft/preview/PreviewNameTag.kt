@@ -1,9 +1,6 @@
 package org.polyfrost.compose.minecraft.preview
 
-import org.jetbrains.annotations.ApiStatus
-
-@ApiStatus.Internal
-object PreviewNameTag {
+internal object PreviewNameTag {
     @JvmField
     var rendering: Boolean = false
 

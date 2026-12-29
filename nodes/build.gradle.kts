@@ -61,6 +61,7 @@ kotlin {
         moduleName = "polycompose"
         jvmTarget = JvmTarget.JVM_17
         apiVersion = KotlinVersion.KOTLIN_2_4
+        optIn.add("org.polyfrost.compose.InternalPolyComposeApi")
         freeCompilerArgs.addAll(
             "-Xjdk-release=17",
             "-Xwarning-level=CAN_BE_VAL:disabled",
@@ -73,7 +74,7 @@ kotlin {
     @OptIn(ExperimentalAbiValidation::class)
     abiValidation {
         filters.exclude {
-            annotatedWith.add("org.jetbrains.annotations.ApiStatus.Internal")
+            annotatedWith.add("org.polyfrost.compose.InternalPolyComposeApi")
         }
     }
 }

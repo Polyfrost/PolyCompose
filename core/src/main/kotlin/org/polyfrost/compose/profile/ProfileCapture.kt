@@ -1,11 +1,15 @@
 package org.polyfrost.compose.profile
 
+import org.polyfrost.compose.InternalPolyComposeApi
+
+@InternalPolyComposeApi
 public enum class CaptureKind {
     Manual,
     Spike,
     History,
 }
 
+@InternalPolyComposeApi
 public class HostFrame internal constructor(public val host: String, private val values: LongArray) {
     public val cpuNanos: Long
         get() {
@@ -22,6 +26,7 @@ public class HostFrame internal constructor(public val host: String, private val
     public fun counter(counter: ProfileCounter): Long = values[ProfileHost.PHASES + counter.ordinal]
 }
 
+@InternalPolyComposeApi
 public class SeriesFrame internal constructor(
     public val series: String,
     public val timingNames: List<String>,
@@ -44,12 +49,14 @@ public class SeriesFrame internal constructor(
     public fun count(name: String): Long = countNames.indexOf(name).let { if (it < 0) 0L else values[timingNames.size + it] }
 }
 
+@InternalPolyComposeApi
 public data class Recomposer(
     val name: String,
     val host: String,
     val count: Int,
 )
 
+@InternalPolyComposeApi
 public class FrameRecord internal constructor(
     public val index: Long,
     public val endNanos: Long,
@@ -78,6 +85,7 @@ public class FrameRecord internal constructor(
     public fun host(key: String): HostFrame? = hosts.firstOrNull { it.host == key }
 }
 
+@InternalPolyComposeApi
 public class FrameDigest {
     public var seriesTimingNanos: Long = 0L
         internal set
@@ -102,6 +110,7 @@ public class FrameDigest {
     }
 }
 
+@InternalPolyComposeApi
 public class ProfileCapture internal constructor(
     public val label: String,
     public val kind: CaptureKind,
@@ -131,6 +140,7 @@ public class ProfileCapture internal constructor(
         get() = if (frames.isEmpty()) 0L else frames.last().endNanos - frames.first().startNanos
 }
 
+@InternalPolyComposeApi
 public data class RedrawEvent(
     val host: String?,
     val frame: Long,
@@ -141,6 +151,7 @@ public data class RedrawEvent(
     val height: Float,
 )
 
+@InternalPolyComposeApi
 public data class CaptureStatus(
     val label: String,
     val startedAtEpochMillis: Long,

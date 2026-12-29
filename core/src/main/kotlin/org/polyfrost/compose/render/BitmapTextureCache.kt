@@ -1,32 +1,28 @@
 package org.polyfrost.compose.render
 
-import org.jetbrains.annotations.ApiStatus
 import java.util.IdentityHashMap
 import kotlin.math.min
 
-@ApiStatus.Internal
-public class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {
-    @ApiStatus.Internal
-    public class Entry<T : Any> internal constructor(bitmap: PolyBitmap, public var texture: T, internal var lastUsed: Long) {
-        public var bitmap: PolyBitmap = bitmap
+internal class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {
+    internal class Entry<T : Any> internal constructor(bitmap: PolyBitmap, var texture: T, internal var lastUsed: Long) {
+        var bitmap: PolyBitmap = bitmap
             internal set
-        public var generation: Int = 0
+        var generation: Int = 0
             internal set
-        public var released: Boolean = false
+        var released: Boolean = false
             internal set
         internal var retains = 0
     }
 
-    @ApiStatus.Internal
-    public inner class Pin internal constructor(private val entries: List<Entry<T>>, private val held: Boolean) {
+    internal inner class Pin internal constructor(private val entries: List<Entry<T>>, private val held: Boolean) {
         private val generations = IntArray(entries.size) { entries[it].generation }
         private var dropped = false
 
-        public fun touch() {
+        fun touch() {
             for (i in entries.indices) entries[i].lastUsed = frame
         }
 
-        public fun intact(): Boolean {
+        fun intact(): Boolean {
             for (i in entries.indices) {
                 val e = entries[i]
                 if (e.released || e.generation != generations[i]) return false
@@ -34,7 +30,7 @@ public class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {
             return true
         }
 
-        public fun release() {
+        fun release() {
             if (!held || dropped) return
             dropped = true
             for (i in entries.indices) entries[i].retains--
@@ -45,16 +41,16 @@ public class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {
     private val lineages = IdentityHashMap<Any, ArrayList<Entry<T>>>()
     private var scanAt = 0L
 
-    public var frame: Long = 0L
+    var frame: Long = 0L
         private set
 
-    public val size: Int get() = cache.size
+    val size: Int get() = cache.size
 
-    public fun peek(bitmap: PolyBitmap): Entry<T>? = cache[bitmap]
+    fun peek(bitmap: PolyBitmap): Entry<T>? = cache[bitmap]
 
-    public fun get(bitmap: PolyBitmap): Entry<T>? = cache[bitmap]?.also { it.lastUsed = frame }
+    fun get(bitmap: PolyBitmap): Entry<T>? = cache[bitmap]?.also { it.lastUsed = frame }
 
-    public fun adopt(bitmap: PolyBitmap): Entry<T>? {
+    fun adopt(bitmap: PolyBitmap): Entry<T>? {
         val pool = lineages[bitmap.lineage ?: return null] ?: return null
         for (i in pool.indices) {
             val e = pool[i]
@@ -72,7 +68,7 @@ public class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {
 
     private fun reusable(e: Entry<T>): Boolean = e.retains <= 0 && frame - e.lastUsed >= REUSE_GAP
 
-    public fun add(bitmap: PolyBitmap, texture: T): Entry<T> {
+    fun add(bitmap: PolyBitmap, texture: T): Entry<T> {
         val e = Entry(bitmap, texture, frame)
         cache.put(bitmap, e)?.let(::forget)
         bitmap.lineage?.let { lineages.getOrPut(it) { ArrayList(2) }.add(e) }
@@ -80,14 +76,14 @@ public class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {
         return e
     }
 
-    public fun pin(bitmaps: Collection<PolyBitmap>, hold: Boolean): Pin {
+    fun pin(bitmaps: Collection<PolyBitmap>, hold: Boolean): Pin {
         val entries = ArrayList<Entry<T>>(bitmaps.size)
         for (b in bitmaps) cache[b]?.let(entries::add)
         if (hold) for (i in entries.indices) entries[i].retains++
         return Pin(entries, hold)
     }
 
-    public fun endFrame(close: (T) -> Unit) {
+    fun endFrame(close: (T) -> Unit) {
         frame++
         if (frame < scanAt) return
         var next = Long.MAX_VALUE

@@ -92,7 +92,7 @@ import org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_RIGHTBRACKET
 import org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_SCROLLLOCK
 import org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_UNKNOWN
 
-object KeyCodes {
+internal object KeyCodes {
     private const val UNMAPPED = -1
     private val SDL_TO_LWJGL = createMappings()
     private val LWJGL_TO_SDL = createReverseMappings()

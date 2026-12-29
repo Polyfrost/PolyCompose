@@ -13,7 +13,7 @@ import org.polyfrost.compose.minecraft.platform.RenderThread
 import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyBitmap
 
-object ArgentumGlyphs {
+internal object ArgentumGlyphs {
     val available: Boolean by lazy {
         LoadedMods.isLoaded("argentum") && !"true".equals(System.getProperty("argentum.vanillaText"), ignoreCase = true) &&
             runCatching { Class.forName("dev.rdh.argentum.api.render.text.TextGlyphs", false, ArgentumGlyphs::class.java.classLoader) }.isSuccess

@@ -55,13 +55,15 @@ object HostEvents {
     }
 
     @JvmStatic
-    fun postFrameStart() {
+    @JvmName("postFrameStart")
+    internal fun postFrameStart() {
         TickStates.onFrame()
         fire(frameStart, "A frame start listener")
     }
 
     @JvmStatic
-    fun postFrameEnd() {
+    @JvmName("postFrameEnd")
+    internal fun postFrameEnd() {
         frame++
         var queued = if (delayed.isEmpty()) 0 else delayed.size
         fire(frameEnd, "A frame end listener")
@@ -76,12 +78,14 @@ object HostEvents {
     }
 
     @JvmStatic
-    fun postResourcesReloaded() {
+    @JvmName("postResourcesReloaded")
+    internal fun postResourcesReloaded() {
         RenderThread.execute { fire(resourcesReloaded, "A resource reload listener") }
     }
 
     @JvmStatic
-    fun postClientTick() {
+    @JvmName("postClientTick")
+    internal fun postClientTick() {
         tick++
         TickStates.onClientTick()
         fire(clientTick, "A client tick listener")

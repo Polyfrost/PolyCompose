@@ -19,9 +19,9 @@ import org.polyfrost.compose.skiko.ResourceLanguage
 //import org.polyfrost.compose.render.PolyBitmap
 
 //? if !forgelike {
-object PolyComposeClient : ClientModInitializer {
+internal object PolyComposeClient : ClientModInitializer {
 //?} else
-//object PolyComposeClient {
+//internal object PolyComposeClient {
     private var started = false
 
     //? if !forgelike

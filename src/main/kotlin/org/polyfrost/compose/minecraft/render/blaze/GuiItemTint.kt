@@ -14,7 +14,7 @@ import org.joml.Vector2f
 import org.polyfrost.compose.minecraft.render.ColorMath
 
 // each GuiItemRenderState saves the value when it's created, since vanilla blits items after the draw returns
-object GuiItemTint {
+internal object GuiItemTint {
     const val OPAQUE: Int = -1
 
     @JvmField
@@ -61,7 +61,7 @@ class GuiItemCut(@JvmField val pipeline: RenderPipeline, private val pose: Matri
 internal fun injected(): Nothing = throw AssertionError("Implemented by a mixin")
 
 // the loader adds these interfaces even when their optional mixin didn't apply, so the defaults do nothing
-interface GuiItemTintState {
+internal interface GuiItemTintState {
     fun `polycompose$tint`(): Int = GuiItemTint.OPAQUE
 
     fun `polycompose$warp`(): FloatArray? = null
@@ -75,13 +75,13 @@ interface GuiItemTintState {
     fun `polycompose$setSize`(size: GuiItemSlotSizes.Size<*>) = Unit
 }
 
-interface WarpedBlit {
+internal interface WarpedBlit {
     fun `polycompose$setWarp`(warp: FloatArray?) = Unit
 
     fun `polycompose$setCut`(cut: GuiItemCut?, itemX: Int, itemY: Int) = Unit
 }
 
-object GuiItemWarp {
+internal object GuiItemWarp {
     private const val STEPS = 4
     private val point = Vector2f()
 

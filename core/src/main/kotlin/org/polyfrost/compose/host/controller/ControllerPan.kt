@@ -15,10 +15,8 @@ import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.unit.IntSize
-import org.jetbrains.annotations.ApiStatus
 
-@ApiStatus.Internal
-public val ControllerPanKey: SemanticsPropertyKey<(Offset) -> Unit> = SemanticsPropertyKey("ControllerPan")
+internal val ControllerPanKey: SemanticsPropertyKey<(Offset) -> Unit> = SemanticsPropertyKey("ControllerPan")
 
 public fun Modifier.controllerPan(enabled: Boolean = true, onPan: (Offset) -> Unit): Modifier =
     this then ControllerPanElement(enabled, onPan)

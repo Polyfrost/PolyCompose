@@ -1,7 +1,5 @@
 package org.polyfrost.compose.host.controller
 
-import org.jetbrains.annotations.ApiStatus
-
 public enum class NavigationDirection {
     Up,
     Down,
@@ -59,9 +57,8 @@ public object ControllerNavigation {
         return drive { it.scroll(x, y) }
     }
 
-    @ApiStatus.Internal
     @JvmStatic
-    public fun install(backend: NavigationBackend) {
+    internal fun install(backend: NavigationBackend) {
         this.backend = backend
     }
 
@@ -73,17 +70,16 @@ public object ControllerNavigation {
     }
 }
 
-@ApiStatus.Internal
-public interface NavigationBackend {
-    public fun isAvailable(): Boolean
+internal interface NavigationBackend {
+    fun isAvailable(): Boolean
 
-    public fun move(direction: NavigationDirection): Boolean
+    fun move(direction: NavigationDirection): Boolean
 
-    public fun activate(): Boolean
+    fun activate(): Boolean
 
-    public fun back(): Boolean
+    fun back(): Boolean
 
-    public fun press(button: ControllerButton): Boolean
+    fun press(button: ControllerButton): Boolean
 
-    public fun scroll(x: Float, y: Float): Boolean
+    fun scroll(x: Float, y: Float): Boolean
 }

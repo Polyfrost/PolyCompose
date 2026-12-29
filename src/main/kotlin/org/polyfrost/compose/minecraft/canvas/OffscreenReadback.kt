@@ -24,7 +24,7 @@ import org.polyfrost.compose.minecraft.render.RenderTargetFbo
 import org.polyfrost.compose.minecraft.render.gl.GlFbo
 *///?}
 
-object OffscreenReadback {
+internal object OffscreenReadback {
     private const val BYTES_PER_PIXEL = 4
 
     val unsupportedReason: String? by lazy {

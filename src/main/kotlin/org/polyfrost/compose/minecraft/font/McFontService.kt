@@ -17,7 +17,7 @@ import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyBitmap
 //?}
 
-object McFontService {
+internal object McFontService {
     @JvmStatic
     fun init() {
         installEngines()

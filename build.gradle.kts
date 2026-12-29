@@ -338,6 +338,7 @@ if (isForgeLike) {
 tasks.withType<KotlinCompile>().configureEach {
     friendPaths.from(configurations.compileClasspath.map { classpath -> classpath.filter { "/core/build/" in it.invariantSeparatorsPath } })
     compilerOptions {
+        optIn.add("org.polyfrost.compose.InternalPolyComposeApi")
         freeCompilerArgs.addAll(
             "-Xdont-warn-on-error-suppression",
             "-Xwarning-level=CAN_BE_VAL:disabled", // KT-90674

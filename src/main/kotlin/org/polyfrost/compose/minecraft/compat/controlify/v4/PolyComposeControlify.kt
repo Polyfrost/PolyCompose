@@ -30,7 +30,7 @@ import org.polyfrost.compose.minecraft.platform.McScreens
 import org.polyfrost.compose.minecraft.platform.McWindow
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 
-class PolyComposeControlify : ControlifyEntrypoint {
+internal class PolyComposeControlify : ControlifyEntrypoint {
     override fun onControlifyInitialize() {
         try {
             ScreenopEvents.REGISTER_SCREEN_BEHAVIOURS.subscribeForever { registry ->

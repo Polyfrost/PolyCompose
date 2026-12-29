@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.texture.TextureHandle
 //?} else
 //import net.minecraft.client.renderer.texture.AbstractTexture
 import org.lwjgl.opengl.GL11
+import org.polyfrost.compose.InternalPolyComposeApi
 import org.polyfrost.compose.backend.PolyCompose
 import org.polyfrost.compose.host.ComposeHost
 import org.polyfrost.compose.host.HostCallbacks
@@ -89,6 +90,7 @@ typealias GuiDraw = (GuiGraphicsExtractor) -> Unit
 //?} else
 //typealias GuiDraw = () -> Unit
 
+@InternalPolyComposeApi
 object GlHost {
     private val LOG = LoggerFactory.getLogger(GlHost::class.java)
 

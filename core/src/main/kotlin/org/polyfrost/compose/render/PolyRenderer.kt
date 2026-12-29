@@ -1,5 +1,6 @@
 package org.polyfrost.compose.render
 
+import org.polyfrost.compose.InternalPolyComposeApi
 import java.util.function.IntSupplier
 import kotlin.math.abs
 import kotlin.math.max
@@ -297,6 +298,7 @@ public class PolyFade(public val vertical: Boolean, public val stops: FloatArray
     }
 }
 
+@InternalPolyComposeApi
 public interface CapturingRenderer {
     public fun mark(): Any
     public fun since(mark: Any): Any

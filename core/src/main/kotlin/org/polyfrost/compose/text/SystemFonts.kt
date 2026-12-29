@@ -1,7 +1,6 @@
 package org.polyfrost.compose.text
 
 import androidx.compose.ui.text.font.FontFamily
-import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.compose.backend.LoadedFace
 import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.u16
@@ -57,8 +56,7 @@ internal class SfntInfo(val weight: Int, val italic: Boolean, val width: Int, va
     }
 }
 
-@ApiStatus.Internal
-public object SystemFonts {
+internal object SystemFonts {
     private class Face(val file: File, val index: Int, val info: SfntInfo)
 
     private const val NORMAL_WIDTH = 5
@@ -66,7 +64,7 @@ public object SystemFonts {
     private val extensions = setOf("ttf", "otf", "ttc", "otc")
     private val os = System.getProperty("os.name")
 
-    public val directories: List<File> = run {
+    val directories: List<File> = run {
         val home = System.getProperty("user.home")
         when {
             os.startsWith("Windows") -> listOfNotNull(
@@ -122,7 +120,7 @@ public object SystemFonts {
         return found
     }
 
-    public fun files(): Sequence<File> = directories.asSequence().filter { it.isDirectory }
+    fun files(): Sequence<File> = directories.asSequence().filter { it.isDirectory }
         .flatMap { it.walkTopDown().maxDepth(MAX_DEPTH) }.filter { it.extension.lowercase(Locale.ROOT) in extensions }
 
     private fun read(file: File): List<Face> {

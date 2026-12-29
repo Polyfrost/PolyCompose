@@ -1,5 +1,6 @@
 package org.polyfrost.compose.minecraft.render
 
+import org.polyfrost.compose.InternalPolyComposeApi
 import org.polyfrost.compose.minecraft.platform.LoadedMods
 
 //? if >= 26.3
@@ -10,6 +11,7 @@ import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.backend.opengl.GlDevice
 //?}
 
+@InternalPolyComposeApi
 object GpuBackend {
     enum class Kind {
         OPENGL,

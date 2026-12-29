@@ -1,8 +1,10 @@
 package org.polyfrost.compose.profile
 
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.compose.InternalPolyComposeApi
 import java.util.Locale
 
+@InternalPolyComposeApi
 public object FrameProfiler {
     private val LOGGER = LogManager.getLogger("PolyCompose/Profiler")
 
@@ -485,6 +487,7 @@ public object FrameProfiler {
     private fun flag(key: String): Boolean = System.getProperty(key).equals("true", ignoreCase = true)
 }
 
+@InternalPolyComposeApi
 public inline fun <T> ProfileHost?.measure(phase: ProfilePhase, block: () -> T): T {
     if (this == null) return block()
     val previous = FrameProfiler.enter(this)
@@ -497,6 +500,7 @@ public inline fun <T> ProfileHost?.measure(phase: ProfilePhase, block: () -> T):
     }
 }
 
+@InternalPolyComposeApi
 public inline fun <T> ProfileHost?.within(block: () -> T): T {
     if (this == null) return block()
     val previous = FrameProfiler.enter(this)
@@ -507,6 +511,7 @@ public inline fun <T> ProfileHost?.within(block: () -> T): T {
     }
 }
 
+@InternalPolyComposeApi
 public inline fun <T> ProfileHost?.measureSlice(parent: ProfileHost?, phase: ProfilePhase, block: () -> T): T {
     if (this == null || !FrameProfiler.enabled) return block()
     val previous = FrameProfiler.enter(this)

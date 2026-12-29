@@ -11,18 +11,15 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.semantics
-import org.jetbrains.annotations.ApiStatus
 
-@ApiStatus.Internal
-public val FocusEntryKey: SemanticsPropertyKey<FocusRequester> = SemanticsPropertyKey("FocusEntry")
+internal val FocusEntryKey: SemanticsPropertyKey<FocusRequester> = SemanticsPropertyKey("FocusEntry")
 
 public fun Modifier.focusEntry(target: FocusRequester, enabled: Boolean = true): Modifier =
     then(if (enabled) Modifier.semantics { this[FocusEntryKey] = target } else Modifier).focusGroup()
 
 private const val SHOW_FOCUS_FRAMES = 30
 
-@ApiStatus.Internal
-public val ShownGroupKey: SemanticsPropertyKey<Any> = SemanticsPropertyKey("ControllerShownGroup")
+internal val ShownGroupKey: SemanticsPropertyKey<Any> = SemanticsPropertyKey("ControllerShownGroup")
 
 // needs LaunchedEffect and composition locals, which composed supports
 @Suppress("ModifierComposed")

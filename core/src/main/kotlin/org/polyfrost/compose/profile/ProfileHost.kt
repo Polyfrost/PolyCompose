@@ -1,5 +1,8 @@
 package org.polyfrost.compose.profile
 
+import org.polyfrost.compose.InternalPolyComposeApi
+
+@InternalPolyComposeApi
 public class ProfileHost internal constructor(public val key: String, public val capacity: Int) {
     private val stackPhase = IntArray(MAX_DEPTH)
     private val stackStart = LongArray(MAX_DEPTH)

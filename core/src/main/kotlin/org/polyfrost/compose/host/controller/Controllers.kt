@@ -4,7 +4,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.KeyEvent
 import org.apache.logging.log4j.LogManager
-import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.compose.host.HostCallbacks
 import org.polyfrost.compose.host.HostErrors
 import java.util.concurrent.CopyOnWriteArrayList
@@ -83,29 +82,25 @@ public object Controllers {
     @JvmStatic
     public fun captureGameplay(): AutoCloseable = capture(gameplayCaptures)
 
-    @ApiStatus.Internal
     @JvmStatic
-    public fun install(backend: ControllerBackend) {
+    internal fun install(backend: ControllerBackend) {
         this.backend = backend
         for (action in actions) bind(backend, action)
     }
 
-    @ApiStatus.Internal
     @JvmStatic
-    public fun reportActive(active: Boolean) {
+    internal fun reportActive(active: Boolean) {
         if (this.active.value != active) this.active.value = active
     }
 
-    @ApiStatus.Internal
     @JvmStatic
-    public fun tick() {
+    internal fun tick() {
         if (watched.isEmpty()) return
         for (action in watched) action.tick()
     }
 
-    @ApiStatus.Internal
     @JvmStatic
-    public inline fun <T> dispatching(block: () -> T): T {
+    internal inline fun <T> dispatching(block: () -> T): T {
         enterDispatch()
         try {
             return block()
@@ -114,12 +109,10 @@ public object Controllers {
         }
     }
 
-    @PublishedApi
     internal fun enterDispatch() {
         dispatchDepth++
     }
 
-    @PublishedApi
     internal fun exitDispatch() {
         dispatchDepth--
     }
@@ -172,18 +165,16 @@ public class ControllerActionSpec @JvmOverloads constructor(
     public val context: ControllerContext = ControllerContext.Gameplay,
 )
 
-@ApiStatus.Internal
-public interface ControllerBackend {
-    public fun register(spec: ControllerActionSpec): ControllerActionState
+internal interface ControllerBackend {
+    fun register(spec: ControllerActionSpec): ControllerActionState
 
-    public fun stick(right: Boolean): Offset
+    fun stick(right: Boolean): Offset
 }
 
-@ApiStatus.Internal
-public interface ControllerActionState {
-    public val isRebindable: Boolean
+internal interface ControllerActionState {
+    val isRebindable: Boolean
 
-    public fun isDown(): Boolean
+    fun isDown(): Boolean
 
-    public fun justPressed(): Boolean
+    fun justPressed(): Boolean
 }

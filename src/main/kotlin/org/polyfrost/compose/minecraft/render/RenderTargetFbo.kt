@@ -1,6 +1,7 @@
 package org.polyfrost.compose.minecraft.render
 
 import com.mojang.blaze3d.pipeline.RenderTarget
+import org.polyfrost.compose.InternalPolyComposeApi
 
 //? if >= 26.2 {
 import com.mojang.renderpearl.backend.opengl.FrameBufferAttachment
@@ -34,6 +35,7 @@ import org.polyfrost.compose.minecraft.render.gl.GlFbo
  * Credits to lowercasebtw and taken from The Fabric Project
  * https://discord.com/channels/507304429255393322/807617488313516032/1452333789778018314
  */
+@InternalPolyComposeApi
 object RenderTargetFbo {
     //? if >= 26.2 {
     fun getFboId(frameBuffer: RenderTarget): Int {

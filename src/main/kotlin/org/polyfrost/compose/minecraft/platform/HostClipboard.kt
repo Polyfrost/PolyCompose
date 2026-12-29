@@ -16,7 +16,7 @@ import org.lwjgl.sdl.SDLClipboard.SDL_SetClipboardText
 import org.lwjgl.glfw.GLFW.glfwSetClipboardString
 *///?}
 
-object HostClipboard {
+internal object HostClipboard {
     private val LOGGER = LogManager.getLogger("PolyCompose/Clipboard")
 
     @JvmStatic

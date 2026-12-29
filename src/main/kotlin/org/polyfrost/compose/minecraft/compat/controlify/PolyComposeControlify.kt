@@ -22,7 +22,7 @@ import org.polyfrost.compose.minecraft.hud.HudInput
 import org.polyfrost.compose.minecraft.platform.McScreens
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 
-class PolyComposeControlify : ControlifyEntrypoint {
+internal class PolyComposeControlify : ControlifyEntrypoint {
     override fun onControlifyPreInit(context: PreInitContext) {
         try {
             ScreenProcessorProvider.registerProvider(

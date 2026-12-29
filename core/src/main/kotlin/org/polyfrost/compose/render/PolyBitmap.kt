@@ -2,7 +2,6 @@ package org.polyfrost.compose.render
 
 import com.twelvemonkeys.imageio.plugins.bmp.ICOImageReaderSpi
 import com.twelvemonkeys.imageio.plugins.webp.WebPImageReaderSpi
-import org.jetbrains.annotations.ApiStatus
 import java.awt.color.ColorSpace
 import java.awt.image.BufferedImage
 import java.awt.image.ComponentColorModel
@@ -17,9 +16,7 @@ public class PolyBitmap(public val width: Int, public val height: Int, public va
         require(width > 0 && height > 0 && pixels.size.toLong() == width.toLong() * height * 4) { "bad bitmap ${width}x$height, ${pixels.size} bytes" }
     }
 
-    @get:ApiStatus.Internal
-    public var lineage: Any? = null
-        internal set
+    internal var lineage: Any? = null
 
     internal fun interface Decoder {
         fun decode(bytes: ByteArray): PolyBitmap?
@@ -28,7 +25,6 @@ public class PolyBitmap(public val width: Int, public val height: Int, public va
     public companion object {
         private val awtDecoder = Decoder { bytes -> runCatching { ImageIO.read(MemoryCacheImageInputStream(ByteArrayInputStream(bytes)))?.let(::fromAwt) }.getOrNull() }
 
-        @JvmStatic
         internal var decoder: Decoder = awtDecoder
 
         @JvmStatic

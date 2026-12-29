@@ -1,5 +1,7 @@
 package org.polyfrost.compose.minecraft.render.blaze
 
+import org.polyfrost.compose.InternalPolyComposeApi
+
 //? if >= 1.21.8 {
 //? if >= 26.3 {
 import com.mojang.renderpearl.api.pipeline.BlendFunction
@@ -2346,7 +2348,7 @@ private const val TEXT_LIGHTMAP = false
 //?} else
 //private const val TEXT_LIGHTMAP = true
 
-interface KeptMeshScissor {
+internal interface KeptMeshScissor {
     //? if >= 26.4 {
     // false when the area is empty, so the draw is skipped
     fun `polycompose$enableScissor`(area: ScreenRectangle, pass: RenderPass): Boolean = injected()
@@ -2702,6 +2704,7 @@ internal object KeptMeshes {
     }
 }
 
+@InternalPolyComposeApi
 object BlazeHud {
     private val default = BlazeHudLayer()
 
@@ -2712,6 +2715,7 @@ object BlazeHud {
     fun render(gfx: GuiGraphicsExtractor, draw: (stable: RenderContext, volatile: RenderContext) -> Unit) = default.render(gfx, draw)
 }
 
+@InternalPolyComposeApi
 class BlazeHudLayer {
     private var dirty = true
     private var scale = 0f
@@ -2752,7 +2756,7 @@ class BlazeHudLayer {
     }
 }
 
-object BlazeOverlays {
+internal object BlazeOverlays {
     private class Pass {
         val recording = Recording()
         var drewLastFrame = false
@@ -3293,12 +3297,12 @@ private const val MIN_PROJECTED_W = 0.05f
 private val QUAD_ORDER = intArrayOf(0, 2, 6, 4)
 private const val SCREEN_COALESCE_FRAMES = 1
 
-interface StackingGuiRenderState {
+internal interface StackingGuiRenderState {
     fun `polycompose$setStacking`(stacking: Boolean)
 }
 
 //~ if >= 26.4 'DynamicTexture' -> 'TextureResources'
-class AbstractTextureRef(val texture: TextureResources) {
+internal class AbstractTextureRef(val texture: TextureResources) {
     private var linearSetup: TextureSetup? = null
     private var nearestSetup: TextureSetup? = null
 

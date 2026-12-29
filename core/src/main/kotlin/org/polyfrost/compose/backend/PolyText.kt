@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.isSpecified
 import com.ibm.icu.lang.UCharacter
 import com.ibm.icu.text.ArabicShaping
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.compose.InternalPolyComposeApi
 import org.polyfrost.compose.mc.McGlyphs
 import org.polyfrost.compose.render.BlurPlacement
 import org.polyfrost.compose.render.ChromaBrush
@@ -171,6 +172,7 @@ internal fun reversedClusters(text: String): String {
     return out.toString()
 }
 
+@InternalPolyComposeApi
 public class PolyFontSource(public val key: String, private val bytes: () -> ByteArray, override val weight: FontWeight, override val style: FontStyle) : Font {
     internal fun register(): LoadedFace {
         FontManager.registerOnce(key, bytes)
@@ -182,8 +184,8 @@ public class PolyFontSource(public val key: String, private val bytes: () -> Byt
     override fun toString(): String = "PolyFontSource($key, $weight, $style)"
 }
 
-public object PolyText : PlatformText {
-    public val typefaces: PlatformTypefacesLoader = object : PlatformTypefacesLoader {
+internal object PolyText : PlatformText {
+    val typefaces: PlatformTypefacesLoader = object : PlatformTypefacesLoader {
         override fun loadBlocking(font: Font): Any? = StandardFonts.load(font)
         override suspend fun awaitLoad(font: Font): Any? = loadBlocking(font)
         override val cacheKey: Any? get() = FontManager.familyRevision
@@ -218,7 +220,7 @@ public object PolyText : PlatformText {
 
     private val resolvers = ConcurrentHashMap<FontFamily, FontFamily.Resolver>()
 
-    public fun fontFamilyResolver(defaultFamily: FontFamily?): FontFamily.Resolver = resolvers.computeIfAbsent(defaultFamily ?: FontFamily.Default) {
+    fun fontFamilyResolver(defaultFamily: FontFamily?): FontFamily.Resolver = resolvers.computeIfAbsent(defaultFamily ?: FontFamily.Default) {
         createPlatformFontFamilyResolver(if (it == FontFamily.Default) typefaces else DefaultedTypefaces(it))
     }
 

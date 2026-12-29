@@ -1,7 +1,9 @@
 package org.polyfrost.compose.profile
 
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.compose.InternalPolyComposeApi
 
+@InternalPolyComposeApi
 public object ProfilerSettings {
     private val LOGGER = LogManager.getLogger("PolyCompose/Profiler")
 

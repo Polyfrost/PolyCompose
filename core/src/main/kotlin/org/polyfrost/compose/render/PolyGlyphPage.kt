@@ -1,6 +1,6 @@
 package org.polyfrost.compose.render
 
-import org.jetbrains.annotations.ApiStatus
+import org.polyfrost.compose.InternalPolyComposeApi
 import java.nio.IntBuffer
 import java.util.WeakHashMap
 import java.util.concurrent.CompletableFuture
@@ -13,13 +13,16 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
+@InternalPolyComposeApi
 public object PolyGlyphPage {
+    @InternalPolyComposeApi
     public interface Rasterizer {
         public fun face(name: String): Face?
 
         public fun emoji(): Face? = null
     }
 
+    @InternalPolyComposeApi
     public interface Face {
         public fun glyph(codepoint: Int): Int
 
@@ -43,13 +46,16 @@ public object PolyGlyphPage {
         public fun raster(glyph: Int, pixelSize: Float, shiftX: Float): Raster? = raster(glyph, pixelSize)
     }
 
+    @InternalPolyComposeApi
     public class Raster @JvmOverloads constructor(public val offX: Int, public val offY: Int, public val w: Int, public val h: Int, public val coverage: ByteArray, public val color: Boolean = false)
 
+    @InternalPolyComposeApi
     public class Glyph @JvmOverloads constructor(public val page: Page, public val offX: Int, public val offY: Int, public val w: Int, public val h: Int, public val u0: Float, public val v0: Float, public val u1: Float, public val v1: Float, public val color: Boolean = false) {
         public fun u(t: Float): Float = u0 + (u1 - u0) * t
         public fun v(t: Float): Float = v0 + (v1 - v0) * t
     }
 
+    @InternalPolyComposeApi
     public class Page internal constructor(private val shared: Boolean = true) {
         private val full: IntArray? = if (shared) null else IntArray(SIZE * SIZE)
         private val alpha = arrayOfNulls<ByteArray>(if (shared) STRIPS else 0)
@@ -59,7 +65,6 @@ public object PolyGlyphPage {
         public val pixels: IntArray
             get() = full ?: IntArray(SIZE * SIZE).also { out -> for (y in 0 until SIZE) readRow(y, out, y * SIZE) }
 
-        @ApiStatus.Internal
         public fun readRow(y: Int, out: IntArray, offset: Int) {
             val full = full
             if (full != null) {
@@ -85,7 +90,6 @@ public object PolyGlyphPage {
             }
         }
 
-        @ApiStatus.Internal
         public fun readRows(first: Int, count: Int, out: IntBuffer) {
             val full = full
             if (full != null) {
@@ -239,6 +243,7 @@ public object PolyGlyphPage {
         }
     }
 
+    @InternalPolyComposeApi
     public class Atlas internal constructor(
         internal val face: Face,
         internal val bucket: Int,
@@ -526,7 +531,6 @@ public object PolyGlyphPage {
     }
 
     @JvmStatic
-    @ApiStatus.Internal
     public fun invalidate(face: Face) {
         invalidated.add(face)
         invalidatedPending = true

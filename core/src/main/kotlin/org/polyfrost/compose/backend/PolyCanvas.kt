@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.platform.PlatformShader
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import org.polyfrost.compose.InternalPolyComposeApi
 import org.polyfrost.compose.render.ChromaShader
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
@@ -68,6 +69,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import org.polyfrost.compose.render.FilterQuality as PolyFilterQuality
 
+@InternalPolyComposeApi
 public interface PolyDrawCanvas : Canvas {
     public fun polyOp(op: (PolyCanvas) -> Unit)
 }
@@ -1501,6 +1503,7 @@ private fun dashes(c: FloatArray, closed: Boolean, e: DashEffect): List<FloatArr
     return out
 }
 
+@InternalPolyComposeApi
 public class RecordingCanvas : PolyDrawCanvas {
     public val ops: ArrayList<(PolyCanvas) -> Unit> = ArrayList<(PolyCanvas) -> Unit>()
 

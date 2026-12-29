@@ -349,13 +349,13 @@ public class PolyBackdrop(
     }
 }
 
-public object PolyLiquidSamples {
+internal object PolyLiquidSamples {
     private const val INTERVAL_NANOS = 250_000_000L
     private const val WANTED_NANOS = 1_000_000_000L
 
     private val slots = HashMap<Int, Slot>()
 
-    public fun due(id: Int): Boolean = synchronized(slots) {
+    fun due(id: Int): Boolean = synchronized(slots) {
         val slot = slots[id] ?: return false
         val now = System.nanoTime()
         if (now - slot.requestedAt > WANTED_NANOS) return false
@@ -364,7 +364,7 @@ public object PolyLiquidSamples {
         true
     }
 
-    public fun publish(id: Int, argb: IntArray) {
+    fun publish(id: Int, argb: IntArray) {
         synchronized(slots) {
             val slot = slots[id] ?: return
             slot.pixels = argb

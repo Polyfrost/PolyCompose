@@ -1,5 +1,7 @@
 package org.polyfrost.compose.minecraft.render.gl
 
+import org.polyfrost.compose.InternalPolyComposeApi
+
 //? if >= 1.21.5 {
 import com.mojang.renderpearl.backend.opengl.GlStateManager
 //?}
@@ -91,6 +93,7 @@ import org.lwjgl.opengl.GL21
 import org.lwjgl.opengl.GL30
 *///?}
 
+@InternalPolyComposeApi
 fun resyncTextureBindCache() {
     //? if >= 26.4 {
     val backend = (RenderSystem.getDevice() as FrontendGpuDevice).backend as? GlDevice ?: return
@@ -115,6 +118,7 @@ fun resyncTextureBindCache() {
     *///?}
 }
 
+@InternalPolyComposeApi
 class StoredGLState(val exact: Boolean = false) {
     private var depth = 0
 

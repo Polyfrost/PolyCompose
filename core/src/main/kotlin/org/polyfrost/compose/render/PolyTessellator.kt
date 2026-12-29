@@ -1,5 +1,6 @@
 package org.polyfrost.compose.render
 
+import org.polyfrost.compose.InternalPolyComposeApi
 import org.polyfrost.compose.mc.McGlyph
 import org.polyfrost.compose.mc.McGlyphs
 import org.polyfrost.compose.text.McFonts
@@ -26,6 +27,7 @@ import kotlin.math.withSign
 
 // one renderer backend whose helpers share its private draw state
 @Suppress("LargeClass")
+@InternalPolyComposeApi
 public abstract class PolyTessellator : PolyRenderer {
     // explicit API mode demands visibility on members of these protected classes, yet the
     // redundancy check still flags it
@@ -5578,6 +5580,7 @@ public abstract class PolyTessellator : PolyRenderer {
     private var lastMaskR = -1
     private var lastMaskQ = -1
 
+    @InternalPolyComposeApi
     public companion object {
         private const val MAX_FADE_DRAWS = 16
         private const val STATE_POOL = 32

@@ -51,11 +51,11 @@ import kotlin.math.cos
 
 // keeps Skiko's constructor signature; the parameters do nothing here
 @Suppress("UNUSED_PARAMETER", "UnusedPrivateProperty")
-public class SkiaGraphicsContext(measureDrawBounds: Boolean = false, snapshotCache: Boolean = true) : PlatformGraphicsContext() {
+internal class SkiaGraphicsContext(measureDrawBounds: Boolean = false, snapshotCache: Boolean = true) : PlatformGraphicsContext() {
     override fun createPlatformGraphicsLayer(): PlatformGraphicsLayer = PolyGraphicsLayer()
 }
 
-public class PolyGraphicsLayer : PlatformGraphicsLayer {
+internal class PolyGraphicsLayer : PlatformGraphicsLayer {
     override var compositingStrategy: CompositingStrategy = CompositingStrategy.Auto
     override var pivotOffset: Offset = Offset.Unspecified
     override var alpha: Float = 1f

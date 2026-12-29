@@ -2,6 +2,7 @@ package org.polyfrost.compose.minecraft.render
 
 import com.mojang.blaze3d.pipeline.RenderTarget
 import java.util.concurrent.CopyOnWriteArrayList
+import org.polyfrost.compose.InternalPolyComposeApi
 import org.slf4j.LoggerFactory
 
 //? if < 1.21.10 {
@@ -25,6 +26,7 @@ import com.mojang.blaze3d.pipeline.TextureTarget
 /*import net.minecraft.client.Minecraft
 *///?}
 
+@InternalPolyComposeApi
 class OffscreenTarget(val depth: Boolean = true) {
     var target: RenderTarget? = null
         private set
@@ -116,11 +118,12 @@ class OffscreenTarget(val depth: Boolean = true) {
     }
 }
 
+@InternalPolyComposeApi
 interface TextureRenderer {
     fun texture(target: RenderTarget, x: Float, y: Float, w: Float, h: Float, u0: Float, v0: Float, u1: Float, v1: Float, alpha: Float)
 }
 
-object FramePresentHooks {
+internal object FramePresentHooks {
     private val LOG = LoggerFactory.getLogger("PolyCompose/FramePresentHooks")
 
     private class Deferred(var frames: Int, val action: () -> Unit)

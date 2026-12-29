@@ -1,5 +1,8 @@
 package org.polyfrost.compose.profile
 
+import org.polyfrost.compose.InternalPolyComposeApi
+
+@InternalPolyComposeApi
 public enum class ProfileCounter(public val label: String) {
     DrawOps("drawOps"),
     Batches("batches"),
