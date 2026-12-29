@@ -64,6 +64,7 @@ import net.minecraft.network.chat.TextColor
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.minecraft.compat.GnetumCompat
 import org.polyfrost.compose.minecraft.compat.GnetumOffscreenState
+import org.polyfrost.compose.minecraft.font.McFontService
 import org.polyfrost.compose.minecraft.render.ColorMath
 import org.polyfrost.compose.minecraft.render.EffectParams
 import org.polyfrost.compose.minecraft.render.OffscreenTarget
@@ -471,11 +472,13 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     }
 
     override fun mcText(text: String, x: Float, y: Float, color: Int, shadow: Boolean, scale: Float, literal: Boolean) {
+        if (!McFontService.hasGameFont) return
         if (state.proj != null) return projectedText(text, x, y, mulAlpha(color, state.alpha), shadow, scale, literal, false)
         mcText(text, x, y, color, shadow, scale, literal, true)
     }
 
     override fun mcText(text: String, x: Float, y: Float, color: Int, shadow: Boolean, scale: Float, literal: Boolean, snapX: Boolean) {
+        if (!McFontService.hasGameFont) return
         if (state.proj != null) return projectedText(text, x, y, mulAlpha(color, state.alpha), shadow, scale, literal, false)
         if (!finiteText(x, y, scale)) return
         flush()
@@ -665,6 +668,7 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     }
 
     override fun mcTextLive(text: String, x: Float, y: Float, color: IntSupplier, shadow: Boolean, scale: Float, literal: Boolean) {
+        if (!McFontService.hasGameFont) return
         val formatted = '§' in text
         if (state.proj != null || (!literal && formatted && text.contains("§k", ignoreCase = true))) {
             return live { it.mcText(text, x, y, color.asInt, shadow, scale, literal) }
@@ -751,11 +755,13 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
     }
 
     override fun mcTextOutline(text: String, x: Float, y: Float, color: Int, outlineColor: Int, scale: Float, literal: Boolean) {
+        if (!McFontService.hasGameFont) return
         if (state.proj != null) return projectedOutline(text, x, y, color, outlineColor, scale, literal)
         mcTextOutline(text, x, y, color, outlineColor, scale, literal, true)
     }
 
     override fun mcTextOutline(text: String, x: Float, y: Float, color: Int, outlineColor: Int, scale: Float, literal: Boolean, snapX: Boolean) {
+        if (!McFontService.hasGameFont) return
         if (state.proj != null) return projectedOutline(text, x, y, color, outlineColor, scale, literal)
         if (!finiteText(x, y, scale)) return
         val a = mulAlpha(outlineColor, state.alpha) ushr 24

@@ -54,6 +54,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Fixed typed characters reaching Compose as `KeyDown` events instead of `Unknown`, as desktop Compose sends them
 - API: Fixed all screens and HUD layers sharing one lifecycle and one set of ViewModels, which were never cleared
 - API: Fixed `rememberSaveable` state being lost when a screen or HUD layer is rebuilt after an error
+- Fixed screens staying blank after a crash during startup on 1.8.9, such as CrashPatch's
+- Fixed game font text staying invisible on screens that open after a startup crash
+- API: Fixed a crash when a mod measures game font text before the game has loaded its font
 - Fixed the game hanging on exit when a mod includes Swing coroutines and a ViewModel is still running
 - API: Fixed the standard Compose `Font(...)` functions and font types, which crashed or showed the default font
 - API: Fixed monospace, serif, and cursive text showing in the default font. It now uses matching system fonts

@@ -285,7 +285,7 @@ object GlHost {
         drawnBeforeBlit = true
         presentHookSeen = true
         // when a mod like Dynamic FPS skips a frame, the last one is still there with the overlays already on it
-        if (!gameDrawn) return
+        if (!gameDrawn && glScreen == null) return
         gameDrawn = false
         //? if = 1.8.9 {
         /*draw(mainDrawFbo())
