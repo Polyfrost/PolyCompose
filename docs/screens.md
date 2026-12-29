@@ -6,15 +6,17 @@ Extend `ComposeScreen` and put your UI in `compose()`:
 class SettingsScreen : ComposeScreen() {
     @Composable
     override fun compose() {
-        var name by remember { mutableStateOf("") }
+        val name = rememberTextFieldState()
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Text("Settings")
-            TextField(name, { name = it })
-            Button(onClick = { onClose() }) { Text("Done") }
+            TextField(name, label = { Text("Name") })
+            Button(onClick = { McScreens.close() }) { Text("Done") }
         }
     }
 }
 ```
+
+[Getting started](getting-started.md#your-first-screen) has this screen with its imports.
 
 Open it with `McScreens.display(SettingsScreen())`. You can call that from any thread, and it moves itself onto the render thread. `McScreens.display(screen, frames = 1)` waits a frame before opening it.
 
@@ -37,7 +39,7 @@ Compose animations already ask for frames on their own, so most animated screens
 - `retainsScene` keeps the composition alive when the screen closes, so reopening it is instant and keeps its state. Call `disposeRetainedScene()` when you're done with it for good.
 - `drawsControllerFocusRing` turns off the ring drawn around the focused element when a controller is in use, for screens that draw their own focus styling.
 - `clearsFocusOnOutsideClick` decides whether clicking outside the focused element, such as a text field, takes its focus away. It's on by default and checked on every click.
-- `onSceneRebuilding(failure)` runs when something your UI threw made the whole scene fail, right before it's built again. `failure.cause` is what was thrown, and `failure.duringInput` tells whether it happened while a click, scroll, key press or mouse move was handled. The error is already logged. A scene that keeps failing closes the screen instead.
+- `onSceneRebuilding(failure)` runs when something your UI threw made the whole scene fail, right before it's built again. `failure.cause` is what was thrown, and `failure.duringInput` tells whether it happened while a click, scroll, key press or mouse move was handled. The error is already logged. A scene that keeps failing closes the screen instead. The `failure` parameter needs the next release. In 3.3.0 the method has no parameters.
 
 ## GUI scale
 

@@ -58,6 +58,8 @@ ComposeHost.addGameInput(object : GameInputLayer {
 
 On 1.8.9, PolyCompose screens read the input queue themselves. If your mod posts its own input events, add a `LegacyInputObserver` with `ComposeHost.addLegacyInput` to see the events those screens read.
 
+`key` is Minecraft's own key code for the version you're on. That's an SDL scancode on 1.8.9 and on 26.3 and newer, and a GLFW key code in between, so compare it with the `InputConstants.KEY_*` constants and never with a number. On 1.8.9, use `org.polyfrost.compose.minecraft.legacy.InputConstants`.
+
 ## Frame rate
 
 `ComposeHost.requestFramerate(fps)` asks for a frame rate cap while the request is open. When several mods ask at once, the highest one wins. Close it as soon as you don't need it.
@@ -76,7 +78,48 @@ Without one, PolyCompose works the scale out from the window and GUI sizes, whic
 
 ## Overlays
 
-An `OverlayRenderer` draws above everything, screens included, which suits toasts and notifications. Set `showWhenGuiHidden` to keep it visible when the player hides the GUI with F1.
+An `OverlayRenderer` draws above everything, screens included, which suits toasts and notifications. Add it with `ComposeHost.addOverlay`, and close the returned `AutoCloseable` to remove it:
+
+```kotlin
+package com.example
+
+import org.polyfrost.compose.host.ComposeHost
+import org.polyfrost.compose.host.OverlayRenderer
+import org.polyfrost.compose.minecraft.platform.McWindow
+import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.compose.render.PolyFont
+import org.polyfrost.compose.render.RenderContext
+
+object Greeting : OverlayRenderer {
+    private val font = PolyFont.default(8f)
+    private val background = PolyColor.rgba(0, 0, 0, 160)
+    private val white = PolyColor.rgb(255, 255, 255)
+    private var x = 0f
+
+    override var visible = true
+
+    override fun prepare(guiWidth: Float, guiHeight: Float): Boolean {
+        val moved = x != guiWidth - 88f
+        x = guiWidth - 88f
+        return moved
+    }
+
+    override fun draw(ctx: RenderContext) {
+        val scale = McWindow.effectiveGuiScale()
+        ctx.save()
+        ctx.scale(scale, scale)
+        ctx.rect(x, 8f, 80f, 20f, background, radius = 4f)
+        ctx.text("Hello", x + 6f, 21f, white, font)
+        ctx.restore()
+    }
+}
+
+fun showGreeting(): AutoCloseable = ComposeHost.addOverlay(Greeting)
+```
+
+An overlay can't use composables. It draws with a `RenderContext`, which has shapes, gradients, images, text, clips and transforms. `draw` works in framebuffer pixels. `prepare` runs every frame and gets the size in GUI units, so the example scales by the GUI scale first. The `y` of `text` is the baseline.
+
+Return `true` from `prepare` when something has changed. Otherwise PolyCompose can reuse what `draw` recorded last time. Set `showWhenGuiHidden` to keep the overlay visible when the player hides the GUI with F1.
 
 ## Blur
 
