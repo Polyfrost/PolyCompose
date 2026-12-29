@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Fixed screens and HUDs crashing when they call `isSystemInDarkTheme()`
 - API: Fixed `Dispatchers.Main`, `viewModelScope`, and `collectAsStateWithLifecycle` not working
 - Fixed the game refusing to start when another mod includes Skia
+- API: Fixed Shift, Ctrl, and Alt clicks not being recognised on HUD layers and on screens opened with the key held
 - Fixed typing in HUD text fields on 1.8.9, where E deleted text and Backspace did nothing
 - API: Fixed typed characters reaching Compose as `KeyDown` events instead of `Unknown`, as desktop Compose sends them
 - API: `OffscreenReadback` now reports that it is not supported with VulkanMod on 1.21.1, where it always failed

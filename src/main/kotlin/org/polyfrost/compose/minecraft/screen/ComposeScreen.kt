@@ -734,7 +734,7 @@ abstract class ComposeScreen(
             if (moved) {
                 lastPointer = pointerPosition
                 hasLastPointer = true
-                withScene(input = true) { it.sendPointerEvent(PointerEventType.Move, pointerPosition) }
+                withScene(input = true) { it.sendPointer(PointerEventType.Move, pointerPosition) }
             }
             if (moved || !pointerInside) trackPointer(pointerPosition)
         } else if (pointerInside) {
@@ -850,14 +850,14 @@ abstract class ComposeScreen(
                 hasLastPointer = true
                 pointerInside = true
                 notifyPointer(position)
-                withScene(input = true) { it.sendPointerEvent(PointerEventType.Move, position) }
+                withScene(input = true) { it.sendPointer(PointerEventType.Move, position) }
             }
         } else if (hasLastPointer) {
             val pointer = lastPointer
             hasLastPointer = false
             pointerInside = false
             notifyPointer(null)
-            withScene(input = true) { it.sendPointerEvent(PointerEventType.Exit, pointer) }
+            withScene(input = true) { it.sendPointer(PointerEventType.Exit, pointer) }
         }
         detachedAt = System.nanoTime()
         tickActivity.resume()
@@ -891,7 +891,7 @@ abstract class ComposeScreen(
             notifyPointer(pointer)
         } else if (pointerInside) {
             notifyPointer(null)
-            withScene(input = true) { it.sendPointerEvent(PointerEventType.Exit, pointer) }
+            withScene(input = true) { it.sendPointer(PointerEventType.Exit, pointer) }
         }
         pointerInside = inside
     }
@@ -1118,7 +1118,7 @@ abstract class ComposeScreen(
         releaseHeldButtons()
         if (hasLastPointer) {
             val pointer = lastPointer
-            withScene(input = true) { it.sendPointerEvent(PointerEventType.Exit, pointer) }
+            withScene(input = true) { it.sendPointer(PointerEventType.Exit, pointer) }
             hasLastPointer = false
         }
         releaseHeldKeys()
@@ -1153,7 +1153,7 @@ abstract class ComposeScreen(
             else -> return
         }
         if (type == PointerEventType.Press) wheel.stop()
-        withScene(input = true) { it.sendPointerEvent(type, button = pointerButton, position = pointerPosition()) }
+        withScene(input = true) { it.sendPointer(type, button = pointerButton, position = pointerPosition()) }
     }
 
     private val wheel = SceneWheel(options, SceneKind.Screen)
@@ -1184,7 +1184,7 @@ abstract class ComposeScreen(
         val position = pointerPosition()
         wheel.dispatch(position, sceneDelta, precise) {
             withScene(input = true) {
-                it.sendPointerEvent(PointerEventType.Move, position)
+                it.sendPointer(PointerEventType.Move, position)
                 SceneWheel.send(it, position, sceneDelta, precise)
             }
         }
@@ -1695,9 +1695,9 @@ abstract class ComposeScreen(
         val anchor = withScene { it.focusManager.getFocusRect(false)?.let(::visibleCenter) } ?: pointer
         withScene(input = true) {
             Controllers.dispatching {
-                it.sendPointerEvent(PointerEventType.Move, anchor)
+                it.sendPointer(PointerEventType.Move, anchor)
                 SceneWheel.scrollDirect(it, anchor, delta)
-                if (anchor != pointer) it.sendPointerEvent(PointerEventType.Move, pointer)
+                if (anchor != pointer) it.sendPointer(PointerEventType.Move, pointer)
             }
         }
     }

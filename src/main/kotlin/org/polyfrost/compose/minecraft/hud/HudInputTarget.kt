@@ -24,6 +24,7 @@ import org.polyfrost.compose.minecraft.screen.ComposeSceneContextImpl
 import org.polyfrost.compose.minecraft.screen.SceneWheel
 import org.polyfrost.compose.minecraft.screen.ScrollMath
 import org.polyfrost.compose.minecraft.screen.isKeyDown
+import org.polyfrost.compose.minecraft.screen.sendPointer
 
 //? if > 1.8.9 {
 import net.minecraft.client.Minecraft
@@ -79,7 +80,7 @@ internal class HudPointerRouter(private val options: ComposeOptions) {
         if (!hasLastPointer || pointer != lastPointer) {
             lastPointer = pointer
             hasLastPointer = true
-            scene.sendPointerEvent(PointerEventType.Move, pointer)
+            scene.sendPointer(PointerEventType.Move, pointer)
         }
         wheel.frame(scene, density, wheelPointer)
     }
@@ -101,7 +102,7 @@ internal class HudPointerRouter(private val options: ComposeOptions) {
         if (scene == null) return
         runCatching {
             scene.cancelPointerInput()
-            if (hadPointer) scene.sendPointerEvent(PointerEventType.Exit, lastPointer)
+            if (hadPointer) scene.sendPointer(PointerEventType.Exit, lastPointer)
             ComposeSceneContextImpl.resetPointerIcon()
         }
     }
@@ -116,7 +117,7 @@ internal class HudPointerRouter(private val options: ComposeOptions) {
         val handled = wheel.dispatch(position, sceneDelta, false) {
             lastPointer = position
             hasLastPointer = true
-            scene.sendPointerEvent(PointerEventType.Move, position)
+            scene.sendPointer(PointerEventType.Move, position)
             consumed = SceneWheel.send(scene, position, sceneDelta, false) in HudPointer.CONSUMED_RESULTS
         }
         return consumed || handled
@@ -124,7 +125,7 @@ internal class HudPointerRouter(private val options: ComposeOptions) {
 
     fun button(scene: ComposeScene, type: PointerEventType, button: PointerButton): Boolean {
         if (type == PointerEventType.Press) wheel.stop()
-        return scene.sendPointerEvent(type, HudPointer.position(), button = button) in HudPointer.CONSUMED_RESULTS
+        return scene.sendPointer(type, HudPointer.position(), button = button) in HudPointer.CONSUMED_RESULTS
     }
 }
 

@@ -5,8 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.platform.PlatformContext
@@ -14,7 +17,9 @@ import androidx.compose.ui.platform.PlatformPrefetchScheduler
 import androidx.compose.ui.platform.PlatformScreenReader
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.scene.ComposeSceneContext
+import androidx.compose.ui.scene.PointerEventResult
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -117,14 +122,33 @@ internal fun isWindowFocused(): Boolean {
     //return McWindow.isActive()
 }
 
+private fun isEitherHeld(left: Int, right: Int): Boolean =
+    left in RawKeys.held || right in RawKeys.held || isKeyDown(left) || isKeyDown(right)
+
 private fun readKeyboardModifiers() = PointerKeyboardModifiers(
-    isCtrlPressed = isKeyDown(InputConstants.KEY_LCONTROL) || isKeyDown(InputConstants.KEY_RCONTROL),
-    isShiftPressed = isKeyDown(InputConstants.KEY_LSHIFT) || isKeyDown(InputConstants.KEY_RSHIFT),
-    isAltPressed = isKeyDown(InputConstants.KEY_LALT) || isKeyDown(InputConstants.KEY_RALT),
+    isCtrlPressed = isEitherHeld(InputConstants.KEY_LCONTROL, InputConstants.KEY_RCONTROL),
+    isShiftPressed = isEitherHeld(InputConstants.KEY_LSHIFT, InputConstants.KEY_RSHIFT),
+    isAltPressed = isEitherHeld(InputConstants.KEY_LALT, InputConstants.KEY_RALT),
     isCapsLockOn = isKeyDown(InputConstants.KEY_CAPSLOCK),
     isScrollLockOn = isKeyDown(InputConstants.KEY_SCROLLLOCK),
     isNumLockOn = isKeyDown(InputConstants.KEY_NUMLOCK),
-    isMetaPressed = isKeyDown(McKeys.LEFT_SUPER) || isKeyDown(McKeys.RIGHT_SUPER),
+    isMetaPressed = isEitherHeld(McKeys.LEFT_SUPER, McKeys.RIGHT_SUPER),
+)
+
+@OptIn(InternalComposeUiApi::class)
+internal fun ComposeScene.sendPointer(
+    type: PointerEventType,
+    position: Offset,
+    button: PointerButton? = null,
+    scrollDelta: Offset = Offset.Zero,
+    nativeEvent: Any? = null,
+): PointerEventResult = sendPointerEvent(
+    type,
+    position,
+    scrollDelta = scrollDelta,
+    keyboardModifiers = readKeyboardModifiers(),
+    nativeEvent = nativeEvent,
+    button = button,
 )
 
 @ExperimentalComposeUiApi
