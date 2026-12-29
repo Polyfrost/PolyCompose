@@ -1,3 +1,15 @@
+public final class androidx/compose/ui/graphics/SkiaBackedPaint_skikoKt {
+	public static final fun Paint ()Landroidx/compose/ui/graphics/Paint;
+}
+
+public final class androidx/compose/ui/graphics/SkiaBackedPathMeasure_skikoKt {
+	public static final fun PathMeasure ()Landroidx/compose/ui/graphics/PathMeasure;
+}
+
+public final class androidx/compose/ui/graphics/SkiaBackedPath_skikoKt {
+	public static final fun Path ()Landroidx/compose/ui/graphics/Path;
+}
+
 public final class org/polyfrost/compose/backend/BackdropGlassKt {
 	public static final fun drawBackdropGlass-bGhzSjQ (Landroidx/compose/ui/graphics/drawscope/DrawScope;JFFFF)V
 }
