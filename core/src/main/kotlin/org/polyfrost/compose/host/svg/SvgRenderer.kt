@@ -991,7 +991,7 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
             found = run.rasterizer.face(name)
             if (found != null) break
         }
-        found ?: run.rasterizer.face(FontManager.DEFAULT_KEY)
+        found ?: run.rasterizer.face(FontManager.DEFAULT_KEY) ?: run.rasterizer.face(PolyGlyphPage.SYSTEM_FONT)
     }
 
     private fun finishChunk(run: TextRun) {

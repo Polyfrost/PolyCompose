@@ -2,6 +2,7 @@ package org.polyfrost.compose.render
 
 import org.polyfrost.compose.mc.McGlyph
 import org.polyfrost.compose.mc.McGlyphs
+import org.polyfrost.compose.text.McFonts
 import java.util.Arrays
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -1401,8 +1402,27 @@ public abstract class PolyTessellator : PolyRenderer {
         if (outlinePx > 0f) selfOverlapping()
         if (lineCulled(y - font.size * TEXT_ASCENT_REACH, y + font.size * TEXT_DESCENT_REACH, outlinePx)) return
         val r = PolyGlyphPage.rasterizer ?: return
-        val face = face(r, font.name) ?: return
+        val face = face(r, font.name) ?: return gameText(text, x, y, color, font, outlinePx > 0f, letterSpacing)
         glyphRun(r, text, 0, text.length, x, y, color, face, font.size, outlinePx, round, subpixel, letterSpacing, ring)
+    }
+
+    private fun gameText(text: String, x: Float, y: Float, color: Int, font: PolyFont, outline: Boolean, letterSpacing: Float) {
+        if (!McFonts.isMinecraft(font.name)) return
+        val style = if ('§' in text) "" else (if (font.name == McFonts.BOLD) "§l" else "") + if (shearX > 0f) "§o" else ""
+        val literal = style.isEmpty()
+        val scale = McFonts.scale(font)
+        val top = y - McFonts.ASCENT * scale
+        if (outline) return mcTextOutline(style + text, x, top, 0, color, scale, literal, false)
+        if (letterSpacing == 0f) return mcText(style + text, x, top, color, false, scale, literal, false)
+        var penX = x
+        var i = 0
+        while (i < text.length) {
+            val end = i + Character.charCount(text.codePointAt(i))
+            val glyph = text.substring(i, end)
+            mcText(style + glyph, penX, top, color, false, scale, literal, false)
+            penX += font.measureTextWidth(glyph) + letterSpacing
+            i = end
+        }
     }
 
     private var faceSource: PolyGlyphPage.Rasterizer? = null

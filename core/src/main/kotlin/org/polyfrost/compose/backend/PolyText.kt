@@ -74,6 +74,8 @@ import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.render.PolyTessellator
 import org.polyfrost.compose.render.placeBlur
 import org.polyfrost.compose.text.McFonts
+import org.polyfrost.compose.text.StandardFonts
+import org.polyfrost.compose.text.SystemFonts
 import java.text.Bidi
 import java.text.BreakIterator
 import java.util.BitSet
@@ -102,13 +104,14 @@ private object GenericFonts {
     private val logger by lazy { LogManager.getLogger("PolyCompose") }
     private val reported = ConcurrentHashMap.newKeySet<String>()
 
-    fun resolve(family: FontFamily): String {
-        val generic = (family as? GenericFontFamily)?.name ?: return FontManager.DEFAULT_KEY
-        if (FontManager.fontData(generic) != null) return generic
+    fun resolve(family: FontFamily, weight: Int, italic: Boolean): Any {
+        val generic = (family as? GenericFontFamily)?.name ?: return FontManager.resolveWeight(FontManager.DEFAULT_KEY, weight)
+        if (FontManager.fontData(generic) != null) return FontManager.resolveWeight(generic, weight)
+        runCatching { SystemFonts.findGeneric(generic, weight, italic) }.getOrNull()?.let { return it }
         if (generic != FontFamily.SansSerif.name && reported.add(generic)) {
             runCatching { logger.debug("No font registered for the {} family, using the default font", generic) }
         }
-        return FontManager.DEFAULT_KEY
+        return FontManager.resolveWeight(FontManager.DEFAULT_KEY, weight)
     }
 }
 
@@ -157,7 +160,7 @@ internal fun reversedClusters(text: String): String {
 
 public class PolyFontSource(public val key: String, private val bytes: () -> ByteArray, override val weight: FontWeight, override val style: FontStyle) : Font {
     internal fun register(): LoadedFace {
-        if (FontManager.fontData(key) == null) FontManager.register(key, bytes())
+        FontManager.registerOnce(key, bytes)
         return LoadedFace(key, weight.weight, style == FontStyle.Italic)
     }
 
@@ -168,11 +171,11 @@ public class PolyFontSource(public val key: String, private val bytes: () -> Byt
 
 public object PolyText : PlatformText {
     public val typefaces: PlatformTypefacesLoader = object : PlatformTypefacesLoader {
-        override fun loadBlocking(font: Font): Any? = (font as? PolyFontSource)?.register() ?: (font as? McFonts.Source)?.key
+        override fun loadBlocking(font: Font): Any? = StandardFonts.load(font)
         override suspend fun awaitLoad(font: Font): Any? = loadBlocking(font)
         override val cacheKey: Any? get() = FontManager.familyRevision
         override fun loadPlatformTypes(fontFamily: FontFamily, fontWeight: FontWeight, fontStyle: FontStyle): Any =
-            FontManager.resolveWeight(GenericFonts.resolve(fontFamily), fontWeight.weight)
+            GenericFonts.resolve(fontFamily, fontWeight.weight, fontStyle == FontStyle.Italic)
         override val fontCollection: Any = Unit
     }
 

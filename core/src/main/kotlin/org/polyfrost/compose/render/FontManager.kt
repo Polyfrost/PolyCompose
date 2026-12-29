@@ -4,6 +4,8 @@ package org.polyfrost.compose.render
 
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.snapshots.Snapshot
+import org.polyfrost.compose.mc.McFontQueue
+import org.polyfrost.compose.text.McFonts
 import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
 
@@ -48,7 +50,18 @@ public object FontManager {
         require(isReadableFont(bytes)) { "$name is not a TrueType or OpenType font" }
         fontData[name] = bytes
         if (pixelAligned) pixelFonts.add(name) else pixelFonts.remove(name)
-        bump(familiesChanged = name == DEFAULT_KEY || name in GENERIC_FAMILIES || weights.containsKey(name))
+        bump(changesFamilies(name))
+    }
+
+    private fun changesFamilies(name: String): Boolean = name == DEFAULT_KEY || name in GENERIC_FAMILIES || weights.containsKey(name)
+
+    internal inline fun registerOnce(name: String, bytes: () -> ByteArray): ByteArray {
+        fontData[name]?.let { return it }
+        val read = bytes()
+        require(isReadableFont(read)) { "$name is not a TrueType or OpenType font" }
+        fontData.putIfAbsent(name, read)?.let { return it }
+        bump(changesFamilies(name))
+        return read
     }
 
     public fun loadFromResource(path: String, name: String = DEFAULT_KEY, loader: ClassLoader? = null, @IntroducedAt("1.2.15") pixelAligned: Boolean = false): Boolean {
@@ -78,20 +91,26 @@ public object FontManager {
         return NORMAL_WEIGHT
     }
 
+    internal val usesGameFont: Boolean get() = !fontData.containsKey(DEFAULT_KEY) && McFontQueue.measureWidth != null
+
     public fun resolveWeight(family: String, weight: Int): String {
+        if (family == DEFAULT_KEY && usesGameFont) return if (weight > MEDIUM_WEIGHT) McFonts.BOLD else McFonts.REGULAR
         val faces = families[family] ?: (if (family == DEFAULT_KEY) defaultFamily()?.let { families[it] } else null) ?: return family
         val candidates = TreeMap<Int, String>()
         synchronized(faces) { candidates.putAll(faces) }
         candidates.putIfAbsent(weightOf(family), family)
+        return closestWeight(candidates, weight) ?: family
+    }
+
+    internal fun <T> closestWeight(candidates: TreeMap<Int, T>, weight: Int): T? {
         candidates[weight]?.let { return it }
         val lighter = candidates.lowerEntry(weight)
         val heavier = candidates.higherEntry(weight)
-        val pick = when {
+        return when {
             weight in NORMAL_WEIGHT..MEDIUM_WEIGHT -> candidates.subMap(weight, true, MEDIUM_WEIGHT, true).firstEntry()?.value ?: lighter?.value ?: heavier?.value
             weight < NORMAL_WEIGHT -> lighter?.value ?: heavier?.value
             else -> heavier?.value ?: lighter?.value
         }
-        return pick ?: family
     }
 
     private fun defaultFamily(): String? {
