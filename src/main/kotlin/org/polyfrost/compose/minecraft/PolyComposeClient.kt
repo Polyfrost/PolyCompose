@@ -14,7 +14,6 @@ import org.polyfrost.compose.minecraft.platform.McScreens
 import org.polyfrost.compose.minecraft.profile.ProfilerHooks
 import org.polyfrost.compose.minecraft.screen.ScreenNavigator
 import org.polyfrost.compose.minecraft.warmup.Warmup
-import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.skiko.ResourceLanguage
 //? if forgelike
 //import org.polyfrost.compose.render.PolyBitmap
@@ -23,8 +22,6 @@ import org.polyfrost.compose.skiko.ResourceLanguage
 object PolyComposeClient : ClientModInitializer {
 //?} else
 //object PolyComposeClient {
-    private const val INTER = "assets/polycompose/fonts/inter"
-
     private var started = false
 
     //? if !forgelike
@@ -39,7 +36,6 @@ object PolyComposeClient : ClientModInitializer {
         PolyCompose.install()
         //? if forgelike
         //PolyBitmap.registerImageReaders()
-        registerFonts()
         McFontService.init()
         followGameLanguage()
         BackStack.owner = { McScreens.current() }
@@ -59,17 +55,5 @@ object PolyComposeClient : ClientModInitializer {
         val options: Options? = minecraft.options
         //~ if = 1.8.9 'languageCode' -> 'language'
         return options?.languageCode
-    }
-
-    private fun registerFonts() {
-        val loader = PolyComposeClient::class.java.classLoader
-        FontManager.loadFromResource("$INTER/Inter-Regular.ttf", "inter", loader)
-        FontManager.loadFromResource("$INTER/Inter-Medium.ttf", "inter-medium", loader)
-        FontManager.loadFromResource("$INTER/Inter-SemiBold.ttf", "inter-semibold", loader)
-        FontManager.loadFromResource("$INTER/Inter-Bold.ttf", "inter-bold", loader)
-        FontManager.registerWeight("inter", 500, "inter-medium")
-        FontManager.registerWeight("inter", 600, "inter-semibold")
-        FontManager.registerWeight("inter", 700, "inter-bold")
-        if (FontManager.fontData(FontManager.DEFAULT_KEY) == null) FontManager.setDefault("inter")
     }
 }
