@@ -2768,6 +2768,7 @@ public abstract interface class org/polyfrost/compose/render/PolyRenderer {
 	public abstract fun rectStroke (FFFFIFF)V
 	public abstract fun rectStrokeGradient (FFFFLorg/polyfrost/compose/render/PolyGradient;FF)V
 	public abstract fun rectWithHole (FFFFFFFFFI)V
+	public fun refractBackdrop (FFFFFFFFFF)V
 	public abstract fun restore ()V
 	public fun rotate (F)V
 	public abstract fun save ()V
@@ -2851,6 +2852,7 @@ public final class org/polyfrost/compose/render/PolyRenderer$DefaultImpls {
 	public static fun mcTextLive (Lorg/polyfrost/compose/render/PolyRenderer;Ljava/lang/String;FFLkotlin/jvm/functions/Function0;ZFZ)V
 	public static fun mcTextOutline (Lorg/polyfrost/compose/render/PolyRenderer;Ljava/lang/String;FFIIFZ)V
 	public static fun mcTextOutline (Lorg/polyfrost/compose/render/PolyRenderer;Ljava/lang/String;FFIIFZZ)V
+	public static fun refractBackdrop (Lorg/polyfrost/compose/render/PolyRenderer;FFFFFFFFFF)V
 	public static fun rotate (Lorg/polyfrost/compose/render/PolyRenderer;F)V
 	public static fun saveAlpha (Lorg/polyfrost/compose/render/PolyRenderer;F)V
 	public static fun saveLayerBlend (Lorg/polyfrost/compose/render/PolyRenderer;FI)V
@@ -2975,6 +2977,7 @@ public abstract class org/polyfrost/compose/render/PolyTessellator : org/polyfro
 	public fun rectStrokeGradient (FFFFLorg/polyfrost/compose/render/PolyGradient;FF)V
 	public fun rectWithHole (FFFFFFFFFI)V
 	protected fun recuttable (Ljava/lang/Object;)Z
+	public fun refractBackdrop (FFFFFFFFFF)V
 	protected final fun resetTessellator ()V
 	public fun restore ()V
 	public final fun restoreState (Ljava/lang/Object;)V

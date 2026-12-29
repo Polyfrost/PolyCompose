@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Added `GlHost.HudLayer.failure` and `GlHost.hudFailure`, so a mod can tell that a live part of its HUD layer failed and leave it out
 - API: `ComposeOptions.isDarkTheme` sets what `isSystemInDarkTheme()` returns in your screens and HUDs. It is dark by default
 - API: Added support for Compose Resources, so mods can use strings, plurals, images, SVGs, and fonts from `Res`. They follow the language picked in Minecraft
+- API: Added `PolyRenderer.refractBackdrop`, which draws refracting glass with your own color fringing and blur
 
 ### Changed
 

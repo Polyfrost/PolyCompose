@@ -557,7 +557,7 @@ class GlRenderer private constructor(
     }
     *///?}
 
-    override fun backdropGlass(x: Float, y: Float, w: Float, h: Float, radius: Float, band: Float, refraction: Float, alpha: Float) {
+    override fun refractBackdrop(x: Float, y: Float, w: Float, h: Float, radius: Float, band: Float, strength: Float, dispersion: Float, frost: Float, alpha: Float) {
         beginDraw()
         if (GlHost.vanillaPipeline) return
         val s = state
@@ -572,8 +572,8 @@ class GlRenderer private constructor(
         val scale = EffectParams.scaleOf(s.sx, s.sy)
         val bandPx = EffectParams.legacyBand(band, scale)
         val r = EffectParams.legacyRadius(radius, scale)
-        val k = EffectParams.legacyStrength(refraction)
-        effectQuad(GlEffects.Spec.legacy(x0, y0, x1, y1, r, bandPx, k), a)
+        val k = EffectParams.legacyStrength(strength)
+        effectQuad(GlEffects.Spec.refract(x0, y0, x1, y1, r, bandPx, k, max(dispersion, 0f), max(frost, 0f)), a)
     }
 
     override fun effectSupport(): Int =

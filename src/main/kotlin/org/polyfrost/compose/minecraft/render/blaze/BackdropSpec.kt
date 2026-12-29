@@ -38,27 +38,6 @@ internal class BackdropSpec(
     companion object {
         fun packLiquid(l: PolyEffect.Liquid, sx: Float, sy: Float, tx: Float, ty: Float, scale: Float): FloatArray =
             EffectParams.packLiquid(l, sx, sy, tx, ty, scale)
-
-        fun legacy(
-            x0: Float,
-            y0: Float,
-            x1: Float,
-            y1: Float,
-            band: Float,
-            refraction: Float,
-            radius: Float,
-            scale: Float,
-            alpha: Int,
-            guiScale: Float,
-        ): BackdropSpec {
-            val bandPx = EffectParams.legacyBand(band, scale)
-            val r = EffectParams.legacyRadius(radius, scale)
-            val k = EffectParams.legacyStrength(refraction)
-            val chain = PolyEffectChain(listOf(PolyEffect.Refract(bandPx.toFloat(), k / 255f, EffectParams.LEGACY_DISPERSION)))
-            val backdrop = PolyBackdrop(PolyBackdrop.SOURCE_BEHIND, chain, 1, 0f, false, 0)
-            val pad = EffectParams.legacyPad(bandPx, k) + 2f
-            return BackdropSpec(x0, y0, x1, y1, r.toFloat(), pad, alpha / 255f, backdrop, 1f, EffectParams.LEGACY_FROST, null, null, guiScale)
-        }
     }
 }
 

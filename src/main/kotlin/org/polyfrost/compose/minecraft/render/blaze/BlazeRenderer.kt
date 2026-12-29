@@ -842,7 +842,7 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         return true
     }
 
-    override fun backdropGlass(x: Float, y: Float, w: Float, h: Float, radius: Float, band: Float, refraction: Float, alpha: Float) {
+    override fun refractBackdrop(x: Float, y: Float, w: Float, h: Float, radius: Float, band: Float, strength: Float, dispersion: Float, frost: Float, alpha: Float) {
         flush()
         beginDraw()
         val s = state
@@ -856,11 +856,13 @@ class BlazeRenderer(private val guiScale: Float, private val keepVertices: Boole
         val scale = EffectParams.scaleOf(s.sx, s.sy)
         val bandPx = EffectParams.legacyBand(band, scale).toFloat()
         val r = EffectParams.legacyRadius(radius, scale).toFloat()
-        val k = EffectParams.legacyStrength(refraction) / 255f
-        val chain = PolyEffectChain(listOf(PolyEffect.Refract(bandPx, k, EffectParams.LEGACY_DISPERSION)))
+        val k = EffectParams.legacyStrength(strength) / 255f
+        val spread = max(dispersion, 0f)
+        val blur = max(frost, 0f)
+        val chain = PolyEffectChain(listOf(PolyEffect.Refract(bandPx, k, spread)))
         val backdrop = PolyBackdrop(PolyBackdrop.SOURCE_BEHIND, chain, 1, 0f, false, 0)
-        val pad = bandPx * k * EffectParams.LEGACY_REACH + EffectParams.LEGACY_FROST + 2f
-        emitBackdrop(BackdropSpec(x0, y0, x1, y1, r, pad, a / 255f, backdrop, 1f, EffectParams.LEGACY_FROST, null, null, guiScale))
+        val pad = bandPx * k * (1f + spread) + blur + 2f
+        emitBackdrop(BackdropSpec(x0, y0, x1, y1, r, pad, a / 255f, backdrop, 1f, blur, null, null, guiScale))
     }
 
     override fun effectSupport(): Int = PolyRenderer.EFFECT_BEHIND or PolyRenderer.EFFECT_GAME_FRAME or PolyRenderer.EFFECT_LAYER or

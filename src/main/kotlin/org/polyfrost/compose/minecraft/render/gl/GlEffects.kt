@@ -141,10 +141,10 @@ internal object GlEffects {
                 )
             }
 
-            fun legacy(x0: Float, y0: Float, x1: Float, y1: Float, radius: Int, band: Int, strength: Int): Spec = Spec(
-                x0, y0, x1, y1, radius.toFloat(), 1f, PolyBackdrop.SOURCE_BEHIND, 1, true, emptyList(), EffectParams.LEGACY_FROST,
-                band.toFloat(), strength / 255f, EffectParams.LEGACY_DISPERSION,
-                IDENTITY, ZERO, ZERO, ZERO, ZERO, ZERO, null, EffectParams.legacyPad(band, strength),
+            fun refract(x0: Float, y0: Float, x1: Float, y1: Float, radius: Int, band: Int, strength: Int, dispersion: Float, frost: Float): Spec = Spec(
+                x0, y0, x1, y1, radius.toFloat(), 1f, PolyBackdrop.SOURCE_BEHIND, 1, true, emptyList(), frost,
+                band.toFloat(), strength / 255f, dispersion,
+                IDENTITY, ZERO, ZERO, ZERO, ZERO, ZERO, null, EffectParams.legacyPad(band, strength, dispersion, frost),
                 0f, 0f, clampFirst = true, bleed = false, passless = false,
             )
 
