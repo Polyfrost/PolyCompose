@@ -3,7 +3,10 @@ package org.polyfrost.compose.render
 import com.twelvemonkeys.imageio.plugins.bmp.ICOImageReaderSpi
 import com.twelvemonkeys.imageio.plugins.webp.WebPImageReaderSpi
 import org.jetbrains.annotations.ApiStatus
+import java.awt.color.ColorSpace
 import java.awt.image.BufferedImage
+import java.awt.image.ComponentColorModel
+import java.awt.image.Raster
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
 import javax.imageio.spi.IIORegistry
@@ -47,11 +50,30 @@ public class PolyBitmap(public val width: Int, public val height: Int, public va
         public fun fromAwt(img: BufferedImage): PolyBitmap {
             val w = img.width
             val h = img.height
+            val model = img.colorModel
+            if (model is ComponentColorModel && model.colorSpace.type == ColorSpace.TYPE_GRAY && !model.isAlphaPremultiplied) {
+                return fromGray(img.raster, model.getComponentSize(0), w, h)
+            }
             val argb = img.getRGB(0, 0, w, h, null, 0, w)
             val px = ByteArray(w * h * 4)
             for (i in argb.indices) {
                 val c = argb[i]
                 px[i * 4] = (c shr 16).toByte(); px[i * 4 + 1] = (c shr 8).toByte(); px[i * 4 + 2] = c.toByte(); px[i * 4 + 3] = (c ushr 24).toByte()
+            }
+            return PolyBitmap(w, h, px)
+        }
+
+        // Java treats gray as linear light, so getRGB returns brighter colors than the file has.
+        private fun fromGray(raster: Raster, bits: Int, w: Int, h: Int): PolyBitmap {
+            val samples = raster.getSamples(0, 0, w, h, 0, null as IntArray?)
+            val px = ByteArray(w * h * 4)
+            for (i in samples.indices) {
+                val c = (samples[i] shr (bits - 8)).toByte()
+                px[i * 4] = c; px[i * 4 + 1] = c; px[i * 4 + 2] = c; px[i * 4 + 3] = -1
+            }
+            if (raster.numBands > 1) {
+                raster.getSamples(0, 0, w, h, 1, samples)
+                for (i in samples.indices) px[i * 4 + 3] = (samples[i] shr (bits - 8)).toByte()
             }
             return PolyBitmap(w, h, px)
         }

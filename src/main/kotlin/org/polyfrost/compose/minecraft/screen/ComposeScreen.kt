@@ -179,7 +179,7 @@ abstract class ComposeScreen(
 
     internal val isShowing: Boolean get() = showing
 
-    private var scenePoisoned = false
+    private var sceneFailure: SceneFailure? = null
 
     private var sceneRebuilds = 0
 
@@ -194,24 +194,25 @@ abstract class ComposeScreen(
     private var controllerSemantics: SceneSemantics? = null
 
     private fun liveScene(): ComposeScene? {
-        if (scenePoisoned) return null
+        if (sceneFailure != null) return null
         val scene = sceneHandle?.scene ?: return null
         return if (scene === busyScene) null else scene
     }
 
-    private inline fun <T> withScene(block: (ComposeScene) -> T): T? {
+    private inline fun <T> withScene(input: Boolean = false, block: (ComposeScene) -> T): T? {
         val handle = sceneHandle ?: return null
         val scene = liveScene() ?: return null
+        val wasShowing = showing
         val outer = busyScene
         busyScene = scene
         return try {
-            val result = block(scene)
-            handle.rethrow()
-            result
-        } catch (t: Throwable) {
-            if (sceneHandle === handle) poisonScene(t)
-            else LOGGER.warn("Retired Compose scene of {} failed", this::class.java.simpleName, t)
-            null
+            handle.guard(
+                input,
+                { failure ->
+                    if (sceneHandle === handle) poisonScene(failure)
+                    else LOGGER.warn("Retired Compose scene of {} failed", this::class.java.simpleName, failure.cause)
+                },
+            ) { if (sceneHandle === handle && showing == wasShowing) block(scene) else null }
         } finally {
             busyScene = outer
             if (outer == null && retiredScenes.isNotEmpty()) {
@@ -229,25 +230,30 @@ abstract class ComposeScreen(
             reportUnavailableAndClose()
             return false
         }
-        return withScene { it.sendKeyEvent(event) } ?: false
+        return withScene(input = true) { it.sendKeyEvent(event) } ?: false
     }
 
-    private fun poisonScene(cause: Throwable) {
-        if (scenePoisoned) return
-        scenePoisoned = true
+    private fun poisonScene(failure: SceneFailure) {
+        if (sceneFailure != null) return
+        sceneFailure = failure
         sceneDirty = true
         HostErrors.error(
             "Compose scene for ${this::class.java.simpleName} failed and has been discarded; " +
                 "it will be rebuilt on the next frame.",
-            cause,
+            failure.cause,
             LOGGER,
         )
+    }
+
+    /** Called on the render thread before a scene that failed is replaced. Calls [onSceneRebuilding] by default. */
+    protected open fun onSceneRebuilding(failure: SceneFailure) {
+        onSceneRebuilding()
     }
 
     protected open fun onSceneRebuilding() {}
 
     private fun ensureScene(): ComposeScene? {
-        if (scenePoisoned) closeSceneQuietly()
+        if (sceneFailure != null) closeSceneQuietly()
         sceneHandle?.let { return it.scene }
         if (!ComposeSupport.isAvailable) return null
         val created = try {
@@ -257,7 +263,7 @@ abstract class ComposeScreen(
             return null
         }
         sceneHandle = created
-        scenePoisoned = false
+        sceneFailure = null
         contentSet = false
         return created.scene
     }
@@ -270,7 +276,7 @@ abstract class ComposeScreen(
         controllerFocus = null
         controllerSemantics = null
         contentSet = false
-        scenePoisoned = false
+        sceneFailure = null
         if (busyScene != null) {
             retiredScenes += handle to sceneContext
             return
@@ -547,7 +553,7 @@ abstract class ComposeScreen(
     }
 
     private fun releaseScene() {
-        if (!retainsScene || sceneHandle == null || scenePoisoned) {
+        if (!retainsScene || sceneHandle == null || sceneFailure != null) {
             disposeScene()
             return
         }
@@ -769,7 +775,7 @@ abstract class ComposeScreen(
             if (moved) {
                 lastPointer = pointerPosition
                 hasLastPointer = true
-                withScene { it.sendPointerEvent(PointerEventType.Move, pointerPosition) }
+                withScene(input = true) { it.sendPointerEvent(PointerEventType.Move, pointerPosition) }
             }
             if (moved || !pointerInside) trackPointer(pointerPosition)
         } else if (pointerInside) {
@@ -781,15 +787,15 @@ abstract class ComposeScreen(
             withScene { it.invalidatePositionInWindow() }
         }
 
-        withScene { wheel.frame(it, scaledDensity(), wheelPointer) }
+        withScene(input = true) { wheel.frame(it, scaledDensity(), wheelPointer) }
 
         tickActivity.resume()
         val profile = if (FrameProfiler.enabled) profileHost() else null
-        val recomposer = sceneHandle?.recomposer
+        val handle = sceneHandle
         val forced = metricsChanged || sceneDirty || awaitingFirstFrame || renderMode == RenderMode.CONTINUOUS
-        withScene { scene ->
-            if (recomposer != null && (forced || frames.hasWork(recomposer, scene))) {
-                frames.advance(recomposer, scene, System.nanoTime(), profile)
+        withScene {
+            if (handle != null && (forced || frames.hasWork(handle))) {
+                frames.advance(handle, System.nanoTime(), profile)
             }
         }
         if (notifyFrame()) sceneDirty = true
@@ -822,7 +828,7 @@ abstract class ComposeScreen(
     }
 
     private fun rebuildPoisonedScene(): Boolean {
-        if (!scenePoisoned) return true
+        val failure = sceneFailure ?: return true
         if (sceneRebuilds >= MAX_SCENE_REBUILDS) {
             LOGGER.error(
                 "Compose scene for {} failed {} times without a good frame in between; closing it.",
@@ -834,7 +840,7 @@ abstract class ComposeScreen(
             return false
         }
         sceneRebuilds++
-        onSceneRebuilding()
+        onSceneRebuilding(failure)
         val rebuilt = ensureScene()
         if (rebuilt == null || !bindContent()) {
             closeSceneQuietly()
@@ -885,21 +891,21 @@ abstract class ComposeScreen(
                 hasLastPointer = true
                 pointerInside = true
                 notifyPointer(position)
-                withScene { it.sendPointerEvent(PointerEventType.Move, position) }
+                withScene(input = true) { it.sendPointerEvent(PointerEventType.Move, position) }
             }
         } else if (hasLastPointer) {
             val pointer = lastPointer
             hasLastPointer = false
             pointerInside = false
             notifyPointer(null)
-            withScene { it.sendPointerEvent(PointerEventType.Exit, pointer) }
+            withScene(input = true) { it.sendPointerEvent(PointerEventType.Exit, pointer) }
         }
         detachedAt = System.nanoTime()
         tickActivity.resume()
-        val recomposer = sceneHandle?.recomposer
-        withScene { scene ->
-            if (recomposer != null && (resized || sceneDirty || awaitingFirstFrame || frames.hasWork(recomposer, scene))) {
-                frames.advance(recomposer, scene, System.nanoTime(), null)
+        val handle = sceneHandle
+        withScene {
+            if (handle != null && (resized || sceneDirty || awaitingFirstFrame || frames.hasWork(handle))) {
+                frames.advance(handle, System.nanoTime(), null)
             }
         }
         if (notifyFrame()) sceneDirty = true
@@ -926,7 +932,7 @@ abstract class ComposeScreen(
             notifyPointer(pointer)
         } else if (pointerInside) {
             notifyPointer(null)
-            withScene { it.sendPointerEvent(PointerEventType.Exit, pointer) }
+            withScene(input = true) { it.sendPointerEvent(PointerEventType.Exit, pointer) }
         }
         pointerInside = inside
     }
@@ -954,7 +960,7 @@ abstract class ComposeScreen(
             if (controllerFocusVisible && drawsControllerFocusRing) drawFocusRing(canvas)
             drawKeyboardPreview(canvas)
         } catch (t: Throwable) {
-            poisonScene(t)
+            poisonScene(SceneFailure(t, duringInput = false))
         }
     }
 
@@ -1153,7 +1159,7 @@ abstract class ComposeScreen(
         releaseHeldButtons()
         if (hasLastPointer) {
             val pointer = lastPointer
-            withScene { it.sendPointerEvent(PointerEventType.Exit, pointer) }
+            withScene(input = true) { it.sendPointerEvent(PointerEventType.Exit, pointer) }
             hasLastPointer = false
         }
         releaseHeldKeys()
@@ -1167,7 +1173,7 @@ abstract class ComposeScreen(
     }
 
     private fun releaseHeldButtons() {
-        withScene { it.cancelPointerInput() }
+        withScene(input = true) { it.cancelPointerInput() }
         tapClean = false
         heldButtons.clear()
         mouseHeldAtOpen = 0
@@ -1188,7 +1194,7 @@ abstract class ComposeScreen(
             else -> return
         }
         if (type == PointerEventType.Press) wheel.stop()
-        withScene { it.sendPointerEvent(type, button = pointerButton, position = pointerPosition()) }
+        withScene(input = true) { it.sendPointerEvent(type, button = pointerButton, position = pointerPosition()) }
     }
 
     private val wheel = SceneWheel(options, SceneKind.Screen)
@@ -1218,7 +1224,7 @@ abstract class ComposeScreen(
         val sceneDelta = Offset(ScrollMath.horizontal(shift, notchX, notchY), ScrollMath.vertical(shift, notchY))
         val position = pointerPosition()
         wheel.dispatch(position, sceneDelta, precise) {
-            withScene {
+            withScene(input = true) {
                 it.sendPointerEvent(PointerEventType.Move, position)
                 SceneWheel.send(it, position, sceneDelta, precise)
             }
@@ -1615,7 +1621,7 @@ abstract class ComposeScreen(
         pendingSpatial = null
         val focused = withScene { it.focusManager.getFocusRect(false) } != null
         if (!focused) {
-            controllerKeepFocus()
+            controllerKeepFocus(input = true)
             if (withScene { it.focusManager.getFocusRect(false) } != null) return true
         }
         val arrows = focused && controllerTextField() == null
@@ -1646,7 +1652,7 @@ abstract class ComposeScreen(
             pendingSpatial = null
             return
         }
-        val result = withScene { Controllers.dispatching { controllerSemantics?.moveSpatially(direction, scroll = false) } }
+        val result = withScene(input = true) { Controllers.dispatching { controllerSemantics?.moveSpatially(direction, scroll = false) } }
         if (result == SpatialNavigation.MOVED) {
             pendingSpatial = null
             controllerFocusVisible = true
@@ -1654,7 +1660,7 @@ abstract class ComposeScreen(
         }
     }
 
-    internal fun controllerKeepFocus(restore: Boolean = true) {
+    internal fun controllerKeepFocus(restore: Boolean = true, input: Boolean = false) {
         if (!showing || liveScene() == null) return
         val semantics = controllerSemantics ?: return
         val mark = semantics.focusedMark()
@@ -1669,7 +1675,7 @@ abstract class ComposeScreen(
         if (!restore) return
         focusTrail.removeAll { !semantics.isAlive(it.owner) }
         val newest = focusTrail.lastOrNull() ?: return
-        val restored = withScene {
+        val restored = withScene(input) {
             focusTrail.asReversed().any { entry -> semantics.focusAt(entry.owner, entry.bounds) } ||
                 semantics.focusNearest(newest.owner, newest.bounds)
         } == true
@@ -1684,7 +1690,7 @@ abstract class ComposeScreen(
         return controllerSemantics?.focusedTextField()
     }
 
-    internal fun controllerMoveFocus(direction: FocusDirection): Boolean = withScene { scene ->
+    internal fun controllerMoveFocus(direction: FocusDirection): Boolean = withScene(input = true) { scene ->
         reportInputKind(InputKind.Controller)
         pendingSpatial = null
         val manager = scene.focusManager
@@ -1722,13 +1728,13 @@ abstract class ComposeScreen(
         wheel.stop()
         val pan = withScene { controllerSemantics?.focusedPan() }
         if (pan != null) {
-            withScene { Controllers.dispatching { pan(delta) } }
+            withScene(input = true) { Controllers.dispatching { pan(delta) } }
             sceneDirty = true
             return
         }
         val pointer = pointerPosition()
         val anchor = withScene { it.focusManager.getFocusRect(false)?.let(::visibleCenter) } ?: pointer
-        withScene {
+        withScene(input = true) {
             Controllers.dispatching {
                 it.sendPointerEvent(PointerEventType.Move, anchor)
                 SceneWheel.scrollDirect(it, anchor, delta)
