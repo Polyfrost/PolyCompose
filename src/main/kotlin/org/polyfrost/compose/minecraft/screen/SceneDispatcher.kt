@@ -11,10 +11,7 @@ import org.polyfrost.compose.minecraft.platform.RenderThread
 internal class SceneDispatcher : CoroutineDispatcher() {
     private val queue = ConcurrentLinkedQueue<Runnable>()
     private val scheduled = AtomicBoolean()
-    private val scheduledRun = Runnable {
-        scheduled.set(false)
-        runQueued()
-    }
+    private val scheduledRun = Runnable { runQueued() }
 
     override fun dispatch(context: CoroutineContext, block: Runnable) {
         queue.add(block)
@@ -23,6 +20,7 @@ internal class SceneDispatcher : CoroutineDispatcher() {
     }
 
     fun runQueued() {
+        scheduled.set(false)
         while (true) (queue.poll() ?: return).run()
     }
 }
