@@ -250,6 +250,7 @@ internal class TextRun(
 }
 
 private const val BOLD_SYNTHESIS_WEIGHT = 600
+private const val PIXEL_SLACK = 1e-3f
 private const val FAKE_BOLD_MIN_SIZE = 9f
 private const val FAKE_BOLD_MAX_SIZE = 36f
 private const val FAKE_BOLD_MIN_SCALE = 1f / 24f
@@ -732,18 +733,28 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
                 TextAlign.Left -> start
                 else -> if (rtl) start + room - w else start
             }
-            val pixelated = inGameFont(s, vEnd)
-            val left = max(start, aligned).let { if (pixelated) floor(it) else it }
+            val lead = gameFontLead(s, vEnd, gap, ew)
             val baseline = top + above
-            val line = if (gap != null) {
-                Line(s, e, vEnd, top, top + lineH, baseline, left, w, true, rtl, gapStart = gap[0], gapEnd = gap[1], gapW = ew, ascent = metrics[2], descent = metrics[3])
-            } else {
-                Line(
-                    s, e, vEnd, top, top + lineH, baseline, left, if (extra > 0f) room else w, ellipsize, rtl, extra = extra, justifyFrom = from,
-                    ascent = metrics[2], descent = metrics[3], pixelated = pixelated,
-                )
+            fun line(left: Float): Line {
+                val line = if (gap != null) {
+                    Line(s, e, vEnd, top, top + lineH, baseline, left, w, true, rtl, gapStart = gap[0], gapEnd = gap[1], gapW = ew, ascent = metrics[2], descent = metrics[3])
+                } else {
+                    val drawn = when {
+                        extra <= 0f -> w
+                        lead.isNaN() -> room
+                        else -> w + wholeStretch(s, from, left, extra, vEnd)
+                    }
+                    Line(
+                        s, e, vEnd, top, top + lineH, baseline, left, drawn, ellipsize, rtl, extra = extra, justifyFrom = from,
+                        ascent = metrics[2], descent = metrics[3], pixelated = !lead.isNaN(),
+                    )
+                }
+                return if (b == null || lv == null) line else bidiLine(line, b, paraStart, if (ellipsize) vEnd else min(e, paraEnd), ew, lv)
             }
-            if (b == null || lv == null) line else bidiLine(line, b, paraStart, if (ellipsize) vEnd else min(e, paraEnd), ew, lv)
+            val placed = line(snapped(max(start, aligned), start, lead))
+            val seg = placed.segs?.filter { McFonts.isMinecraft(it.run.font.name) }?.minByOrNull { it.x }
+            val left = if (seg == null) placed.left else snapped(max(start, aligned), start, seg.x - placed.left)
+            if (left == placed.left) placed else line(left)
         }
         levels = lv
         width = if (maxWidth.isFinite()) maxWidth else lines.maxOfOrNull { it.width + intr.indentAt(it.start) } ?: 0f
@@ -919,14 +930,45 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
 
     private fun stretch(l: Line, a: Int, b: Int): Float {
         if (!l.pixelated) return l.extra * justifiable(max(a, l.justifyFrom), min(b, l.visibleEnd))
-        fun until(i: Int) = round(l.extra * justifiable(l.justifyFrom, min(i, l.visibleEnd)))
+        fun until(i: Int) = wholeStretch(l.start, l.justifyFrom, l.left, l.extra, min(i, l.visibleEnd))
         return until(b) - until(a)
     }
 
+    private fun wholeStretch(s: Int, from: Int, left: Float, extra: Float, to: Int): Float {
+        var i = to
+        while (i > from && !Character.isWhitespace(text[i - 1])) i--
+        if (i <= from) return 0f
+        val x = left + intr.width(s, i)
+        return wholePixel(x + extra * justifiable(from, i)) - x
+    }
+
+    private fun wholePixel(x: Float): Float = floor(x + PIXEL_SLACK)
+
+    private fun snapped(left: Float, start: Float, lead: Float): Float {
+        if (lead.isNaN()) return left
+        val x = wholePixel(left + lead) - lead
+        return if (x >= start || lead == 0f) x else left
+    }
+
     // Halfway between two pixels, the GPU's rounding can draw the letters of the game's font a column too wide
-    private fun inGameFont(s: Int, e: Int): Boolean {
-        forLineRuns(s, e) { if (McFonts.isMinecraft(it.font.name)) return true }
-        return false
+    private fun gameFontLead(s: Int, e: Int, gap: IntArray?, gapW: Float): Float {
+        if (gap == null) return gameFontAt(s, e)
+        val before = gameFontAt(s, gap[0])
+        if (!before.isNaN()) return before
+        val shown = intr.width(s, gap[0])
+        if (McFonts.isMinecraft(intr.runAt(max(0, gapRunOffset(s, gap[0], gap[1]) - 1)).font.name)) return shown
+        return shown + gapW + gameFontAt(gap[1], e)
+    }
+
+    private fun gameFontAt(s: Int, e: Int): Float {
+        if (s >= e) return Float.NaN
+        val runs = intr.runs
+        var k = intr.runIndexAt(s)
+        while (k < runs.size && runs[k].start < e) {
+            val run = runs[k++]
+            if (run.placeholder == null && run.end > s && McFonts.isMinecraft(run.font.name)) return intr.width(s, max(s, run.start))
+        }
+        return Float.NaN
     }
 
     private fun placeholderVisible(at: Int, s: Int, vEnd: Int, gap: IntArray?): Boolean =
@@ -1275,7 +1317,7 @@ internal class PolyParagraph(private val intr: PolyIntrinsics, maxLines: Int, ov
         }
         val x = getHorizontalPosition(offset, true)
         val hidden = l.gapStart >= 0 && offset >= l.gapStart && offset < l.gapEnd
-        val advance = (intr.advances.getOrNull(offset) ?: 0f) + if (stretched(l, offset)) l.extra else 0f
+        val advance = (intr.advances.getOrNull(offset) ?: 0f) + if (stretched(l, offset)) stretch(l, offset, offset + 1) else 0f
         return Rect(x, l.top, x + (if (hidden) 0f else advance), l.bottom)
     }
 
