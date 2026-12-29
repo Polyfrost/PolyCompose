@@ -1084,6 +1084,7 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
                 val paint = paint(st.fill, st, ctx, { textBounds(glyphs, from, to) }, st.fillOpacity)
                 if (paint != null) {
                     val b = intArrayOf(w, h, -1, -1)
+                    cov.fill(0f)
                     for (k in from until to) stampGlyph(glyphs[k], ctx.m, scale, b)
                     if (b[2] >= b[0] && b[3] >= b[1]) {
                         composite(dst, cov, b, paint)
