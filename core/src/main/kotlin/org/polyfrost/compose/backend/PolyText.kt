@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.GenericFontFamily
 import androidx.compose.ui.text.font.PlatformTypefacesLoader
 import androidx.compose.ui.text.font.createPlatformFontFamilyResolver
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.platform.PlatformText
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.ResolvedTextDirection
@@ -204,7 +205,9 @@ internal object PolyText : PlatformText {
         constraints: Constraints,
         density: Density,
         fontFamilyResolver: FontFamily.Resolver,
-    ): PlatformParagraph = createParagraph(createParagraphIntrinsics(text, style, annotations, placeholders, density, fontFamilyResolver), maxLines, overflow, constraints)
+        defaultLocaleList: LocaleList,
+    ): PlatformParagraph =
+        createParagraph(createParagraphIntrinsics(text, style, annotations, placeholders, density, fontFamilyResolver, defaultLocaleList), maxLines, overflow, constraints)
 
     override fun createParagraph(paragraphIntrinsics: ParagraphIntrinsics, maxLines: Int, overflow: TextOverflow, constraints: Constraints): PlatformParagraph =
         PolyParagraph(paragraphIntrinsics as PolyIntrinsics, maxLines, overflow, if (constraints.hasBoundedWidth) constraints.maxWidth.toFloat() else Float.POSITIVE_INFINITY)
@@ -216,7 +219,8 @@ internal object PolyText : PlatformText {
         placeholders: List<AnnotatedString.Range<Placeholder>>,
         density: Density,
         fontFamilyResolver: FontFamily.Resolver,
-    ): ParagraphIntrinsics = Intrinsics.of(text, style, annotations, placeholders, density, fontFamilyResolver)
+        defaultLocaleList: LocaleList,
+    ): ParagraphIntrinsics = Intrinsics.of(text, style, annotations, placeholders, density, fontFamilyResolver, style.localeList ?: defaultLocaleList)
 
     private val resolvers = ConcurrentHashMap<FontFamily, FontFamily.Resolver>()
 
@@ -292,10 +296,11 @@ internal class PolyIntrinsics(
     val placeholders: List<AnnotatedString.Range<Placeholder>>,
     val density: Density,
     resolver: FontFamily.Resolver,
+    localeList: LocaleList,
 ) : ParagraphIntrinsics {
     // an em paragraph size has no parent to resolve against, so it's relative to the 14 sp default
     val baseSize = style.fontSize.let { if (!it.isSpecified) 14f else if (it.isEm) it.value * 14f else with(density) { it.toPx() } }
-    val locale: Locale = style.localeList?.firstOrNull()?.let { Locale.forLanguageTag(it.toLanguageTag()) } ?: Locale.getDefault()
+    val locale: Locale = localeList.firstOrNull()?.let { Locale.forLanguageTag(it.toLanguageTag()) } ?: Locale.getDefault()
     private val builtRevision = FontManager.revision
     val runs: List<TextRun>
     val glyphs = Icu.shape(text)
@@ -529,6 +534,7 @@ private object Intrinsics {
         val placeholders: List<AnnotatedString.Range<Placeholder>>,
         val density: Density,
         val resolver: FontFamily.Resolver,
+        val localeList: LocaleList,
         val fonts: Int,
     ) {
         private val hash = ((text.hashCode() * 31 + style.hashCode()) * 31 + annotations.hashCode()) * 31 + placeholders.hashCode()
@@ -536,7 +542,8 @@ private object Intrinsics {
         override fun hashCode(): Int = hash
 
         override fun equals(other: Any?): Boolean = other is Key && hash == other.hash && fonts == other.fonts && placeholders == other.placeholders &&
-            resolver === other.resolver && text == other.text && style == other.style && density == other.density && annotations == other.annotations
+            resolver === other.resolver && text == other.text && style == other.style && density == other.density && annotations == other.annotations &&
+            localeList == other.localeList
     }
 
     private val cache = object : LinkedHashMap<Key, PolyIntrinsics>(64, 0.75f, true) {
@@ -550,11 +557,12 @@ private object Intrinsics {
         placeholders: List<AnnotatedString.Range<Placeholder>>,
         density: Density,
         resolver: FontFamily.Resolver,
+        localeList: LocaleList,
     ): PolyIntrinsics {
         val fixed = Density(density.density, density.fontScale)
-        val key = Key(text, style, annotations, placeholders, fixed, resolver, FontManager.revision)
+        val key = Key(text, style, annotations, placeholders, fixed, resolver, localeList, FontManager.revision)
         synchronized(cache) { cache[key] }?.let { return it }
-        val made = PolyIntrinsics(text, style, annotations, placeholders, fixed, resolver)
+        val made = PolyIntrinsics(text, style, annotations, placeholders, fixed, resolver, localeList)
         synchronized(cache) { cache[key] = made }
         return made
     }

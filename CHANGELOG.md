@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- API: Updated Compose to 1.13.0. It removes experimental API from the alpha: `UiMediaScope.Posture`, `BlurScope.radius`, and parts of `PolygonShape` and `DragAndDropTransferAction`. Mods that use these need an update
 - API: Coroutines launched on the render thread from Compose screens and HUDs now start right after the code that launches them, instead of inside `launch`
 - API: `ComposeOptions.onPointer` now gets the HUD scene that takes the pointer. PolyCompose also calls it when a screen closes under the pointer
 - API: The node API (`NodeText`, `PolyModifier`, and so on) is now in its own artifact, `org.polyfrost:polycompose-nodes`. Add it as `compileOnly` if your mod uses it. The mod jar still includes it

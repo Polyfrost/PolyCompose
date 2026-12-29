@@ -152,6 +152,10 @@ val composeBundle: Configuration = configurations.create("composeBundle") {
     isTransitive = true
     exclude(group = "org.jetbrains.kotlin")
     exclude(group = "org.jetbrains.androidx.lifecycle")
+    for (module in listOf("navigation-common", "navigation-runtime")) {
+        exclude(group = "org.jetbrains.androidx.navigation", module = module)
+        exclude(group = "org.jetbrains.androidx.navigation", module = "$module-desktop")
+    }
     exclude(group = "org.jetbrains.kotlinx")
     exclude(group = "org.jetbrains", module = "annotations")
     exclude(group = "org.jetbrains.compose.runtime")
@@ -169,6 +173,7 @@ dependencies {
     composeBundle("org.jetbrains.compose.ui:ui-backhandler-desktop:$compose")
     composeBundle("org.jetbrains.compose.components:components-resources-desktop:$compose")
     composeBundle("org.jetbrains.androidx.navigation:navigation-compose:${dep("compose_navigation")}")
+    composeBundle("androidx.navigation:navigation-runtime-desktop:${dep("compose_navigation")}")
     composeBundle("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:${dep("lifecycle")}")
     composeBundle("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:${dep("viewmodel")}")
 }

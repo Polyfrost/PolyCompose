@@ -9,6 +9,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextPainter
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -20,7 +21,7 @@ import org.polyfrost.compose.text.minecraftFontSize
 
 internal class KeyboardPreview {
     private val measurer by lazy {
-        TextMeasurer(PolyText.createFontFamilyResolver(), Density(1f), LayoutDirection.Ltr)
+        TextMeasurer(PolyText.createFontFamilyResolver(), LocaleList.Empty, Density(1f), LayoutDirection.Ltr)
     }
 
     private val panel = Paint().apply { color = Color(0f, 0f, 0f, PANEL_ALPHA) }
