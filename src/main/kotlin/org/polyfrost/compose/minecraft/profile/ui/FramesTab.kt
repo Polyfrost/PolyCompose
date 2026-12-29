@@ -3,6 +3,7 @@ package org.polyfrost.compose.minecraft.profile.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -107,6 +108,11 @@ private fun CaptureFrames(state: ProfilerScreenState, source: ProfileCapture) {
 
 @Composable
 internal fun FrameDetail(record: FrameRecord) {
+    val host = ProfilerTheme.columns(HOST_COLUMN)
+    val number = ProfilerTheme.columns(NUMBER_COLUMN)
+    val hosts = Modifier.horizontalScroll(rememberScrollState())
+    val counters = Modifier.horizontalScroll(rememberScrollState())
+    val recomposers = Modifier.horizontalScroll(rememberScrollState())
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         val frameTime = if (record.frameNanos >= 0L) "${ms(record.frameNanos)} ms" else "unknown"
         BasicText(
@@ -115,35 +121,35 @@ internal fun FrameDetail(record: FrameRecord) {
             style = if (record.spike) ProfilerTheme.Body.copy(color = ProfilerTheme.Spike) else ProfilerTheme.Body,
         )
         BasicText("Hosts", style = ProfilerTheme.BodyMuted)
-        Row {
-            Cell("host", HOST_COLUMN.dp, ProfilerTheme.SmallMuted, end = false)
-            for (p in ProfilePhase.entries) Cell(ProfilerTheme.PhaseNames[p.ordinal], NUMBER_COLUMN.dp, ProfilerTheme.Small.copy(color = ProfilerTheme.phaseColor(p)))
-            Cell("total", NUMBER_COLUMN.dp, ProfilerTheme.SmallMuted)
+        Row(hosts) {
+            Cell("host", host, ProfilerTheme.SmallMuted, end = false)
+            for (p in ProfilePhase.entries) Cell(ProfilerTheme.PhaseNames[p.ordinal], number, ProfilerTheme.Small.copy(color = ProfilerTheme.phaseColor(p)))
+            Cell("total", number, ProfilerTheme.SmallMuted)
         }
         for (h in record.hosts) {
-            Row {
-                Cell(h.host, HOST_COLUMN.dp, end = false)
+            Row(hosts) {
+                Cell(h.host, host, end = false)
                 for (p in ProfilePhase.entries) {
                     val v = h.phase(p)
-                    Cell(if (v < 0L) "-" else ms(v), NUMBER_COLUMN.dp)
+                    Cell(if (v < 0L) "-" else ms(v), number)
                 }
-                Cell(ms(h.cpuNanos + h.gpuNanos.coerceAtLeast(0L)), NUMBER_COLUMN.dp)
+                Cell(ms(h.cpuNanos + h.gpuNanos.coerceAtLeast(0L)), number)
             }
         }
         BasicText("Counters", style = ProfilerTheme.BodyMuted)
-        Row {
-            Cell("host", HOST_COLUMN.dp, ProfilerTheme.SmallMuted, end = false)
-            for (c in ProfileCounter.entries) Cell(c.label, NUMBER_COLUMN.dp, ProfilerTheme.SmallMuted)
+        Row(counters) {
+            Cell("host", host, ProfilerTheme.SmallMuted, end = false)
+            for (h in COUNTER_HEADERS) Cell(h, number, ProfilerTheme.SmallMuted)
         }
         for (h in record.hosts) {
-            Row {
-                Cell(h.host, HOST_COLUMN.dp, end = false)
-                for (c in ProfileCounter.entries) Cell(compact(h.counter(c)), NUMBER_COLUMN.dp)
+            Row(counters) {
+                Cell(h.host, host, end = false)
+                for (c in ProfileCounter.entries) Cell(compact(h.counter(c)), number)
             }
         }
-        Row {
-            Cell("frame total", HOST_COLUMN.dp, ProfilerTheme.SmallMuted, end = false)
-            for (c in ProfileCounter.entries) Cell(compact(record.counter(c)), NUMBER_COLUMN.dp, ProfilerTheme.SmallMuted)
+        Row(counters) {
+            Cell("frame total", host, ProfilerTheme.SmallMuted, end = false)
+            for (c in ProfileCounter.entries) Cell(compact(record.counter(c)), number, ProfilerTheme.SmallMuted)
         }
         if (record.series.isNotEmpty()) {
             BasicText("GPU categories", style = ProfilerTheme.BodyMuted)
@@ -160,10 +166,10 @@ internal fun FrameDetail(record: FrameRecord) {
             BasicText(why, style = ProfilerTheme.SmallMuted)
         }
         for (r in record.recomposers) {
-            Row {
-                Cell(r.name, HOST_COLUMN.dp * 2, end = false)
-                Cell(r.host, HOST_COLUMN.dp, ProfilerTheme.SmallMuted, end = false)
-                Cell(r.count.toString(), NUMBER_COLUMN.dp)
+            Row(recomposers) {
+                Cell(r.name, host * 2, end = false)
+                Cell(r.host, host, ProfilerTheme.SmallMuted, end = false)
+                Cell(r.count.toString(), number)
             }
         }
         if (record.unattributedRecompositions > 0) {

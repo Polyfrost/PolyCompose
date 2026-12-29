@@ -11,17 +11,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.util.Locale
+import kotlin.math.roundToInt
 import org.polyfrost.compose.profile.ProfilePhase
+import org.polyfrost.compose.text.MinecraftFontFamily
+import org.polyfrost.compose.text.minecraftFontSize
 
 internal object ProfilerTheme {
     val Panel = Color(0xD8101015)
@@ -45,13 +49,23 @@ internal object ProfilerTheme {
     val Phases: Array<Color> = arrayOf(Compose, Layout, Record, Upload, Gpu, Effects)
     val PhaseNames: Array<String> = arrayOf("compose", "layout", "record", "upload", "gpu", "effects")
 
-    val Small = TextStyle(color = Ink, fontSize = 7.sp)
-    val SmallMuted = TextStyle(color = Muted, fontSize = 7.sp)
-    val Body = TextStyle(color = Ink, fontSize = 8.sp)
-    val BodyMuted = TextStyle(color = Muted, fontSize = 8.sp)
-    val Title = TextStyle(color = Ink, fontSize = 10.sp)
+    val Small: TextStyle @Composable @ReadOnlyComposable get() = Body.copy(fontSize = minecraftFontSize(smallScale()))
+    val SmallMuted: TextStyle @Composable @ReadOnlyComposable get() = Small.copy(color = Muted)
+    val Body = TextStyle(color = Ink, fontSize = minecraftFontSize(), fontFamily = MinecraftFontFamily)
+    val BodyMuted = Body.copy(color = Muted)
 
     val Corner = RoundedCornerShape(3.dp)
+
+    @Composable
+    @ReadOnlyComposable
+    private fun smallScale(): Float {
+        val density = LocalDensity.current.density
+        return if (density <= 2f) 1f else (density.roundToInt() - 1) / density
+    }
+
+    @Composable
+    @ReadOnlyComposable
+    fun columns(width: Int): Dp = (width * smallScale()).dp
 
     fun phaseColor(phase: ProfilePhase): Color = Phases[phase.ordinal]
 }

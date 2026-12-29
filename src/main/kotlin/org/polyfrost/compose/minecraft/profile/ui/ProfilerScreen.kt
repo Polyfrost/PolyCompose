@@ -2,6 +2,7 @@ package org.polyfrost.compose.minecraft.profile.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -157,7 +158,7 @@ private fun ProfilerScreenContent(state: ProfilerScreenState, close: () -> Unit)
 private fun TopBar(state: ProfilerScreenState, close: () -> Unit) {
     state.tick
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        BasicText("PolyCompose profiler", style = ProfilerTheme.Title, modifier = Modifier.padding(end = 6.dp))
+        BasicText("PolyCompose profiler", style = ProfilerTheme.Body, modifier = Modifier.padding(end = 6.dp))
         for (tab in ProfilerTab.entries) {
             ProfilerButton(tab.label, active = state.tab == tab) { state.tab = tab }
         }
@@ -172,6 +173,9 @@ private fun TopBar(state: ProfilerScreenState, close: () -> Unit) {
 @Composable
 private fun LiveTab(state: ProfilerScreenState) {
     val sampler = ProfilerUi.sampler
+    val host = ProfilerTheme.columns(HOST_COLUMN)
+    val number = ProfilerTheme.columns(NUMBER_COLUMN)
+    val table = Modifier.horizontalScroll(rememberScrollState())
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Canvas(Modifier.fillMaxWidth().height(80.dp)) {
             sampler.graphTick.intValue
@@ -197,31 +201,32 @@ private fun LiveTab(state: ProfilerScreenState) {
             Swatch(ProfilerTheme.Threshold)
             BasicText("threshold ${ProfilerSettings.spikeThresholdMs} ms", style = ProfilerTheme.SmallMuted)
         }
-        Row {
-            Cell("host", HOST_COLUMN.dp, ProfilerTheme.SmallMuted, end = false)
-            for (h in LIVE_HEADERS) Cell(h, NUMBER_COLUMN.dp, ProfilerTheme.SmallMuted)
+        Row(table) {
+            Cell("host", host, ProfilerTheme.SmallMuted, end = false)
+            for (h in LIVE_HEADERS) Cell(h, number, ProfilerTheme.SmallMuted)
         }
         for (track in sampler.tracks) {
             if (track.activeFrames == 0) continue
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Cell(track.host.key, HOST_COLUMN.dp, end = false)
-                Cell(ms(track.p50), NUMBER_COLUMN.dp)
-                Cell(ms(track.p95), NUMBER_COLUMN.dp)
-                Cell(ms(track.p99), NUMBER_COLUMN.dp)
-                for (c in ProfileCounter.entries) Cell(compact(track.counters[c.ordinal]), NUMBER_COLUMN.dp)
+            Row(table, verticalAlignment = Alignment.CenterVertically) {
+                Cell(track.host.key, host, end = false)
+                Cell(ms(track.p50), number)
+                Cell(ms(track.p95), number)
+                Cell(ms(track.p99), number)
+                for (c in ProfileCounter.entries) Cell(compact(track.counters[c.ordinal]), number)
             }
             Canvas(Modifier.fillMaxWidth().height(18.dp)) {
                 sampler.graphTick.intValue
                 hostGraph(sampler, track)
             }
         }
-        Recomposers(sampler, (HOST_COLUMN + NUMBER_COLUMN * 4).dp)
+        Recomposers(sampler, host + number * 4)
         Spacer(Modifier.width(1.dp).height(4.dp))
     }
 }
 
 internal const val HOST_COLUMN = 120
-internal const val NUMBER_COLUMN = 38
-private val LIVE_HEADERS = listOf("p50", "p95", "p99", "ops", "batches", "verts", "uploads", "bytes", "layers", "recomp")
+internal const val NUMBER_COLUMN = 47
+internal val COUNTER_HEADERS = listOf("ops", "batches", "verts", "uploads", "bytes", "layers", "recomp")
+private val LIVE_HEADERS = listOf("p50", "p95", "p99") + COUNTER_HEADERS
 private const val TICK_NANOS = 250_000_000L
 private const val POLL_MILLIS = 50L

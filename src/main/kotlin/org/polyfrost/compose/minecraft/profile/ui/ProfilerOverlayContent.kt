@@ -102,7 +102,7 @@ internal fun ProfilerOverlayContent(overlay: ProfilerComposeOverlay, sampler: Li
                     ProfilerSettings.save()
                 },
             )
-            val width = if (expanded) EXPANDED_WIDTH_DP.dp else COMPACT_WIDTH_DP.dp
+            val width = ProfilerTheme.columns(if (expanded) EXPANDED_WIDTH else COMPACT_WIDTH)
             if (ProfilerSettings.graphs) {
                 Canvas(Modifier.width(width).height(if (expanded) 44.dp else 30.dp)) {
                     sampler.graphTick.intValue
@@ -178,9 +178,9 @@ private fun Hosts(sampler: LiveSampler, width: Dp) {
         if (track.activeFrames == 0) continue
         Column(Modifier.width(width)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Cell(track.host.key, width - 70.dp, end = false)
-                Cell("p95 ${ms(track.p95)}", 35.dp)
-                Cell("ops ${compact(track.counters[ProfileCounter.DrawOps.ordinal])}", 35.dp)
+                Cell(track.host.key, width - ProfilerTheme.columns(STAT_COLUMN * 2), end = false)
+                Cell("p95 ${ms(track.p95)}", ProfilerTheme.columns(STAT_COLUMN))
+                Cell("ops ${compact(track.counters[ProfileCounter.DrawOps.ordinal])}", ProfilerTheme.columns(STAT_COLUMN))
             }
             if (ProfilerSettings.graphs) {
                 Canvas(Modifier.width(width).height(14.dp)) {
@@ -206,14 +206,16 @@ internal fun Recomposers(sampler: LiveSampler, width: Dp) {
         BasicText(label, style = ProfilerTheme.SmallMuted)
         for (r in top) {
             Row {
-                Cell(r.name, width - 70.dp, end = false)
-                Cell(r.host, 45.dp, ProfilerTheme.SmallMuted, end = false)
-                Cell(r.count.toString(), 25.dp)
+                Cell(r.name, width - ProfilerTheme.columns(STAT_COLUMN + COUNT_COLUMN), end = false)
+                Cell(r.host, ProfilerTheme.columns(STAT_COLUMN), ProfilerTheme.SmallMuted, end = false)
+                Cell(r.count.toString(), ProfilerTheme.columns(COUNT_COLUMN))
             }
         }
     }
 }
 
 private const val MARGIN_DP = 4f
-private const val COMPACT_WIDTH_DP = 150
-private const val EXPANDED_WIDTH_DP = 210
+private const val COMPACT_WIDTH = 200
+private const val EXPANDED_WIDTH = 300
+private const val STAT_COLUMN = 56
+private const val COUNT_COLUMN = 30
