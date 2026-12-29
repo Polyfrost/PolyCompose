@@ -29,7 +29,7 @@ import org.polyfrost.compose.profile.measure
 
 internal abstract class HudSceneBase(private val key: String, protected val options: ComposeOptions) : HudInputTarget {
     protected val pointer = HudPointerRouter(options, this)
-    private val text = HudTextContext()
+    private val text = HudTextContext(options)
     protected val frames = SceneFrames { dirty = true }
     protected val paintScene: (PolyCanvas) -> Unit = { canvas -> paintInto(canvas) }
     protected var handle: SceneHandle? = null

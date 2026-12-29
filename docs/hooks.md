@@ -28,6 +28,15 @@ From the next release, `isDarkTheme` sets what `isSystemInDarkTheme()` returns i
 
 `reducedMotion`, `reducedTransparency` and `increasedContrast` make liquid glass calmer and easier to read in your screens and HUD layers. They need the next release. `reducedMotion` doesn't touch your own animations, so check it there yourself. If you draw liquid glass with `drawBackdrop`, pass your options to it.
 
+`defaultFontFamily` is the font for text that doesn't name one. It only applies to your own screens and HUD layers. Leave it out to use the game font. This also needs the next release:
+
+```kotlin
+override val defaultFontFamily = FontFamily(
+    Font("assets/mymod/fonts/MyFont-Regular.ttf"),
+    Font("assets/mymod/fonts/MyFont-Bold.ttf", FontWeight.Bold),
+)
+```
+
 To share a look with other mods, publish your options object and let them pass it. A library can hand out one options object, and every mod that uses it gets the same theme, motion settings and input handling.
 
 ## Global hooks

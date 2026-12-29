@@ -21,12 +21,15 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.scene.ComposeSceneContext
 import androidx.compose.ui.scene.PointerEventResult
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Cursor
 import net.minecraft.client.Minecraft
+import org.polyfrost.compose.backend.PolyText
+import org.polyfrost.compose.host.ComposeOptions
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.platform.McKeys
 import org.polyfrost.compose.minecraft.platform.McWindow
@@ -328,8 +331,13 @@ private class PlatformImpl : PlatformContext by PlatformContext.Empty() {
 }
 
 @OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
-internal open class ScenePlatformContext(var back: SceneBack = SceneBack(SceneOwner())) : PlatformContext by ComposeSceneContextImpl.platformContext {
+internal open class ScenePlatformContext(
+    private val options: ComposeOptions,
+    var back: SceneBack = SceneBack(SceneOwner()),
+) : PlatformContext by ComposeSceneContextImpl.platformContext {
     final override val windowInfo: WindowInfoImpl = WindowInfoImpl()
+
+    final override val fontFamilyResolver: FontFamily.Resolver get() = PolyText.fontFamilyResolver(options.defaultFontFamily)
 
     val owner: SceneOwner get() = back.owner
 
@@ -342,11 +350,12 @@ internal open class ScenePlatformContext(var back: SceneBack = SceneBack(SceneOw
 
 @OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
 internal class SceneContext(
+    options: ComposeOptions,
     owner: SceneOwner,
     private val isShowing: () -> Boolean,
     private val clearsFocus: () -> Boolean,
     density: () -> Float,
-) : ScenePlatformContext(SceneBack(owner)) {
+) : ScenePlatformContext(options, SceneBack(owner)) {
     override val viewConfiguration: ViewConfiguration = ScaledViewConfiguration(density)
 
     override val isClearFocusOnMouseDownEnabled: Boolean get() = clearsFocus()

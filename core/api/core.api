@@ -275,6 +275,7 @@ public final class org/polyfrost/compose/backend/PolyText : androidx/compose/ui/
 	public fun createParagraphIntrinsics (Ljava/lang/String;Landroidx/compose/ui/text/TextStyle;Ljava/util/List;Ljava/util/List;Landroidx/compose/ui/unit/Density;Landroidx/compose/ui/text/font/FontFamily$Resolver;)Landroidx/compose/ui/text/ParagraphIntrinsics;
 	public fun findFollowingBreak (Ljava/lang/String;I)I
 	public fun findPrecedingBreak (Ljava/lang/String;I)I
+	public final fun fontFamilyResolver (Landroidx/compose/ui/text/font/FontFamily;)Landroidx/compose/ui/text/font/FontFamily$Resolver;
 	public fun getDefaultFontRasterizationSettings ()Landroidx/compose/ui/text/FontRasterizationSettings;
 	public final fun getTypefaces ()Landroidx/compose/ui/text/font/PlatformTypefacesLoader;
 }
@@ -620,6 +621,7 @@ public class org/polyfrost/compose/host/ComposeOptions {
 	public fun consumeMouse (Ljava/lang/Object;IZ)Z
 	public fun createWheelHandler (Lorg/polyfrost/compose/host/SceneKind;)Lorg/polyfrost/compose/host/WheelHandler;
 	public fun getAnimationScale ()F
+	public fun getDefaultFontFamily ()Landroidx/compose/ui/text/font/FontFamily;
 	public fun getFocusRing ()Lorg/polyfrost/compose/host/FocusRingStyle;
 	public fun getIncreasedContrast ()Z
 	public fun getMessages ()Lorg/polyfrost/compose/host/HostMessages;

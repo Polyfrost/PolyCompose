@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Added `GlHost.HudLayer.failure` and `GlHost.hudFailure`, so a mod can tell that a live part of its HUD layer failed and leave it out
 - API: `ComposeOptions.isDarkTheme` sets what `isSystemInDarkTheme()` returns in your screens and HUDs. It is dark by default
 - API: `ComposeOptions.reducedTransparency` and `ComposeOptions.increasedContrast` make liquid glass easier to read in your screens and HUDs
+- API: `ComposeOptions.defaultFontFamily` sets the font for text without one in your screens and HUDs
 - API: Added support for Compose Resources, so mods can use strings, plurals, images, SVGs, and fonts from `Res`. They follow the language picked in Minecraft
 - API: Added `PolyRenderer.refractBackdrop`, which draws refracting glass with your own color fringing and blur
 - API: `BackdropSupport.isAvailable` and `BackdropSupport.unavailableReason` tell you whether backdrop effects work, and why not
@@ -34,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The default controller focus ring is now a thin white square with a black edge
 - The profiler now uses the game font
 - API: Text without a font now uses the game font instead of Inter
+- API: `FontManager.setDefault` no longer changes the text in Compose screens and HUDs, so one mod can't change another mod's font. It still applies to `PolyFont.default`, `NodeText`, and text in SVGs. Use `ComposeOptions.defaultFontFamily`
 
 ### Removed
 

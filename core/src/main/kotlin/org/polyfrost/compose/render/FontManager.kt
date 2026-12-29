@@ -91,10 +91,16 @@ public object FontManager {
         return NORMAL_WEIGHT
     }
 
-    internal val usesGameFont: Boolean get() = !fontData.containsKey(DEFAULT_KEY) && McFontQueue.measureWidth != null
+    private val hasGameFont: Boolean get() = McFontQueue.measureWidth != null
+
+    internal val usesGameFont: Boolean get() = !fontData.containsKey(DEFAULT_KEY) && hasGameFont
+
+    private fun gameFont(weight: Int): String = if (weight > MEDIUM_WEIGHT) McFonts.BOLD else McFonts.REGULAR
+
+    internal fun composeDefault(weight: Int): String = if (hasGameFont) gameFont(weight) else resolveWeight(DEFAULT_KEY, weight)
 
     public fun resolveWeight(family: String, weight: Int): String {
-        if (family == DEFAULT_KEY && usesGameFont) return if (weight > MEDIUM_WEIGHT) McFonts.BOLD else McFonts.REGULAR
+        if (family == DEFAULT_KEY && usesGameFont) return gameFont(weight)
         val faces = families[family] ?: (if (family == DEFAULT_KEY) defaultFamily()?.let { families[it] } else null) ?: return family
         val candidates = TreeMap<Int, String>()
         synchronized(faces) { candidates.putAll(faces) }

@@ -8,12 +8,13 @@ import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.ViewConfiguration
 import kotlinx.coroutines.awaitCancellation
 import net.minecraft.client.gui.screens.ChatScreen
+import org.polyfrost.compose.host.ComposeOptions
 import org.polyfrost.compose.minecraft.platform.McScreens
 import org.polyfrost.compose.minecraft.platform.TextInput
 import org.polyfrost.compose.minecraft.screen.ScaledViewConfiguration
 import org.polyfrost.compose.minecraft.screen.ScenePlatformContext
 
-internal class HudTextContext : ScenePlatformContext() {
+internal class HudTextContext(options: ComposeOptions) : ScenePlatformContext(options) {
     var sessions = 0
         private set
 

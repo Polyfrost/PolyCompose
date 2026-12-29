@@ -321,7 +321,7 @@ abstract class ComposeScreen(
     }
 
     private fun createScene(): SceneHandle {
-        val sceneContext = SceneContext(nextOwner ?: SceneOwner(), { showing }, { clearsFocusOnOutsideClick }, ::scaledDensity)
+        val sceneContext = SceneContext(options, nextOwner ?: SceneOwner(), { showing }, { clearsFocusOnOutsideClick }, ::scaledDensity)
         val semantics = if (ControllerBridge.tracksSemantics) SceneSemantics() else null
         val handle = SceneHandle.create(semantics?.wrap(sceneContext) ?: sceneContext, options, frames.onInvalidation) { sceneDirty = true }
         sceneContextOrNull = sceneContext

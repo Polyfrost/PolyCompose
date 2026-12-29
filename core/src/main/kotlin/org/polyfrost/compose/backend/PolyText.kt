@@ -104,15 +104,28 @@ private object GenericFonts {
     private val logger by lazy { LogManager.getLogger("PolyCompose") }
     private val reported = ConcurrentHashMap.newKeySet<String>()
 
-    fun resolve(family: FontFamily, weight: Int, italic: Boolean): Any {
-        val generic = (family as? GenericFontFamily)?.name ?: return FontManager.resolveWeight(FontManager.DEFAULT_KEY, weight)
+    inline fun resolve(family: FontFamily, weight: Int, italic: Boolean, default: () -> Any): Any {
+        val generic = (family as? GenericFontFamily)?.name ?: return default()
+        return find(generic, weight, italic) ?: default()
+    }
+
+    fun find(generic: String, weight: Int, italic: Boolean): Any? {
         if (FontManager.fontData(generic) != null) return FontManager.resolveWeight(generic, weight)
         runCatching { SystemFonts.findGeneric(generic, weight, italic) }.getOrNull()?.let { return it }
         if (generic != FontFamily.SansSerif.name && reported.add(generic)) {
             runCatching { logger.debug("No font registered for the {} family, using the default font", generic) }
         }
-        return FontManager.resolveWeight(FontManager.DEFAULT_KEY, weight)
+        return null
     }
+}
+
+private class DefaultedTypefaces(private val family: FontFamily) : PlatformTypefacesLoader by PolyText.typefaces {
+    override val cacheKey: Any get() = family to FontManager.familyRevision
+
+    override fun loadPlatformTypes(fontFamily: FontFamily, fontWeight: FontWeight, fontStyle: FontStyle): Any =
+        GenericFonts.resolve(fontFamily, fontWeight.weight, fontStyle == FontStyle.Italic) {
+            PolyText.fontFamilyResolver(null).resolve(family, fontWeight, fontStyle).value
+        }
 }
 
 internal const val LIGATURE_PLACEHOLDER = '\uFFFF'
@@ -175,7 +188,7 @@ public object PolyText : PlatformText {
         override suspend fun awaitLoad(font: Font): Any? = loadBlocking(font)
         override val cacheKey: Any? get() = FontManager.familyRevision
         override fun loadPlatformTypes(fontFamily: FontFamily, fontWeight: FontWeight, fontStyle: FontStyle): Any =
-            GenericFonts.resolve(fontFamily, fontWeight.weight, fontStyle == FontStyle.Italic)
+            GenericFonts.resolve(fontFamily, fontWeight.weight, fontStyle == FontStyle.Italic) { FontManager.composeDefault(fontWeight.weight) }
         override val fontCollection: Any = Unit
     }
 
@@ -202,6 +215,12 @@ public object PolyText : PlatformText {
         density: Density,
         fontFamilyResolver: FontFamily.Resolver,
     ): ParagraphIntrinsics = Intrinsics.of(text, style, annotations, placeholders, density, fontFamilyResolver)
+
+    private val resolvers = ConcurrentHashMap<FontFamily, FontFamily.Resolver>()
+
+    public fun fontFamilyResolver(defaultFamily: FontFamily?): FontFamily.Resolver = resolvers.computeIfAbsent(defaultFamily ?: FontFamily.Default) {
+        createPlatformFontFamilyResolver(if (it == FontFamily.Default) typefaces else DefaultedTypefaces(it))
+    }
 
     override fun createFontFamilyResolver(): FontFamily.Resolver = createPlatformFontFamilyResolver(typefaces)
     override fun createFontFamilyResolver(coroutineContext: CoroutineContext): FontFamily.Resolver = createPlatformFontFamilyResolver(typefaces, coroutineContext)

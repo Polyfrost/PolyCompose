@@ -57,7 +57,7 @@ internal class ProfilerComposeOverlay(private val sampler: LiveSampler) : Overla
     @JvmField
     var panelBottom = 0f
 
-    private val platform = ScenePlatformContext()
+    private val platform = ScenePlatformContext(ComposeOptions.Default)
     private var handle: SceneHandle? = null
     private var scope: SingleComposeSceneRenderingScope? = null
     private var profile: ProfileHost? = null

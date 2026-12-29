@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.font.FontFamily
 
 public open class ComposeOptions {
     public open val animationScale: Float get() = 1f
@@ -15,6 +16,8 @@ public open class ComposeOptions {
     public open val increasedContrast: Boolean get() = false
 
     public open val isDarkTheme: Boolean get() = true
+
+    public open val defaultFontFamily: FontFamily? get() = null
 
     public open val messages: HostMessages get() = HostMessages.Default
 
