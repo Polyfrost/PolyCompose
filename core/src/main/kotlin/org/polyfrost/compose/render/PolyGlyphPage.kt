@@ -338,7 +338,7 @@ public object PolyGlyphPage {
     public const val WHITE_UV: Float = (PAD + WHITE / 2f) / SIZE
 
     @JvmStatic
-    public var rasterizer: Rasterizer? = null
+    internal var rasterizer: Rasterizer? = null
 
     private val NONE = Any()
 
@@ -473,9 +473,6 @@ public object PolyGlyphPage {
     }
 
     @JvmStatic
-    public var recorder: ((face: Face, bucket: Int, id: Int, phase: Int) -> Unit)? = null
-
-    @JvmStatic
     public fun isIgnorable(cp: Int): Boolean = cp == 0x200D || cp in 0xFE00..EMOJI_VARIATION || cp in 0xE0001..0xE007F
 
     @JvmStatic
@@ -600,7 +597,6 @@ public object PolyGlyphPage {
         }
         val key = Prekey(face, bucket, id * SUBPIXELS + phase)
         val r = rasters.getOrPut(key) {
-            recorder?.invoke(face, bucket, id, phase)
             prerastered.remove(key) ?: raster(face, bucket, id, phase) ?: BLANK
         }
         if (r === BLANK) return null

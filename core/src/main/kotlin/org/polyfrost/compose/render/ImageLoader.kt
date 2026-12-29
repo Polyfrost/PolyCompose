@@ -69,10 +69,12 @@ public object ImageLoader {
     @JvmStatic
     @Volatile
     public var maxDownloadBytes: Long = 16L * 1024 * 1024
+        internal set
 
     @JvmStatic
     @Volatile
     public var maxImagePixels: Long = 4096L * 4096L
+        internal set
 
     private val executor: ExecutorService by lazy { newPool("PolyCompose Images", WORKERS) }
 

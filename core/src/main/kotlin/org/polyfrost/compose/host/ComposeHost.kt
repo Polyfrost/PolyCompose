@@ -5,16 +5,16 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 public object ComposeHost {
     @JvmStatic
-    public val gameInput: MutableList<GameInputLayer> = CopyOnWriteArrayList()
+    internal val gameInput: MutableList<GameInputLayer> = CopyOnWriteArrayList()
 
     @JvmStatic
-    public val overlays: MutableList<OverlayRenderer> = CopyOnWriteArrayList()
+    internal val overlays: MutableList<OverlayRenderer> = CopyOnWriteArrayList()
 
     @JvmStatic
-    public val fontListeners: MutableList<Runnable> = CopyOnWriteArrayList()
+    internal val fontListeners: MutableList<Runnable> = CopyOnWriteArrayList()
 
     @JvmStatic
-    public val legacyInput: MutableList<LegacyInputObserver> = CopyOnWriteArrayList()
+    internal val legacyInput: MutableList<LegacyInputObserver> = CopyOnWriteArrayList()
 
     private val framerateRequests: MutableList<IntArray> = CopyOnWriteArrayList()
 

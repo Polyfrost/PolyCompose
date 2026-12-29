@@ -21,15 +21,15 @@ public class PolyBitmap(public val width: Int, public val height: Int, public va
     public var lineage: Any? = null
         internal set
 
-    public fun interface Decoder {
-        public fun decode(bytes: ByteArray): PolyBitmap?
+    internal fun interface Decoder {
+        fun decode(bytes: ByteArray): PolyBitmap?
     }
 
     public companion object {
         private val awtDecoder = Decoder { bytes -> runCatching { ImageIO.read(MemoryCacheImageInputStream(ByteArrayInputStream(bytes)))?.let(::fromAwt) }.getOrNull() }
 
         @JvmStatic
-        public var decoder: Decoder = awtDecoder
+        internal var decoder: Decoder = awtDecoder
 
         @JvmStatic
         public fun decode(bytes: ByteArray): PolyBitmap? = decoder.decode(bytes) ?: if (decoder !== awtDecoder) awtDecoder.decode(bytes) else null

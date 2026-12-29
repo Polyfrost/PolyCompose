@@ -561,11 +561,9 @@ public final class org/polyfrost/compose/host/BackStack {
 	public static final fun closeTop ()Z
 	public static final fun dispatch ()Z
 	public static final fun getHasOpen ()Z
-	public static final fun getOwner ()Lkotlin/jvm/functions/Function0;
 	public static final fun push (Lkotlin/jvm/functions/Function0;)V
 	public static final fun register (Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
 	public static final fun remove (Lkotlin/jvm/functions/Function0;)V
-	public static final fun setOwner (Lkotlin/jvm/functions/Function0;)V
 }
 
 public final class org/polyfrost/compose/host/BackdropSample {
@@ -600,10 +598,6 @@ public final class org/polyfrost/compose/host/ComposeHost {
 	public static final fun addGameInput (Lorg/polyfrost/compose/host/GameInputLayer;)Ljava/lang/AutoCloseable;
 	public static final fun addLegacyInput (Lorg/polyfrost/compose/host/LegacyInputObserver;)Ljava/lang/AutoCloseable;
 	public static final fun addOverlay (Lorg/polyfrost/compose/host/OverlayRenderer;)Ljava/lang/AutoCloseable;
-	public static final fun getFontListeners ()Ljava/util/List;
-	public static final fun getGameInput ()Ljava/util/List;
-	public static final fun getLegacyInput ()Ljava/util/List;
-	public static final fun getOverlays ()Ljava/util/List;
 	public static final fun guiScaleOverride ()F
 	public static final fun onFontsChanged (Ljava/lang/Runnable;)Ljava/lang/AutoCloseable;
 	public static final fun overrideGuiScale (Lorg/polyfrost/compose/host/GuiScaleProvider;)Ljava/lang/AutoCloseable;
@@ -992,18 +986,12 @@ public final class org/polyfrost/compose/host/controller/NavigationDirection : j
 public final class org/polyfrost/compose/mc/McFontQueue {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/polyfrost/compose/mc/McFontQueue;
-	public final fun getMeasureHeight ()Lkotlin/jvm/functions/Function1;
-	public final fun getMeasureLiteralWidth ()Lkotlin/jvm/functions/Function2;
-	public final fun getMeasureWidth ()Lkotlin/jvm/functions/Function2;
 	public final synthetic fun getOutlineRenderer ()Lkotlin/jvm/functions/Function7;
 	public final synthetic fun getRenderer ()Lkotlin/jvm/functions/Function7;
 	public final fun measureBlockHeight (IF)F
 	public final fun measureTextHeight (F)F
 	public final fun measureTextWidth (Ljava/lang/String;F)F
 	public final fun measureTextWidth (Ljava/lang/String;FZ)F
-	public final fun setMeasureHeight (Lkotlin/jvm/functions/Function1;)V
-	public final fun setMeasureLiteralWidth (Lkotlin/jvm/functions/Function2;)V
-	public final fun setMeasureWidth (Lkotlin/jvm/functions/Function2;)V
 	public final synthetic fun setOutlineRenderer (Lkotlin/jvm/functions/Function7;)V
 	public final synthetic fun setRenderer (Lkotlin/jvm/functions/Function7;)V
 }
@@ -1031,10 +1019,6 @@ public final class org/polyfrost/compose/mc/McGlyph {
 public final class org/polyfrost/compose/mc/McGlyphs {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/polyfrost/compose/mc/McGlyphs;
-	public static final fun getObfuscate ()Lkotlin/jvm/functions/Function1;
-	public static final fun getSource ()Lkotlin/jvm/functions/Function1;
-	public static final fun setObfuscate (Lkotlin/jvm/functions/Function1;)V
-	public static final fun setSource (Lkotlin/jvm/functions/Function1;)V
 	public static final fun width (Ljava/lang/String;F)F
 	public static final fun width (Ljava/lang/String;FZ)F
 }
@@ -1643,8 +1627,6 @@ public final class org/polyfrost/compose/render/ImageLoader {
 	public final fun put (Ljava/lang/String;Lorg/polyfrost/compose/render/PolyBitmap;)V
 	public final fun registerFetcher (Lorg/polyfrost/compose/render/ImageFetcher;)Ljava/lang/AutoCloseable;
 	public final fun retryDelayMillis (Lorg/polyfrost/compose/render/ImageSource;)Ljava/lang/Long;
-	public static final fun setMaxDownloadBytes (J)V
-	public static final fun setMaxImagePixels (J)V
 }
 
 public abstract class org/polyfrost/compose/render/ImageSource {
@@ -1715,12 +1697,12 @@ public final class org/polyfrost/compose/render/PolyBitmap {
 	public static final fun decode ([B)Lorg/polyfrost/compose/render/PolyBitmap;
 	public static final fun fromAwt (Ljava/awt/image/BufferedImage;)Lorg/polyfrost/compose/render/PolyBitmap;
 	public static final fun fromResource (Ljava/lang/String;Ljava/lang/ClassLoader;)Lorg/polyfrost/compose/render/PolyBitmap;
-	public static final fun getDecoder ()Lorg/polyfrost/compose/render/PolyBitmap$Decoder;
+	public static final fun getDecoder$polycompose ()Lorg/polyfrost/compose/render/PolyBitmap$Decoder;
 	public final fun getHeight ()I
 	public final fun getPixels ()[B
 	public final fun getWidth ()I
 	public static final fun registerImageReaders ()V
-	public static final fun setDecoder (Lorg/polyfrost/compose/render/PolyBitmap$Decoder;)V
+	public static final fun setDecoder$polycompose (Lorg/polyfrost/compose/render/PolyBitmap$Decoder;)V
 }
 
 public final class org/polyfrost/compose/render/PolyBitmap$Companion {
@@ -1728,13 +1710,7 @@ public final class org/polyfrost/compose/render/PolyBitmap$Companion {
 	public final fun fromAwt (Ljava/awt/image/BufferedImage;)Lorg/polyfrost/compose/render/PolyBitmap;
 	public final fun fromResource (Ljava/lang/String;Ljava/lang/ClassLoader;)Lorg/polyfrost/compose/render/PolyBitmap;
 	public static synthetic fun fromResource$default (Lorg/polyfrost/compose/render/PolyBitmap$Companion;Ljava/lang/String;Ljava/lang/ClassLoader;ILjava/lang/Object;)Lorg/polyfrost/compose/render/PolyBitmap;
-	public final fun getDecoder ()Lorg/polyfrost/compose/render/PolyBitmap$Decoder;
 	public final fun registerImageReaders ()V
-	public final fun setDecoder (Lorg/polyfrost/compose/render/PolyBitmap$Decoder;)V
-}
-
-public abstract interface class org/polyfrost/compose/render/PolyBitmap$Decoder {
-	public abstract fun decode ([B)Lorg/polyfrost/compose/render/PolyBitmap;
 }
 
 public final class org/polyfrost/compose/render/PolyColor {
@@ -2040,8 +2016,6 @@ public final class org/polyfrost/compose/render/PolyGlyphPage {
 	public static final fun dropPrerastered ()I
 	public static final fun fallback (II)Lorg/polyfrost/compose/render/PolyGlyphPage$Face;
 	public static final fun getPages ()Ljava/util/List;
-	public static final fun getRasterizer ()Lorg/polyfrost/compose/render/PolyGlyphPage$Rasterizer;
-	public static final fun getRecorder ()Lkotlin/jvm/functions/Function4;
 	public static final fun getRevision ()J
 	public final synthetic fun glyph (Ljava/util/HashMap;Lorg/polyfrost/compose/render/PolyGlyphPage$Face;IIFZII)Lorg/polyfrost/compose/render/PolyGlyphPage$Glyph;
 	public final fun glyph (Lorg/polyfrost/compose/render/PolyGlyphPage$Atlas;Lorg/polyfrost/compose/render/PolyGlyphPage$Face;IIFZII)Lorg/polyfrost/compose/render/PolyGlyphPage$Glyph;
@@ -2056,8 +2030,6 @@ public final class org/polyfrost/compose/render/PolyGlyphPage {
 	public static final fun kernable (I)Z
 	public static final fun prerasterize (Lorg/polyfrost/compose/render/PolyGlyphPage$Face;III)V
 	public static final fun sequence (Lorg/polyfrost/compose/render/PolyGlyphPage$Face;Ljava/lang/CharSequence;II)J
-	public static final fun setRasterizer (Lorg/polyfrost/compose/render/PolyGlyphPage$Rasterizer;)V
-	public static final fun setRecorder (Lkotlin/jvm/functions/Function4;)V
 }
 
 public final class org/polyfrost/compose/render/PolyGlyphPage$Atlas {

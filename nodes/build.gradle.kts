@@ -84,6 +84,7 @@ tasks.named("checkKotlinAbi") {
 
 tasks.named<KotlinCompile>("compileKotlin") {
     finalizedBy("checkKotlinAbi")
+    friendPaths.from(configurations.compileClasspath.map { classpath -> classpath.filter { "/core/build/" in it.invariantSeparatorsPath } })
 }
 
 tasks.named<KotlinCompile>("compileTestKotlin") {

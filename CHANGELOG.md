@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `Modifier.polyGlass`, `polyGlassSplit`, `polyGlassGlow`, `PolyGlassLight`, `drawBackdropGlass`, and `PolyRenderer.backdropGlass`. PolyGlass is now part of the Polyfrost design system. For your own glass, use `PolyRenderer.refractBackdrop`
 - API: The Inter font files, and the font names `inter`, `inter-medium`, `inter-semibold`, and `inter-bold`
 - API: `LiquidGlassSettings`, which applied to every mod at once. Use `reducedTransparency`, `increasedContrast`, and `reducedMotion` in your `ComposeOptions`
+- API: The lists `ComposeHost.gameInput`, `overlays`, `fontListeners`, and `legacyInput`, where any mod could remove another mod's hooks. Use `addGameInput`, `addOverlay`, `onFontsChanged`, and `addLegacyInput`
+- API: Settings that only PolyCompose should change: `BackStack.owner`, `HudLayer.shared`, `PolyBitmap.decoder`, the `measure` properties of `McFontQueue`, `McGlyphs.source`, `McGlyphs.obfuscate`, `PolyGlyphPage.rasterizer`, and `PolyGlyphPage.recorder`. `ImageLoader.maxDownloadBytes` and `ImageLoader.maxImagePixels` are now read-only
 - API: The deprecated `PolyBox`, `PolyRow`, `PolyColumn`, `PolyText`, `PolyMcText`, `PolyImage`, `PolySpacer`, `PolyRect`, and `PolyCanvas` composables. Use the `Node` versions
 
 ### Fixed

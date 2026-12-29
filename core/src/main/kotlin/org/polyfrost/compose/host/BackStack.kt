@@ -16,7 +16,7 @@ public object BackStack {
 
     @Volatile
     @JvmStatic
-    public var owner: () -> Any? = { null }
+    internal var owner: () -> Any? = { null }
 
     @JvmStatic
     public val hasOpen: Boolean

@@ -336,6 +336,7 @@ if (isForgeLike) {
 }
 
 tasks.withType<KotlinCompile>().configureEach {
+    friendPaths.from(configurations.compileClasspath.map { classpath -> classpath.filter { "/core/build/" in it.invariantSeparatorsPath } })
     compilerOptions {
         freeCompilerArgs.addAll(
             "-Xdont-warn-on-error-suppression",

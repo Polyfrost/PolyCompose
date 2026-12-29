@@ -3,9 +3,9 @@ package org.polyfrost.compose.mc
 import org.polyfrost.compose.render.PolyGlyphPage
 
 public object McFontQueue {
-    public var measureWidth: ((text: String, scale: Float) -> Float)? = null
-    public var measureHeight: ((scale: Float) -> Float)? = null
-    public var measureLiteralWidth: ((text: String, scale: Float) -> Float)? = null
+    internal var measureWidth: ((text: String, scale: Float) -> Float)? = null
+    internal var measureHeight: ((scale: Float) -> Float)? = null
+    internal var measureLiteralWidth: ((text: String, scale: Float) -> Float)? = null
 
     @Deprecated("Minecraft text is drawn by the active PolyRenderer", level = DeprecationLevel.HIDDEN)
     public var renderer: ((canvas: Any?, text: String, x: Float, y: Float, color: Int, shadow: Boolean, scale: Float) -> Unit)? = null
