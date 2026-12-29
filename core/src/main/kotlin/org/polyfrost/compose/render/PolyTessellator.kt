@@ -3386,8 +3386,28 @@ public abstract class PolyTessellator : PolyRenderer {
         s.rclip = moved
     }
 
+    private fun mergeClose(p: FloatArray): FloatArray {
+        val out = FloatArray(p.size)
+        var k = 0
+        for (i in p.indices step 2) {
+            if (k > 0 && abs(p[i] - out[k - 2]) < CLOSE && abs(p[i + 1] - out[k - 1]) < CLOSE) {
+                out[k - 2] = (out[k - 2] + p[i]) / 2f
+                out[k - 1] = (out[k - 1] + p[i + 1]) / 2f
+                continue
+            }
+            out[k++] = p[i]
+            out[k++] = p[i + 1]
+        }
+        if (k > 2 && abs(out[0] - out[k - 2]) < CLOSE && abs(out[1] - out[k - 1]) < CLOSE) {
+            k -= 2
+            out[0] = (out[0] + out[k]) / 2f
+            out[1] = (out[1] + out[k + 1]) / 2f
+        }
+        return if (k < 6 || k == p.size) p else out.copyOf(k)
+    }
+
     private fun rrectClip(x: Float, y: Float, w: Float, h: Float, radius: Float, parent: RClip?): RClip {
-        val p = rrectPoints(x, y, w, h, radius)
+        val p = mergeClose(rrectPoints(x, y, w, h, radius))
         orient(p)
         val n = p.size / 2
         val inner = FloatArray(p.size)
@@ -5601,6 +5621,7 @@ public abstract class PolyTessellator : PolyRenderer {
         private const val MAX_PATH_MESH_VERTICES = 16384
         private const val TIGHT_GAP = 1.25f
         private const val TOUCHING = 0.01f
+        private const val CLOSE = 0.2f
         private const val CONTACT_NONE = 0
         private const val CONTACT_EDGE = 1
         private const val CONTACT_OVERLAP = 2

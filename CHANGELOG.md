@@ -113,6 +113,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed notifications and other overlays being drawn over themselves again and again on 1.8.9 and 1.21.1 while Dynamic FPS skips frames in the background
 - API: Fixed `Modifier.border` drawing nothing on `CutCornerShape` and other custom shapes
 - API: Fixed holes that touch the edge of a shape, or each other, being filled in
+- API: Fixed shapes, images, and text going missing inside circle and pill clips while they move or scale
 - API: Fixed `Path.arcTo` not connecting to a closed shape before it, and `Path.lineTo` after `Path.op` starting at 0, 0
 
 ## [3.3.0] - 2026-12-25
