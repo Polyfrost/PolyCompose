@@ -561,23 +561,28 @@ public class PolyComposePath : Path {
 
     override fun addPath(path: Path, offset: Offset) {
         val other = path as PolyComposePath
+        val count = other.contours.size
+        if (count == 0 && other.cur.size == 0) return
         val empty = isEmpty
-        poly = null
+        val tail = FloatArrayList()
+        for (k in 0 until other.cur.size step 2) tail.add(other.cur[k] + offset.x, other.cur[k + 1] + offset.y)
         flush(false)
-        other.allContours().forEachIndexed { i, pts ->
+        for (i in 0 until count) {
+            val pts = other.contours[i]
             contours.add(FloatArray(pts.size) { k -> pts[k] + if (k % 2 == 0) offset.x else offset.y })
-            closed.add(other.closedAt(i))
+            closed.add(other.closed[i])
         }
-        other.allContours().lastOrNull()?.let { c ->
-            val k = if (other.closedAt(other.allContours().size - 1)) 0 else c.size - 2
-            lastX = c[k] + offset.x; lastY = c[k + 1] + offset.y
-            startX = c[0] + offset.x; startY = c[1] + offset.y
-        }
-        if (empty && offset == Offset.Zero) { roundRect = other.roundRect; plainRect = other.plainRect } else shapeChanged()
+        cur = tail
+        val c = if (tail.size > 0) tail.toArray() else contours.last()
+        val k = if (tail.size > 0) c.size - 2 else 0
+        startX = c[0]; startY = c[1]; lastX = c[k]; lastY = c[k + 1]
+        shapeChanged()
+        if (empty && offset == Offset.Zero) { roundRect = other.roundRect; plainRect = other.plainRect }
     }
 
     override fun close() {
-        if (cur.size >= 2) { lastX = startX; lastY = startY }
+        if (cur.size < 4) return
+        lastX = startX; lastY = startY
         poly = null
         flush(true)
     }
