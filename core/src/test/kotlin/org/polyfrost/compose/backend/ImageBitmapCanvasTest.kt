@@ -71,8 +71,8 @@ class ImageBitmapCanvasTest {
                     )) {
                         val sheetWidth = if (cropped) width * 3 else width
                         val x0 = if (cropped) width else 0
-                        val bitmap = PolyBitmap(sheetWidth, 2, ByteArray(sheetWidth * 2 * 4) { -1 })
-                        for (y in 0..1) {
+                        val bitmap = PolyBitmap(sheetWidth, 3, ByteArray(sheetWidth * 3 * 4) { -1 })
+                        for (y in 0..2) {
                             for (x in 0 until width) {
                                 val color = if (x % 2 == 0) ink else 0x00FF00FF
                                 val at = (y * sheetWidth + x0 + x) * 4
@@ -84,10 +84,10 @@ class ImageBitmapCanvasTest {
                         }
                         val glyph = McGlyph(
                             bitmap, x0.toFloat() / sheetWidth, 0f, (x0 + width).toFloat() / sheetWidth, 1f,
-                            0f, width / 2f, 1f, width / 2f, 0.5f
+                            0f, width / 2f, 2f, width / 2f, 0.5f
                         )
                         McGlyphs.source = { glyph }
-                        val target = PolyImageBitmap(PolyBitmap(width / 2, 1, ByteArray(width / 2 * 4)))
+                        val target = PolyImageBitmap(PolyBitmap(width / 2, 2, ByteArray(width / 2 * 2 * 4)))
                         val renderer = (Canvas(target) as PolyCanvas).renderer
                         renderer.saveLayerAlpha(alpha)
                         renderer.mcText("a", 0f, 0f, tint, false, 1f)

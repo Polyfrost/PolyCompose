@@ -23,6 +23,7 @@ import org.polyfrost.compose.mc.McGlyphs
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -1363,25 +1364,62 @@ class PolyTessellatorTest {
     }
 
     @Test
-    fun mcGlyphsSampleLinearlyOnlyWhenDownscaled() {
+    fun mcGlyphsSampleLinearlyOnlyWhenDownscaledUnevenly() {
         val sheet = PolyBitmap(16, 16, ByteArray(16 * 16 * 4) { -1 })
         val glyph = McGlyph(sheet, 0f, 0f, 0.5f, 0.5f, 0f, 8f, 8f, 8f, 1f)
         val source = McGlyphs.source
         McGlyphs.source = { glyph }
         try {
-            fun nearestAt(sx: Float, sy: Float = sx) = GlyphRecorder().run {
+            fun nearestAt(sx: Float, sy: Float = sx, degrees: Float = 0f) = GlyphRecorder().run {
+                if (degrees != 0f) rotate(degrees)
                 scale(sx, sy)
                 mcText("a", 0f, 0f, -1, false, 1f)
                 done()
             }.single()
             assertTrue(nearestAt(1f))
             assertTrue(nearestAt(2f))
-            assertFalse(nearestAt(0.66f))
+            for (whole in listOf(1f / 2f, 1f / 3f, 1f / 4f)) assertTrue(nearestAt(whole), "nearest at $whole")
+            for (uneven in listOf(0.66f, 0.75f, 0.51f, 0.4f, 0.3f)) assertFalse(nearestAt(uneven), "linear at $uneven")
+            assertTrue(nearestAt(0.5f, 0.25f))
+            assertFalse(nearestAt(0.5f, 0.66f))
+            assertFalse(nearestAt(0.5f, degrees = 30f))
             for ((sx, sy) in listOf(-1f to 1f, 1f to -1f, -1f to -1f)) {
                 assertTrue(nearestAt(sx, sy), "nearest at mirrored native scale ($sx, $sy)")
                 assertTrue(nearestAt(sx * 2f, sy * 2f), "nearest at mirrored magnification ($sx, $sy)")
+                assertTrue(nearestAt(sx * 0.5f, sy * 0.5f), "nearest at mirrored whole downscale ($sx, $sy)")
                 assertFalse(nearestAt(sx * 0.66f, sy), "linear at mirrored horizontal downscale ($sx, $sy)")
                 assertFalse(nearestAt(sx, sy * 0.66f), "linear at mirrored vertical downscale ($sx, $sy)")
+            }
+        } finally {
+            McGlyphs.source = source
+        }
+    }
+
+    @Test
+    fun wholeDownscaledMcGlyphsSkipTexelsEvenly() {
+        val sheet = PolyBitmap(64, 64, ByteArray(64 * 64 * 4) { -1 })
+        val glyph = McGlyph(sheet, 0f, 0f, 0.5f, 0.5f, 0f, 32f, 32f, 32f, 1f)
+        val source = McGlyphs.source
+        McGlyphs.source = { glyph }
+        try {
+            for (ratio in 2..4) for (sign in listOf(1f, -1f)) for (step in 0 until 48) {
+                val quad = GlyphRecorder().run {
+                    translate(900f + step / 48f, 0f)
+                    scale(sign / ratio, 1f / ratio)
+                    mcText("a", 0f, 0f, -1, false, 1f, false, false)
+                    done()
+                    verts.single()
+                }
+                val (x0, x1) = quad[0] to quad[8]
+                val (u0, u1) = quad[2] to quad[10]
+                val page = (32f / abs(u1 - u0)).roundToInt()
+                val left = (minOf(u0, u1) * page).roundToInt()
+                val texels = (800..1000).map { it + 0.5f }.filter { it >= x0 && it < x1 }
+                    .map { floor((u0 + (it - x0) / (x1 - x0) * (u1 - u0)) * page).toInt() - left }
+                val message = "1/$ratio, sign $sign, step $step: $texels"
+                assertTrue(texels.size >= 32 / ratio, message)
+                assertTrue(texels.zipWithNext().all { (a, b) -> b - a == ratio * sign.toInt() }, message)
+                assertTrue(texels.all { it in 0 until 32 }, message)
             }
         } finally {
             McGlyphs.source = source

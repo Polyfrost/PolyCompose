@@ -1963,23 +1963,31 @@ public abstract class PolyTessellator : PolyRenderer {
         return p
     }
 
+    private fun wholeDownscale(texels: Float, drawn: Float): Boolean {
+        val ratio = round(texels / drawn)
+        return ratio >= 1f && abs(ratio * drawn - texels) <= MC_TEXEL_EPSILON
+    }
+
     private fun mcGlyph(g: McGlyph, x: Float, top: Float, scale: Float, color: Int) {
         val sheet = g.bitmap ?: return
         val c = mulAlpha(color, state.alpha)
         if (invisible(c)) return
         val s = state
+        val w = g.width * scale * s.sx
+        val h = g.height * scale * s.sy
         val nearest = g.pixelWidth <= 0 || g.pixelHeight <= 0 ||
-            abs(g.width * scale * s.sx) >= g.texelWidth - MC_TEXEL_EPSILON && abs(g.height * scale * s.sy) >= g.texelHeight - MC_TEXEL_EPSILON
+            abs(w) >= g.texelWidth - MC_TEXEL_EPSILON && abs(h) >= g.texelHeight - MC_TEXEL_EPSILON ||
+            s.rot == null && wholeDownscale(g.texelWidth, abs(w)) && wholeDownscale(g.texelHeight, abs(h))
         val b = if (nearest) sheet else g.linearBitmap ?: return
         val p = mcPlaced(b)
         begin(p?.page ?: bitmapTexture(b), !nearest, nearest)
         val tint = if (nearest) c else scaleArgb(c or -0x1000000, (c ushr 24) / 255f)
         val x0 = x * s.sx + s.tx
         val y0 = (top + g.top * scale) * s.sy + s.ty
-        val tu = if (nearest) (p?.let { it.u1 - it.u0 } ?: 1f) / b.width * NEAREST_TIE_BIAS else 0f
-        val tv = if (nearest) (p?.let { it.v1 - it.v0 } ?: 1f) / b.height * NEAREST_TIE_BIAS else 0f
+        val tu = if (nearest) ((p?.let { it.u1 - it.u0 } ?: 1f) / b.width * NEAREST_TIE_BIAS).withSign(w) else 0f
+        val tv = if (nearest) ((p?.let { it.v1 - it.v0 } ?: 1f) / b.height * NEAREST_TIE_BIAS).withSign(h) else 0f
         glyphQuad(
-            x0, y0, x0 + g.width * scale * s.sx, y0 + g.height * scale * s.sy,
+            x0, y0, x0 + w, y0 + h,
             (if (nearest) p?.u(g.u0) ?: g.u0 else p?.u0 ?: 0f) + tu,
             (if (nearest) p?.v(g.v0) ?: g.v0 else p?.v0 ?: 0f) + tv,
             (if (nearest) p?.u(g.u1) ?: g.u1 else p?.u1 ?: 1f) + tu,
