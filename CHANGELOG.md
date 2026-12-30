@@ -14,12 +14,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added Controlify 4.0 support on 26.1 and newer. Controlify 3 still works on 26.1–26.3
 - Controller scrolling can be rebound with Controlify 4 (Menu: scroll up/down/left/right)
 - API: `ComposeScreen.prepare` builds and draws the scene of a screen that keeps it before the screen first opens, so the first open has less to do
+- API: Screens can override `ComposeScreen.onSceneRebuilding(SceneFailure)` to learn what made their scene fail, and whether it happened during input
+- API: Added `GlHost.HudLayer.failure` and `GlHost.hudFailure`, so a mod can tell that a live part of its HUD layer failed and leave it out
+
+### Changed
+
+- API: Coroutines launched on the render thread from Compose screens and HUDs now start right after the code that launches them, instead of inside `launch`
+
+### Changed
+
+- Reduced memory use on 1.20.1 and 1.21.1 by about 12 MB by storing the game font's Unicode glyphs more compactly
+- Reduced graphics memory use of HUDs on 1.20.1 and 1.21.1
 
 ### Fixed
 
 - Fixed the controller button guide showing on Compose screens while playing with keyboard and mouse
 - Fixed offscreen content such as OneConfig's config previews being drawn upside down with VulkanMod on 1.21.1
 - Fixed item icons being drawn upside down, swapped, or blank with VulkanMod on 1.21.1
+- Fixed gray images being drawn too bright on 1.21.1 and older
+- Fixed screens sometimes not opening when another thread registered a font at the same moment, such as CrashPatch's crash screen during startup on 1.8.9
+- Fixed screens that open before the game has started its mods staying blank, such as CrashPatch's screen after a crash during startup
+- Fixed `McContent`, `EntityPreview`, and `PlayerPreview` staying blank below about 4 FPS
+- Fixed screens sometimes being rebuilt, which closed their popups, when a `LaunchedEffect` scrolled a lazy list or grid in the same frame its items changed
+- Fixed centered and justified Compose text in the game's font sometimes having letters that are a pixel too wide
+- Fixed text on open Compose screens and HUDs keeping its old size and fallback font after a font is registered or a resource pack changes the game font
+- Fixed a crash in mods that draw player heads when another mod had already unloaded the skin
+- Fixed `McContent`, `EntityPreview`, and `PlayerPreview` still rendering while scrolled out of view
+- Fixed item icons that failed to draw sometimes showing another item on 1.8.9 and 1.21.1
+- API: `OffscreenReadback` now reports that it is not supported with VulkanMod on 1.21.1, where it always failed
+- Fixed notifications and other overlays being drawn over themselves again and again on 1.8.9 and 1.21.1 while Dynamic FPS skips frames in the background
 
 ## [3.3.0] - 2026-12-25
 

@@ -5,6 +5,8 @@ package org.polyfrost.compose.backend
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,6 +14,8 @@ import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +47,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -56,6 +61,8 @@ import org.polyfrost.compose.render.PolyGradient
 import org.polyfrost.compose.render.PolyPath
 import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.render.PolyShadow
+import org.polyfrost.compose.text.MinecraftFontFamily
+import kotlin.math.floor
 
 class ComposeBackendTest {
     private class LogRenderer : PolyRenderer {
@@ -212,6 +219,48 @@ class ComposeBackendTest {
         return r.calls
     }
 
+    private fun assertRemeasures(sibling: @Composable (() -> Unit) -> Unit) {
+        PolyCompose.install()
+        var em = 1f
+        PolyFont.engine = object : PolyFont.Engine {
+            override fun measureTextWidth(font: PolyFont, text: String) = text.length * font.size * em
+            override fun metrics(font: PolyFont) = PolyFont.Metrics(-font.size * 0.8f, font.size * 0.2f, 0f, font.size * 0.1f, 1f)
+        }
+        FontManager.invalidateMetrics()
+        val changeFonts = {
+            em = 2f
+            FontManager.invalidateMetrics()
+        }
+        val widths = ArrayList<Int>()
+        val rec = FrameRecomposer(Dispatchers.Unconfined) {}
+        val scope = SingleComposeSceneRenderingScope {}
+        val scene = CanvasLayersComposeScene(frameRecomposer = rec, density = Density(1f), size = IntSize(400, 300))
+        scene.setContent {
+            Column {
+                BasicText("hi", style = TextStyle(fontSize = 10.sp), onTextLayout = { widths += it.size.width })
+                sibling(changeFonts)
+            }
+        }
+        fun frame() = with(scope) { scene.render(rec, PolyCanvas(LogRenderer()), System.nanoTime()) }
+        frame()
+        if (em == 1f) changeFonts()
+        Snapshot.sendApplyNotifications()
+        frame()
+        scene.close()
+        rec.close()
+        assertEquals(listOf(20, 40), widths)
+    }
+
+    @Test
+    fun textRemeasuresWhenFontsChange() {
+        assertRemeasures {}
+    }
+
+    @Test
+    fun textRemeasuresWhenLaterContentOfTheSameFrameChangesFonts() {
+        assertRemeasures { changeFonts -> BoxWithConstraints { remember { changeFonts() } } }
+    }
+
     @Test
     fun drawsBackgroundShadowAndText() {
         val calls = render {
@@ -291,6 +340,48 @@ class ComposeBackendTest {
         assertEquals(21f to 28f, span(3, 4))
         assertEquals(35f to 49f, span(4, 6))
         assertEquals(21f to 49f, span(3, 6))
+    }
+
+    private fun gameFont(align: TextAlign): TextStyle {
+        PolyCompose.install()
+        return TextStyle(fontFamily = MinecraftFontFamily, fontSize = 8.sp, textAlign = align)
+    }
+
+    private fun gameTextX(p: PlatformParagraph): List<Float> {
+        val xs = ArrayList<Float>()
+        val r = object : PolyRenderer by LogRenderer() {
+            override fun mcText(text: String, x: Float, y: Float, color: Int, shadow: Boolean, scale: Float, literal: Boolean, snapX: Boolean) {
+                xs += x
+            }
+        }
+        p.paint(PolyCanvas(r), Color.Black, null, null)
+        return xs
+    }
+
+    @Test
+    fun centeredGameFontStartsOnAWholePixel() {
+        for ((maxWidth, left) in listOf(100 to 41f, 101 to 41f, 102 to 42f)) {
+            val p = paragraph("000", gameFont(TextAlign.Center), maxWidth)
+            assertEquals(listOf(left), gameTextX(p))
+            assertEquals(left, p.getLineLeft(0))
+            assertEquals(left + 6f, p.getCursorRect(1).left)
+            assertEquals(left + 6f to left + 12f, p.getPathForRange(1, 2).getBounds().let { it.left to it.right })
+            assertEquals(1, p.getOffsetForPosition(Offset(left + 8.9f, 5f)))
+            assertEquals(2, p.getOffsetForPosition(Offset(left + 9f, 5f)))
+        }
+        assertEquals(39.5f, paragraph("abc", TextStyle(textAlign = TextAlign.Center)).getLineLeft(0))
+    }
+
+    @Test
+    fun justifiedGameFontKeepsWordsOnWholePixels() {
+        val p = paragraph("0 0 0 0 0 0", gameFont(TextAlign.Justify), 53)
+        assertEquals(2, p.lineCount)
+        val end = p.getLineEnd(0, true)
+        val carets = (0..end).map { p.getHorizontalPosition(it, true) }
+        assertEquals(carets.map { floor(it) }, carets)
+        assertEquals(53f, carets.last())
+        assertEquals((0 until end step 2).map { carets[it] }, gameTextX(p).dropLast(1))
+        for (o in 0 until end) assertEquals(o, p.getOffsetForPosition(Offset(carets[o], 5f)))
     }
 
     @Test
