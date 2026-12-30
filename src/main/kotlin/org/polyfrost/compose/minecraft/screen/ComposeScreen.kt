@@ -811,10 +811,8 @@ abstract class ComposeScreen(
             return false
         }
         if (!composed) return true
-        val recomposer = sceneHandle?.recomposer
-        withScene { scene ->
-            if (recomposer != null) frames.advance(recomposer, scene, System.nanoTime(), null)
-        }
+        val handle = sceneHandle
+        withScene { if (handle != null) frames.advance(handle, System.nanoTime(), null) }
         if (renderer != null) {
             renderer.save()
             try {
@@ -829,7 +827,7 @@ abstract class ComposeScreen(
             //GlHost.paintOffscreen(paintFrame)
         }
         runPrefetch()
-        if (scenePoisoned || liveScene() == null) {
+        if (liveScene() == null) {
             disposeScene()
             return false
         }
