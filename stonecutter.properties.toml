@@ -25,7 +25,7 @@ publish.github = "Polyfrost/PolyCompose"
 
 ["1.8.9"]
 mod.mc_compat = ">=1.8.9 <=1.8.9"
-deps.osl = "0.21.1"
+deps.osl = "0.29.0"
 deps.argentum = "1.1.0+63f3fb4"
 
 ["1.20.1"]
