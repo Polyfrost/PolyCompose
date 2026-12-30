@@ -14,7 +14,7 @@ object SkinHeads {
 
     @JvmStatic
     fun register(location: Identifier, image: NativeImage) {
-        val head = McPlayerFaces.fromNative(image)?.let(McPlayerFaces::headOf) ?: return
+        val head = McPlayerFaces.headOf(image) ?: return
         synchronized(heads) { heads[location] = head }
         McPlayerFaces.skinDownloaded(location.toString())
     }
