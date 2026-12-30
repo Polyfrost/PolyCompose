@@ -134,6 +134,89 @@ class PolyTessellatorTest {
         assertEquals(linear[0], nearest[0])
     }
 
+    private fun sampledTexels(quad: FloatArray, span: Int): List<Pair<Int, Int>> {
+        assertEquals(16, quad.size)
+        val px = DoubleArray(4) { (quad[it * 4] * 256f).roundToInt() / 256.0 }
+        val py = DoubleArray(4) { (quad[it * 4 + 1] * 256f).roundToInt() / 256.0 }
+        val us = List(4) { quad[it * 4 + 2].toDouble() }
+        val vs = List(4) { quad[it * 4 + 3].toDouble() }
+        val pageU = (span / (us.max() - us.min())).roundToInt()
+        val pageV = (span / (vs.max() - vs.min())).roundToInt()
+        val left = (us.min() * pageU).roundToInt()
+        val top = (vs.min() * pageV).roundToInt()
+        val ax = px[1] - px[0]
+        val ay = py[1] - py[0]
+        val bx = px[3] - px[0]
+        val by = py[3] - py[0]
+        val det = ax * by - ay * bx
+        val out = ArrayList<Pair<Int, Int>>()
+        for (y in 80 until 120) for (x in 80 until 120) {
+            val cx = x + 0.5
+            val cy = y + 0.5
+            if (cx < px.min() || cx >= px.max() || cy < py.min() || cy >= py.max()) continue
+            val a = ((cx - px[0]) * by - (cy - py[0]) * bx) / det
+            val b = (ax * (cy - py[0]) - ay * (cx - px[0])) / det
+            val u = us[0] + a * (us[1] - us[0]) + b * (us[3] - us[0])
+            val v = vs[0] + a * (vs[1] - vs[0]) + b * (vs[3] - vs[0])
+            out += floor(u * pageU).toInt() - left to floor(v * pageV).toInt() - top
+        }
+        return out
+    }
+
+    private fun assertEachTexelOnce(quad: FloatArray, span: Int, message: String) {
+        val expected = (0 until span).flatMap { x -> (0 until span).map { x to it } }.toSet()
+        val texels = sampledTexels(quad, span)
+        assertEquals(expected, texels.toSet(), message)
+        assertEquals(expected.size, texels.size, message)
+    }
+
+    @Test
+    fun mirroredNearestImagesSampleEachTexelOnce() {
+        val bmp = PolyBitmap(16, 16, ByteArray(16 * 16 * 4) { -1 })
+        for ((lo, hi) in listOf(0f to 1f, 0.25f to 0.75f)) {
+            val span = ((hi - lo) * 16f).toInt()
+            for (at in listOf(100f, 100.5f)) for (degrees in listOf(0f, 90f, 180f, 270f)) {
+                for (sx in listOf(1f, -1f)) for (sy in listOf(1f, -1f)) for (flipU in listOf(false, true)) for (flipV in listOf(false, true)) {
+                    val quad = Recorder().run {
+                        translate(at, at)
+                        rotate(degrees)
+                        scale(sx, sy)
+                        image(
+                            bmp, 0f, 0f, span.toFloat(), span.toFloat(),
+                            if (flipU) hi else lo, if (flipV) hi else lo, if (flipU) lo else hi, if (flipV) lo else hi,
+                            -1, FilterQuality.None,
+                        )
+                        done()
+                    }.single().verts
+                    assertEachTexelOnce(quad, span, "uv $lo..$hi at $at, $degrees degrees, scale ($sx, $sy), flipped ($flipU, $flipV)")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun mirroredNearestMcGlyphsSampleEachTexelOnce() {
+        val sheet = PolyBitmap(16, 16, ByteArray(16 * 16 * 4) { -1 })
+        val glyph = McGlyph(sheet, 0.25f, 0.25f, 0.75f, 0.75f, 0f, 8f, 8f, 8f, 1f)
+        val source = McGlyphs.source
+        McGlyphs.source = { glyph }
+        try {
+            for (degrees in listOf(0f, 90f, 180f, 270f)) for (sx in listOf(1f, -1f)) for (sy in listOf(1f, -1f)) {
+                val quad = GlyphRecorder().run {
+                    translate(100.5f, 100.5f)
+                    rotate(degrees)
+                    scale(sx, sy)
+                    mcText("a", 0f, 0f, -1, false, 1f, false, false)
+                    done()
+                    verts.single()
+                }
+                assertEachTexelOnce(quad, 8, "$degrees degrees, scale ($sx, $sy)")
+            }
+        } finally {
+            McGlyphs.source = source
+        }
+    }
+
     @Test
     fun layerTargetsGrowInBuckets() {
         assertEquals(128, PolyTessellator.layerTargetSize(0, 100))

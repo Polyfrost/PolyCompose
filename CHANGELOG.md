@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `OffscreenReadback` now reports that it is not supported with VulkanMod on 1.21.1, where it always failed
 - Fixed notifications and other overlays being drawn over themselves again and again on 1.8.9 and 1.21.1 while Dynamic FPS skips frames in the background
 - Fixed HUD and Compose text in a high resolution game font looking blurry when the GUI scale shrinks it by a whole number, such as a 4x font at GUI scale 2
+- Fixed flipped images with `FilterQuality.None` and flipped or rotated game font text sometimes repeating one edge row or column of pixels and losing the other
 
 ## [3.3.0] - 2026-12-25
 

@@ -1968,6 +1968,12 @@ public abstract class PolyTessellator : PolyRenderer {
         return ratio >= 1f && abs(ratio * drawn - texels) <= MC_TEXEL_EPSILON
     }
 
+    private fun tieBias(texel: Float, run: Float, axis: Int): Float {
+        val m = state.rot
+        val turn = if (m == null) 1f else if (abs(m[axis]) >= abs(m[axis + 2])) m[axis] else m[axis + 2]
+        return if (run * turn < 0f) -texel * NEAREST_TIE_BIAS else texel * NEAREST_TIE_BIAS
+    }
+
     private fun mcGlyph(g: McGlyph, x: Float, top: Float, scale: Float, color: Int) {
         val sheet = g.bitmap ?: return
         val c = mulAlpha(color, state.alpha)
@@ -1984,8 +1990,8 @@ public abstract class PolyTessellator : PolyRenderer {
         val tint = if (nearest) c else scaleArgb(c or -0x1000000, (c ushr 24) / 255f)
         val x0 = x * s.sx + s.tx
         val y0 = (top + g.top * scale) * s.sy + s.ty
-        val tu = if (nearest) ((p?.let { it.u1 - it.u0 } ?: 1f) / b.width * NEAREST_TIE_BIAS).withSign(w) else 0f
-        val tv = if (nearest) ((p?.let { it.v1 - it.v0 } ?: 1f) / b.height * NEAREST_TIE_BIAS).withSign(h) else 0f
+        val tu = if (nearest) tieBias((p?.let { it.u1 - it.u0 } ?: 1f) / b.width, (g.u1 - g.u0) * w, 0) else 0f
+        val tv = if (nearest) tieBias((p?.let { it.v1 - it.v0 } ?: 1f) / b.height, (g.v1 - g.v0) * h, 1) else 0f
         glyphQuad(
             x0, y0, x0 + w, y0 + h,
             (if (nearest) p?.u(g.u0) ?: g.u0 else p?.u0 ?: 0f) + tu,
@@ -2021,8 +2027,9 @@ public abstract class PolyTessellator : PolyRenderer {
         val y0 = y * state.sy + state.ty
         val x1 = x0 + w * state.sx
         val y1 = y0 + h * state.sy
-        val tu = if (filterQuality == FilterQuality.None) ((g?.let { abs(it.u(1f) - it.u(0f)) } ?: 1f) / bitmap.width * NEAREST_TIE_BIAS) else 0f
-        val tv = if (filterQuality == FilterQuality.None) ((g?.let { abs(it.v(1f) - it.v(0f)) } ?: 1f) / bitmap.height * NEAREST_TIE_BIAS) else 0f
+        val nearest = filterQuality == FilterQuality.None
+        val tu = if (nearest) tieBias((g?.let { it.u1 - it.u0 } ?: 1f) / bitmap.width, (u1 - u0) * (x1 - x0), 0) else 0f
+        val tv = if (nearest) tieBias((g?.let { it.v1 - it.v0 } ?: 1f) / bitmap.height, (v1 - v0) * (y1 - y0), 1) else 0f
         val ua = (g?.u(u0) ?: u0) + tu
         val va = (g?.v(v0) ?: v0) + tv
         val ub = (g?.u(u1) ?: u1) + tu
