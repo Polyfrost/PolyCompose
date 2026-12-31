@@ -1007,6 +1007,7 @@ internal object McItemAtlas {
             target.bindWrite(true)
             Lighting.turnOnGui()
             val depthWasEnabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST)
+            val blendWasEnabled = GL11.glIsEnabled(GL11.GL_BLEND)
             GlStateManager.enableDepthTest()
             GL11.glEnable(GL11.GL_SCISSOR_TEST)
             try {
@@ -1037,6 +1038,7 @@ internal object McItemAtlas {
             } finally {
                 GL11.glDisable(GL11.GL_SCISSOR_TEST)
                 if (!depthWasEnabled) GlStateManager.disableDepthTest()
+                if (!blendWasEnabled) GlStateManager.disableBlend()
                 Lighting.turnOff()
                 mc.mainRenderTarget.bindWrite(true)
             }
