@@ -55,7 +55,7 @@ import org.joml.Matrix4f
 import org.lwjgl.system.MemoryUtil
 *///?}
 
-class GlRenderer private constructor(
+internal class GlRenderer private constructor(
     private val inLive: Boolean,
     private val screenW: Int,
     private val screenH: Int,
@@ -273,7 +273,9 @@ class GlRenderer private constructor(
 
     override fun submit(texture: Any, premultiplied: Boolean, nearest: Boolean, verts: FloatArray, colors: IntArray, bounds: FloatArray) {
         RenderCounters.op()
-        batches.add(GlProgram.Batch(texture, premultiplied, nearest, verts, colors, blendMode))
+        val batch = GlProgram.Batch(texture, premultiplied, nearest, verts, colors, blendMode)
+        (texture as? Group)?.place(batch)
+        batches.add(batch)
     }
 
     private var transient = false
@@ -300,6 +302,25 @@ class GlRenderer private constructor(
     override fun layer(mark: Any, alpha: Float, chain: PolyEffectChain, x0: Float, y0: Float, x1: Float, y1: Float, radius: Float, scale: Float): Unit =
         split(mark, alpha, GlEffects.Spec.layer(x0, y0, x1, y1, radius, scale, chain))
 
+    override fun coversLayer(mark: Any): Boolean {
+        for (i in (mark as IntArray)[0] until batches.size) if (batches[i].texture is GlGlass.Key) return false
+        return true
+    }
+
+    override fun layerTexture(mark: Any, box: FloatArray): Any? {
+        val m = mark as IntArray
+        val run = ArrayList(batches.subList(m[0], batches.size))
+        val runLives = lives.subList(m[1], lives.size).map { it.moved(it.at - m[0]) }
+        batches.subList(m[0], batches.size).clear()
+        lives.subList(m[1], lives.size).clear()
+        box[0] = max(box[0], 0f)
+        box[1] = max(box[1], 0f)
+        box[2] = min(box[2], screenW.toFloat())
+        box[3] = min(box[3], screenH.toFloat())
+        if (box[2] <= box[0] || box[3] <= box[1]) return null
+        return grouped(run, runLives, 1f, null, box)
+    }
+
     private fun split(mark: Any, alpha: Float, effect: GlEffects.Spec?) {
         val m = mark as IntArray
         val sub = batches.subList(m[0], batches.size)
@@ -324,12 +345,12 @@ class GlRenderer private constructor(
         batches.addAll(out)
     }
 
-    private fun grouped(run: List<GlProgram.Batch>, runLives: List<Live>, alpha: Float, effect: GlEffects.Spec?): Group? {
+    private fun grouped(run: List<GlProgram.Batch>, runLives: List<Live>, alpha: Float, effect: GlEffects.Spec?, cover: FloatArray? = null): Group? {
         if (run.isEmpty() && runLives.isEmpty()) return null
         val keys = IntArray(runLives.size)
         val segs = if (runLives.isEmpty()) null else Segments()
         val live = if (segs == null) null else ({ segments(runLives, segs, screenW, screenH).also { for (i in runLives.indices) keys[i] = runLives[i].stamp } })
-        return Group.of(run, live, { anyChanged(runLives, keys) }, liveBox(runLives), alpha, screenW, screenH, effect)
+        return Group.of(run, live, { anyChanged(runLives, keys) }, liveBox(runLives), alpha, screenW, screenH, effect, cover)
     }
 
     private fun anyChanged(lives: List<Live>, keys: IntArray): Boolean {
@@ -557,7 +578,7 @@ class GlRenderer private constructor(
     }
     *///?}
 
-    override fun backdropGlass(x: Float, y: Float, w: Float, h: Float, radius: Float, band: Float, refraction: Float, alpha: Float) {
+    override fun refractBackdrop(x: Float, y: Float, w: Float, h: Float, radius: Float, band: Float, strength: Float, dispersion: Float, frost: Float, alpha: Float) {
         beginDraw()
         if (GlHost.vanillaPipeline) return
         val s = state
@@ -572,8 +593,8 @@ class GlRenderer private constructor(
         val scale = EffectParams.scaleOf(s.sx, s.sy)
         val bandPx = EffectParams.legacyBand(band, scale)
         val r = EffectParams.legacyRadius(radius, scale)
-        val k = EffectParams.legacyStrength(refraction)
-        effectQuad(GlEffects.Spec.legacy(x0, y0, x1, y1, r, bandPx, k), a)
+        val k = EffectParams.legacyStrength(strength)
+        effectQuad(GlEffects.Spec.refract(x0, y0, x1, y1, r, bandPx, k, max(dispersion, 0f), max(frost, 0f)), a)
     }
 
     override fun effectSupport(): Int =
@@ -1074,6 +1095,11 @@ class GlRenderer private constructor(
         private var rendered = false
         private var lastUsed = 0L
         private var atlasGeneration = 0
+        private var spots: FloatArray? = null
+
+        fun place(cut: GlProgram.Batch) {
+            spots = cut.verts.copyOf()
+        }
 
         var samplesAtlas = false
             private set
@@ -1134,7 +1160,14 @@ class GlRenderer private constructor(
             val u1 = w.toFloat() / (o?.w ?: t[2])
             val v1 = h.toFloat() / (o?.h ?: t[3])
             val v = composite.verts
-            if (moved || v[10] != u1 || v[11] != v1) {
+            val at = spots
+            if (at != null) {
+                for (i in v.indices step 4) {
+                    v[i + 2] = at[i + 2] * u1
+                    v[i + 3] = at[i + 3] * v1
+                }
+                GlProgram.invalidate(composite)
+            } else if (moved || v[10] != u1 || v[11] != v1) {
                 v[7] = v1
                 v[10] = u1
                 v[11] = v1
@@ -1241,7 +1274,14 @@ class GlRenderer private constructor(
                 screenW: Int,
                 screenH: Int,
                 effect: GlEffects.Spec?,
+                cover: FloatArray? = null,
             ): Group? {
+                if (cover != null) {
+                    if (batches.isEmpty() && live == null) return null
+                    val cl = cover[0].toInt()
+                    val ct = cover[1].toInt()
+                    return Group(batches, live, changed, alpha, cl, ct, cover[2].toInt() - cl, cover[3].toInt() - ct, effect, false, screenW, screenH)
+                }
                 var l = 0
                 var t = 0
                 var r = screenW

@@ -1,12 +1,15 @@
 package org.polyfrost.compose.render
 
+import androidx.compose.runtime.AbstractApplier
+import androidx.compose.runtime.Composition
+import androidx.compose.runtime.Recomposer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.polyfrost.compose.runtime.PolyComposeRuntime
 import java.util.concurrent.CompletableFuture
+import kotlin.coroutines.EmptyCoroutineContext
 
 class PolyFontTest {
     @Test
@@ -73,14 +76,24 @@ class PolyFontTest {
     @Test
     fun compositionAndAnotherThreadCanBothRegisterFonts() {
         val font = sfnt(*minimalFont)
-        val runtime = PolyComposeRuntime()
+        val recomposer = Recomposer(EmptyCoroutineContext)
+        val composition = Composition(NoNodes(), recomposer)
         try {
-            runtime.setContent {
+            composition.setContent {
                 CompletableFuture.runAsync { FontManager.register("background", font) }.join()
                 FontManager.register("composed", font)
             }
         } finally {
-            runtime.dispose()
+            composition.dispose()
+            recomposer.cancel()
         }
+    }
+
+    private class NoNodes : AbstractApplier<Unit>(Unit) {
+        override fun insertTopDown(index: Int, instance: Unit) = Unit
+        override fun insertBottomUp(index: Int, instance: Unit) = Unit
+        override fun remove(index: Int, count: Int) = Unit
+        override fun move(from: Int, to: Int, count: Int) = Unit
+        override fun onClear() = Unit
     }
 }

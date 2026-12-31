@@ -1,18 +1,16 @@
 package org.polyfrost.compose.mc
 
-import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.compose.render.PolyBitmap
 
-@ApiStatus.Internal
-public object McHeadBake {
-    public fun flat(face: PolyBitmap, hat: PolyBitmap): PolyBitmap {
+internal object McHeadBake {
+    fun flat(face: PolyBitmap, hat: PolyBitmap): PolyBitmap {
         requireSquare(face, hat)
         val out = ByteArray(face.pixels.size)
         for (o in out.indices step 4) over(hat.pixels, o, face.pixels, o, out, o)
         return PolyBitmap(face.width, face.height, out)
     }
 
-    public fun layered(face: PolyBitmap, hat: PolyBitmap): PolyBitmap {
+    fun layered(face: PolyBitmap, hat: PolyBitmap): PolyBitmap {
         requireSquare(face, hat)
         val n = face.width
         val side = 9 * n

@@ -4,8 +4,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
-import net.minecraft.client.Minecraft
-import org.polyfrost.compose.minecraft.platform.RenderThread
+import org.polyfrost.compose.dispatch.GameThread
 
 // Never runs work inside dispatch, as an effect that starts while Compose applies changes can lay out parts that aren't ready
 internal class SceneDispatcher : CoroutineDispatcher() {
@@ -15,8 +14,7 @@ internal class SceneDispatcher : CoroutineDispatcher() {
 
     override fun dispatch(context: CoroutineContext, block: Runnable) {
         queue.add(block)
-        // There is no game in tests
-        if (Minecraft.getInstance() != null && scheduled.compareAndSet(false, true)) RenderThread.schedule(scheduledRun)
+        if (scheduled.compareAndSet(false, true)) GameThread.post(scheduledRun)
     }
 
     fun runQueued() {

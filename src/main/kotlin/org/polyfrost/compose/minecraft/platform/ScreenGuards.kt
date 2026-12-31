@@ -4,7 +4,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import net.minecraft.client.gui.screens.Screen
 import org.polyfrost.compose.host.HostCallbacks
 
-object ScreenGuards {
+internal object ScreenGuards {
     private class Guard(val owner: Any, val allow: (Screen?) -> Boolean)
 
     private val guards = CopyOnWriteArrayList<Guard>()

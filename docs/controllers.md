@@ -8,7 +8,7 @@ If the player has Controlify installed, every `ComposeScreen` works with a contr
 | --- | --- |
 | Left stick, d-pad | Moves focus that way. If there's nothing to move to, the focused element gets an arrow key instead |
 | A | Sends Enter to the focused element. Text fields open Controlify's on-screen keyboard |
-| B | Sends Esc, so `BackStack` entries close first, then the screen |
+| B | Sends Esc, so an open dialog, menu, page or `BackStack` entry closes before the screen does. See [Esc and back](screens.md#esc-and-back) |
 | X | Runs the focused element's X action, or sends the Menu key so keyboard context menus open |
 | Bumpers, triggers | Run the focused element's action for that button, or move focus to the next or previous element |
 | Right stick | Scrolls whatever is under the focused element |
@@ -91,7 +91,7 @@ The stick goes straight to the focused element's `controllerPan`, or to the near
 - `Controllers.isActive` is `true` while the player is using a controller. It's Compose state, so reading it in a composable updates the UI when the player switches between mouse and controller.
 - In Controlify's mixed input mode, where the controller and the mouse and keyboard both work at once, `isActive` follows whichever the player used last. A key press, mouse click, scroll or cursor movement sets it to `false`. Pressing a controller button, moving a stick or trigger away from rest, or navigating with the controller sets it back to `true`. Holding a button or stick that was already down doesn't, so a key press while the player still holds a stick keeps it `false`. When Controlify's virtual mouse is on, it moves and clicks the cursor itself, so for about half a second after the last controller input, cursor movement, clicks and scrolls don't count. With the virtual mouse off, real cursor movement switches back right away, even while a controller button or stick is held.
 - `KeyEvent.isFromController` is `true` for key events PolyCompose sent on behalf of a controller, including keys typed on Controlify's on-screen keyboard. Keybind fields use it to stop recording A as Enter.
-- `ComposeOptions.onInputKind(owner, kind)` is called with `InputKind.Controller` when the player navigates with a controller, so you can show your own focus styling. Override `ComposeOptions.focusRing` to restyle the focus ring, or `drawsControllerFocusRing` to hide it.
+- `ComposeOptions.onInputKind(owner, kind)` is called with `InputKind.Controller` when the player navigates with a controller, so you can show your own focus styling. PolyCompose draws a square white focus ring with a black edge. Override `ComposeOptions.focusRing` to restyle it, or return `null` for no ring. `drawsControllerFocusRing` hides it on a single screen.
 
 ## Driving screens from another controller mod
 
@@ -114,7 +114,7 @@ Call these from the client thread. Call `enable()` in your client initializer, b
 | --- | --- |
 | `move(direction)` | Same as the d-pad or left stick. `Next` and `Previous` cycle focus in order |
 | `activate()` | Same as A: sends Enter to the focused element. Returns `true` while a Compose screen is open, even if nothing used the Enter |
-| `back()` | Same as B: closes the top `BackStack` entry, then the screen |
+| `back()` | Same as B: closes the open dialog, menu, page or `BackStack` entry, or the screen if there is none |
 | `press(button)` | Runs the focused element's action for that button, or the screen-wide one. X falls back to the Menu key, bumpers and triggers to cycling focus |
 | `scroll(x, y)` | Same as the right stick, from -1 to 1 on each axis, once per tick. Returns `true` while a Compose screen is open, even if nothing scrolled |
 

@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.GenericFontFamily
 import androidx.compose.ui.text.font.PlatformTypefacesLoader
 import androidx.compose.ui.text.font.createPlatformFontFamilyResolver
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.platform.PlatformText
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.ResolvedTextDirection
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.isSpecified
 import com.ibm.icu.lang.UCharacter
 import com.ibm.icu.text.ArabicShaping
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.compose.InternalPolyComposeApi
 import org.polyfrost.compose.mc.McGlyphs
 import org.polyfrost.compose.render.BlurPlacement
 import org.polyfrost.compose.render.ChromaBrush
@@ -74,6 +76,8 @@ import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.render.PolyTessellator
 import org.polyfrost.compose.render.placeBlur
 import org.polyfrost.compose.text.McFonts
+import org.polyfrost.compose.text.StandardFonts
+import org.polyfrost.compose.text.SystemFonts
 import java.text.Bidi
 import java.text.BreakIterator
 import java.util.BitSet
@@ -102,14 +106,28 @@ private object GenericFonts {
     private val logger by lazy { LogManager.getLogger("PolyCompose") }
     private val reported = ConcurrentHashMap.newKeySet<String>()
 
-    fun resolve(family: FontFamily): String {
-        val generic = (family as? GenericFontFamily)?.name ?: return FontManager.DEFAULT_KEY
-        if (FontManager.fontData(generic) != null) return generic
+    inline fun resolve(family: FontFamily, weight: Int, italic: Boolean, default: () -> Any): Any {
+        val generic = (family as? GenericFontFamily)?.name ?: return default()
+        return find(generic, weight, italic) ?: default()
+    }
+
+    fun find(generic: String, weight: Int, italic: Boolean): Any? {
+        if (FontManager.fontData(generic) != null) return FontManager.resolveWeight(generic, weight)
+        runCatching { SystemFonts.findGeneric(generic, weight, italic) }.getOrNull()?.let { return it }
         if (generic != FontFamily.SansSerif.name && reported.add(generic)) {
             runCatching { logger.debug("No font registered for the {} family, using the default font", generic) }
         }
-        return FontManager.DEFAULT_KEY
+        return null
     }
+}
+
+private class DefaultedTypefaces(private val family: FontFamily) : PlatformTypefacesLoader by PolyText.typefaces {
+    override val cacheKey: Any get() = family to FontManager.familyRevision
+
+    override fun loadPlatformTypes(fontFamily: FontFamily, fontWeight: FontWeight, fontStyle: FontStyle): Any =
+        GenericFonts.resolve(fontFamily, fontWeight.weight, fontStyle == FontStyle.Italic) {
+            PolyText.fontFamilyResolver(null).resolve(family, fontWeight, fontStyle).value
+        }
 }
 
 internal const val LIGATURE_PLACEHOLDER = '\uFFFF'
@@ -155,9 +173,10 @@ internal fun reversedClusters(text: String): String {
     return out.toString()
 }
 
+@InternalPolyComposeApi
 public class PolyFontSource(public val key: String, private val bytes: () -> ByteArray, override val weight: FontWeight, override val style: FontStyle) : Font {
     internal fun register(): LoadedFace {
-        if (FontManager.fontData(key) == null) FontManager.register(key, bytes())
+        FontManager.registerOnce(key, bytes)
         return LoadedFace(key, weight.weight, style == FontStyle.Italic)
     }
 
@@ -166,13 +185,13 @@ public class PolyFontSource(public val key: String, private val bytes: () -> Byt
     override fun toString(): String = "PolyFontSource($key, $weight, $style)"
 }
 
-public object PolyText : PlatformText {
-    public val typefaces: PlatformTypefacesLoader = object : PlatformTypefacesLoader {
-        override fun loadBlocking(font: Font): Any? = (font as? PolyFontSource)?.register() ?: (font as? McFonts.Source)?.key
+internal object PolyText : PlatformText {
+    val typefaces: PlatformTypefacesLoader = object : PlatformTypefacesLoader {
+        override fun loadBlocking(font: Font): Any? = StandardFonts.load(font)
         override suspend fun awaitLoad(font: Font): Any? = loadBlocking(font)
         override val cacheKey: Any? get() = FontManager.familyRevision
         override fun loadPlatformTypes(fontFamily: FontFamily, fontWeight: FontWeight, fontStyle: FontStyle): Any =
-            FontManager.resolveWeight(GenericFonts.resolve(fontFamily), fontWeight.weight)
+            GenericFonts.resolve(fontFamily, fontWeight.weight, fontStyle == FontStyle.Italic) { FontManager.composeDefault(fontWeight.weight) }
         override val fontCollection: Any = Unit
     }
 
@@ -186,7 +205,9 @@ public object PolyText : PlatformText {
         constraints: Constraints,
         density: Density,
         fontFamilyResolver: FontFamily.Resolver,
-    ): PlatformParagraph = createParagraph(createParagraphIntrinsics(text, style, annotations, placeholders, density, fontFamilyResolver), maxLines, overflow, constraints)
+        defaultLocaleList: LocaleList,
+    ): PlatformParagraph =
+        createParagraph(createParagraphIntrinsics(text, style, annotations, placeholders, density, fontFamilyResolver, defaultLocaleList), maxLines, overflow, constraints)
 
     override fun createParagraph(paragraphIntrinsics: ParagraphIntrinsics, maxLines: Int, overflow: TextOverflow, constraints: Constraints): PlatformParagraph =
         PolyParagraph(paragraphIntrinsics as PolyIntrinsics, maxLines, overflow, if (constraints.hasBoundedWidth) constraints.maxWidth.toFloat() else Float.POSITIVE_INFINITY)
@@ -198,7 +219,14 @@ public object PolyText : PlatformText {
         placeholders: List<AnnotatedString.Range<Placeholder>>,
         density: Density,
         fontFamilyResolver: FontFamily.Resolver,
-    ): ParagraphIntrinsics = Intrinsics.of(text, style, annotations, placeholders, density, fontFamilyResolver)
+        defaultLocaleList: LocaleList,
+    ): ParagraphIntrinsics = Intrinsics.of(text, style, annotations, placeholders, density, fontFamilyResolver, style.localeList ?: defaultLocaleList)
+
+    private val resolvers = ConcurrentHashMap<FontFamily, FontFamily.Resolver>()
+
+    fun fontFamilyResolver(defaultFamily: FontFamily?): FontFamily.Resolver = resolvers.computeIfAbsent(defaultFamily ?: FontFamily.Default) {
+        createPlatformFontFamilyResolver(if (it == FontFamily.Default) typefaces else DefaultedTypefaces(it))
+    }
 
     override fun createFontFamilyResolver(): FontFamily.Resolver = createPlatformFontFamilyResolver(typefaces)
     override fun createFontFamilyResolver(coroutineContext: CoroutineContext): FontFamily.Resolver = createPlatformFontFamilyResolver(typefaces, coroutineContext)
@@ -268,10 +296,11 @@ internal class PolyIntrinsics(
     val placeholders: List<AnnotatedString.Range<Placeholder>>,
     val density: Density,
     resolver: FontFamily.Resolver,
+    localeList: LocaleList,
 ) : ParagraphIntrinsics {
     // an em paragraph size has no parent to resolve against, so it's relative to the 14 sp default
     val baseSize = style.fontSize.let { if (!it.isSpecified) 14f else if (it.isEm) it.value * 14f else with(density) { it.toPx() } }
-    val locale: Locale = style.localeList?.firstOrNull()?.let { Locale.forLanguageTag(it.toLanguageTag()) } ?: Locale.getDefault()
+    val locale: Locale = localeList.firstOrNull()?.let { Locale.forLanguageTag(it.toLanguageTag()) } ?: Locale.getDefault()
     private val builtRevision = FontManager.revision
     val runs: List<TextRun>
     val glyphs = Icu.shape(text)
@@ -505,6 +534,7 @@ private object Intrinsics {
         val placeholders: List<AnnotatedString.Range<Placeholder>>,
         val density: Density,
         val resolver: FontFamily.Resolver,
+        val localeList: LocaleList,
         val fonts: Int,
     ) {
         private val hash = ((text.hashCode() * 31 + style.hashCode()) * 31 + annotations.hashCode()) * 31 + placeholders.hashCode()
@@ -512,7 +542,8 @@ private object Intrinsics {
         override fun hashCode(): Int = hash
 
         override fun equals(other: Any?): Boolean = other is Key && hash == other.hash && fonts == other.fonts && placeholders == other.placeholders &&
-            resolver === other.resolver && text == other.text && style == other.style && density == other.density && annotations == other.annotations
+            resolver === other.resolver && text == other.text && style == other.style && density == other.density && annotations == other.annotations &&
+            localeList == other.localeList
     }
 
     private val cache = object : LinkedHashMap<Key, PolyIntrinsics>(64, 0.75f, true) {
@@ -526,11 +557,12 @@ private object Intrinsics {
         placeholders: List<AnnotatedString.Range<Placeholder>>,
         density: Density,
         resolver: FontFamily.Resolver,
+        localeList: LocaleList,
     ): PolyIntrinsics {
         val fixed = Density(density.density, density.fontScale)
-        val key = Key(text, style, annotations, placeholders, fixed, resolver, FontManager.revision)
+        val key = Key(text, style, annotations, placeholders, fixed, resolver, localeList, FontManager.revision)
         synchronized(cache) { cache[key] }?.let { return it }
-        val made = PolyIntrinsics(text, style, annotations, placeholders, fixed, resolver)
+        val made = PolyIntrinsics(text, style, annotations, placeholders, fixed, resolver, localeList)
         synchronized(cache) { cache[key] = made }
         return made
     }

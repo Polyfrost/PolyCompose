@@ -4,7 +4,7 @@ package org.polyfrost.compose.minecraft.legacy
 /*import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.TitleScreen
 
-object LegacyPanoramaTracker {
+internal object LegacyPanoramaTracker {
     private var panorama: TitleScreen? = null
 
     @JvmStatic

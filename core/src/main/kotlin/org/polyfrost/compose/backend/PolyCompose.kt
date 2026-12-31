@@ -5,9 +5,14 @@ package org.polyfrost.compose.backend
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.graphics.platform.PlatformGraphicsRegistry
 import androidx.compose.ui.text.platform.PlatformTextRegistry
+import org.polyfrost.compose.InternalPolyComposeApi
 
+@InternalPolyComposeApi
 public object PolyCompose {
     private var installed = false
+
+    @JvmStatic
+    public var screenBlending: Boolean = true
 
     @JvmStatic
     @Synchronized

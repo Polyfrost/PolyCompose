@@ -13,6 +13,7 @@ import kotlin.jvm.optionals.getOrNull
 import kotlin.math.ceil
 import net.minecraft.client.Minecraft
 import net.minecraft.server.packs.resources.ResourceManager
+import org.polyfrost.compose.dispatch.GameThread
 import org.polyfrost.compose.mc.McFontQueue
 import org.polyfrost.compose.mc.McGlyph
 import org.polyfrost.compose.mc.McGlyphs
@@ -24,7 +25,6 @@ import org.polyfrost.compose.minecraft.mc.McResources
 import org.polyfrost.compose.minecraft.platform.BackgroundTasks
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.platform.HostJson
-import org.polyfrost.compose.minecraft.platform.RenderThread
 import org.slf4j.LoggerFactory
 //? if = 1.8.9
 //import org.polyfrost.compose.minecraft.compat.ArgentumGlyphs
@@ -189,7 +189,8 @@ internal object McResourceFont {
         McFontQueue.measureLiteralWidth = { text, scale -> McGlyphs.width(text, scale, true) }
         HostEvents.onResourcesReloaded(::reload)
         // vanilla applies font option changes without a resource reload
-        HostEvents.onClientTick { if (requested != fontOptions()) reload() }
+        HostEvents.onClientTick(::reloadIfChanged)
+        HostEvents.onFrameEnd(::reloadIfChanged)
     }
 
     fun initGlyphs() {
@@ -204,6 +205,10 @@ internal object McResourceFont {
         return null
     }
 
+    private fun reloadIfChanged() {
+        if (requested != fontOptions()) reload()
+    }
+
     private fun reload() {
         //? if = 1.8.9
         //val renderer = captureRenderer() ?: return
@@ -215,7 +220,7 @@ internal object McResourceFont {
         BackgroundTasks.submit {
             //~ if = 1.8.9 'load(rm, options)' -> 'loadRendererFont(rm, renderer)'
             val loaded = runCatching { load(rm, options) }.onFailure { LOGGER.warn("Failed to load the game font", it) }.getOrNull()
-            RenderThread.schedule(
+            GameThread.post(
                 Runnable {
                     if (gen != generation.get()) {
                         loaded?.close()

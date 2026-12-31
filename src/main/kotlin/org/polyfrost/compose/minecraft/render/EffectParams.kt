@@ -11,9 +11,6 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 internal object EffectParams {
-    const val LEGACY_FROST = 2.5f
-    const val LEGACY_DISPERSION = 0.12f
-    const val LEGACY_REACH = 1.12f
     const val SIGMA_SCALE = 0.57735f
     const val SIGMA_BIAS = 0.5f
     const val COARSE_SIGMA = 4f
@@ -43,7 +40,7 @@ internal object EffectParams {
 
     fun legacyStrength(refraction: Float): Int = (refraction.coerceIn(0f, 1f) * 255f).roundToInt()
 
-    fun legacyPad(band: Int, strength: Int): Float = band * strength / 255f * LEGACY_REACH + LEGACY_FROST
+    fun legacyPad(band: Int, strength: Int, dispersion: Float, frost: Float): Float = band * strength / 255f * (1f + dispersion) + frost
 
     fun matrixInto(m: FloatArray?, out: FloatArray, at: Int) {
         for (j in 0 until 4) for (i in 0 until 4) out[at + j * 4 + i] = m?.get(i * 5 + j) ?: if (i == j) 1f else 0f

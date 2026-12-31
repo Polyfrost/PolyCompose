@@ -1,5 +1,6 @@
 package org.polyfrost.compose.render
 
+import org.polyfrost.compose.InternalPolyComposeApi
 import java.util.function.IntSupplier
 import kotlin.math.abs
 import kotlin.math.max
@@ -117,7 +118,7 @@ public interface PolyRenderer {
 
     public fun live(x: Float, y: Float, w: Float, h: Float, key: IntSupplier, draw: (PolyRenderer) -> Unit): Unit = live(x, y, w, h, { key.asInt }, draw)
 
-    public fun backdropGlass(x: Float, y: Float, w: Float, h: Float, radius: Float, band: Float, refraction: Float, alpha: Float) {}
+    public fun refractBackdrop(x: Float, y: Float, w: Float, h: Float, radius: Float, band: Float, strength: Float, dispersion: Float, frost: Float, alpha: Float) {}
 
     /**
      * Draws the blurred copy of what's behind the UI over [x], [y] sized [w] by [h], lined up with the screen so it
@@ -297,6 +298,7 @@ public class PolyFade(public val vertical: Boolean, public val stops: FloatArray
     }
 }
 
+@InternalPolyComposeApi
 public interface CapturingRenderer {
     public fun mark(): Any
     public fun since(mark: Any): Any

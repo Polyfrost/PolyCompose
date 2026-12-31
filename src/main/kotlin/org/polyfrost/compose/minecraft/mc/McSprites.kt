@@ -67,7 +67,7 @@ internal sealed interface GuiSpriteScaling {
 }
 
 //? if > 1.8.9 {
-interface AtlasSpriteRenderer {
+internal interface AtlasSpriteRenderer {
     fun atlasSprite(sprite: TextureAtlasSprite, x: Float, y: Float, w: Float, h: Float, alpha: Float): Boolean
 }
 //?}

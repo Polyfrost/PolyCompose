@@ -1,5 +1,8 @@
 package org.polyfrost.compose.profile
 
+import org.polyfrost.compose.InternalPolyComposeApi
+
+@InternalPolyComposeApi
 public enum class ProfilePhase {
     Compose,
     Layout,
@@ -8,12 +11,14 @@ public enum class ProfilePhase {
     Gpu,
 }
 
+@InternalPolyComposeApi
 public enum class GpuTiming {
     Unknown,
     Available,
     Unavailable,
 }
 
+@InternalPolyComposeApi
 public data class PhaseStats(
     val samples: Int,
     val p50Nanos: Long,
@@ -21,12 +26,14 @@ public data class PhaseStats(
     val p99Nanos: Long,
     val maxNanos: Long,
 ) {
+    @InternalPolyComposeApi
     public companion object {
         @JvmField
         public val Empty: PhaseStats = PhaseStats(0, 0L, 0L, 0L, 0L)
     }
 }
 
+@InternalPolyComposeApi
 public data class ProfileSnapshot(
     val key: String,
     val frames: Int,

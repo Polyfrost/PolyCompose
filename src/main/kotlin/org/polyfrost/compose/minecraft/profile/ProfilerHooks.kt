@@ -13,7 +13,7 @@ import org.polyfrost.compose.profile.ProfilerSettings
 //? if >= 1.21.8
 import org.polyfrost.compose.profile.GpuTiming
 
-object ProfilerHooks {
+internal object ProfilerHooks {
     @JvmField
     var showOverlay: Boolean = System.getProperty("polycompose.profiler.overlay") != "false"
 

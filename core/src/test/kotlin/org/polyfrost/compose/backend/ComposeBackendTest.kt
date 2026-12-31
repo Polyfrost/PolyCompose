@@ -36,6 +36,7 @@ import androidx.compose.ui.text.PlatformParagraph
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontSynthesis
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.platform.PlatformTextRegistry
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextAlign
@@ -295,7 +296,7 @@ class ComposeBackendTest {
             override fun measureTextWidth(font: PolyFont, text: String) = text.codePointCount(0, text.length) * font.size * 0.5f
             override fun metrics(font: PolyFont) = PolyFont.Metrics(-font.size * 0.8f, font.size * 0.2f, 0f, font.size * 0.1f, 1f)
         }
-        return PolyText.createParagraph(text, style, emptyList(), emptyList(), 0, TextOverflow.Clip, Constraints(maxWidth = maxWidth), Density(1f), PolyText.createFontFamilyResolver())
+        return PolyText.createParagraph(text, style, emptyList(), emptyList(), 0, TextOverflow.Clip, Constraints(maxWidth = maxWidth), Density(1f), PolyText.createFontFamilyResolver(), LocaleList.Empty)
     }
 
     private fun drawnText(p: PlatformParagraph): List<String> {
@@ -431,7 +432,7 @@ class ComposeBackendTest {
             override fun measureTextWidth(font: PolyFont, text: String) = text.codePointCount(0, text.length) * font.size * unit
             override fun metrics(font: PolyFont) = PolyFont.Metrics(-font.size * 0.8f, font.size * 0.2f, 0f, font.size * 0.1f, 1f)
         }
-        fun width() = PolyText.createParagraph("ab", TextStyle(), emptyList(), emptyList(), 0, TextOverflow.Clip, Constraints(), Density(1f), PolyText.createFontFamilyResolver()).maxIntrinsicWidth
+        fun width() = PolyText.createParagraph("ab", TextStyle(), emptyList(), emptyList(), 0, TextOverflow.Clip, Constraints(), Density(1f), PolyText.createFontFamilyResolver(), LocaleList.Empty).maxIntrinsicWidth
         assertEquals(14f, width())
         unit = 1f
         FontManager.invalidateMetrics()
@@ -509,7 +510,7 @@ class ComposeBackendTest {
             override fun measureTextWidth(font: PolyFont, text: String) = text.codePointCount(0, text.length) * font.size * 0.5f
             override fun metrics(font: PolyFont) = PolyFont.Metrics(-font.size * 0.8f, font.size * 0.2f, 0f, font.size * 0.1f, 1f)
         }
-        val p = PolyText.createParagraph("אבגד הוזח טיכל", TextStyle(), emptyList(), emptyList(), 1, TextOverflow.Ellipsis, Constraints(maxWidth = 50), Density(1f), PolyText.createFontFamilyResolver())
+        val p = PolyText.createParagraph("אבגד הוזח טיכל", TextStyle(), emptyList(), emptyList(), 1, TextOverflow.Ellipsis, Constraints(maxWidth = 50), Density(1f), PolyText.createFontFamilyResolver(), LocaleList.Empty)
         val calls = drawnText(p)
         assertEquals(listOf("text 'דגבא' 22.0,11.2", "text '…' 15.0,11.2"), calls)
     }

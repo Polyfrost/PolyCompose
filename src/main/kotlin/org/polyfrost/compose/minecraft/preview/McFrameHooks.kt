@@ -1,8 +1,9 @@
 package org.polyfrost.compose.minecraft.preview
 
-import org.jetbrains.annotations.ApiStatus
+import org.polyfrost.compose.InternalPolyComposeApi
 import org.polyfrost.compose.host.HostCallbacks
 
+@InternalPolyComposeApi
 object McFrameHooks {
     private val lock = Any()
 
@@ -36,9 +37,9 @@ object McFrameHooks {
         return if (index < 0) current else current.filterIndexed { i, _ -> i != index }.toTypedArray()
     }
 
-    @ApiStatus.Internal
     @JvmStatic
-    fun runBeforeExtract() {
+    @JvmName("runBeforeExtract")
+    internal fun runBeforeExtract() {
         val hooks = beforeExtract
         if (hooks.isEmpty() || extracting) return
         extracting = true
@@ -56,9 +57,9 @@ object McFrameHooks {
     val hasBeforeUiCallbacks: Boolean
         get() = beforeUi.isNotEmpty()
 
-    @ApiStatus.Internal
     @JvmStatic
-    fun runBeforeUi() {
+    @JvmName("runBeforeUi")
+    internal fun runBeforeUi() {
         val hooks = beforeUi
         if (hooks.isEmpty() || running) return
         running = true

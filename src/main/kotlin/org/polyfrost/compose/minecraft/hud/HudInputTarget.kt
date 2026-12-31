@@ -12,7 +12,6 @@ import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.scene.PointerEventResult
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.screens.ChatScreen
-import org.polyfrost.compose.effect.PolyGlassLight
 import org.polyfrost.compose.host.ComposeHost
 import org.polyfrost.compose.host.ComposeOptions
 import org.polyfrost.compose.host.HostCallbacks
@@ -24,6 +23,7 @@ import org.polyfrost.compose.minecraft.screen.ComposeSceneContextImpl
 import org.polyfrost.compose.minecraft.screen.SceneWheel
 import org.polyfrost.compose.minecraft.screen.ScrollMath
 import org.polyfrost.compose.minecraft.screen.isKeyDown
+import org.polyfrost.compose.minecraft.screen.sendPointer
 
 //? if > 1.8.9 {
 import net.minecraft.client.Minecraft
@@ -50,10 +50,12 @@ internal interface HudInputTarget {
 
     fun sendKey(event: KeyEvent): Boolean
 
+    fun back(layer: HudLayer): Boolean
+
     fun releaseFocus()
 }
 
-internal class HudPointerRouter(private val options: ComposeOptions) {
+internal class HudPointerRouter(private val options: ComposeOptions, private val owner: Any) {
     val wheel = SceneWheel(options, SceneKind.HudLayer)
     private var reported: Offset? = null
 
@@ -69,17 +71,13 @@ internal class HudPointerRouter(private val options: ComposeOptions) {
             stop(scene)
             return
         }
-        if (!active) {
-            active = true
-            HudPointer.routerStarted()
-        }
+        active = true
         val pointer = HudPointer.position()
-        HudPointer.pointerRouted(pointer)
         report(pointer)
         if (!hasLastPointer || pointer != lastPointer) {
             lastPointer = pointer
             hasLastPointer = true
-            scene.sendPointerEvent(PointerEventType.Move, pointer)
+            scene.sendPointer(PointerEventType.Move, pointer)
         }
         wheel.frame(scene, density, wheelPointer)
     }
@@ -87,21 +85,20 @@ internal class HudPointerRouter(private val options: ComposeOptions) {
     private fun report(position: Offset?) {
         if (position == reported) return
         reported = position
-        HostCallbacks.call(options, "ComposeOptions.onPointer", Unit) { options.onPointer(HudPointer, position) }
+        HostCallbacks.call(options, "ComposeOptions.onPointer", Unit) { options.onPointer(owner, position) }
     }
 
     fun stop(scene: ComposeScene?) {
         wheel.stop()
         if (!active) return
         active = false
-        HudPointer.routerStopped()
         report(null)
         val hadPointer = hasLastPointer
         hasLastPointer = false
         if (scene == null) return
         runCatching {
             scene.cancelPointerInput()
-            if (hadPointer) scene.sendPointerEvent(PointerEventType.Exit, lastPointer)
+            if (hadPointer) scene.sendPointer(PointerEventType.Exit, lastPointer)
             ComposeSceneContextImpl.resetPointerIcon()
         }
     }
@@ -116,7 +113,7 @@ internal class HudPointerRouter(private val options: ComposeOptions) {
         val handled = wheel.dispatch(position, sceneDelta, false) {
             lastPointer = position
             hasLastPointer = true
-            scene.sendPointerEvent(PointerEventType.Move, position)
+            scene.sendPointer(PointerEventType.Move, position)
             consumed = SceneWheel.send(scene, position, sceneDelta, false) in HudPointer.CONSUMED_RESULTS
         }
         return consumed || handled
@@ -124,7 +121,7 @@ internal class HudPointerRouter(private val options: ComposeOptions) {
 
     fun button(scene: ComposeScene, type: PointerEventType, button: PointerButton): Boolean {
         if (type == PointerEventType.Press) wheel.stop()
-        return scene.sendPointerEvent(type, HudPointer.position(), button = button) in HudPointer.CONSUMED_RESULTS
+        return scene.sendPointer(type, HudPointer.position(), button = button) in HudPointer.CONSUMED_RESULTS
     }
 }
 
@@ -141,27 +138,6 @@ internal object HudPointer {
 
     private var allowedFrame = -1L
     private var allowed = false
-    private var routers = 0
-    private var notified = false
-    private var notifiedAt = Offset.Zero
-
-    fun routerStarted() {
-        routers++
-    }
-
-    fun routerStopped() {
-        routers = (routers - 1).coerceAtLeast(0)
-        if (routers > 0 || !notified) return
-        notified = false
-        PolyGlassLight.leave()
-    }
-
-    fun pointerRouted(position: Offset) {
-        if (notified && position == notifiedAt) return
-        notified = true
-        notifiedAt = position
-        PolyGlassLight.moveTo(position)
-    }
 
     fun inputAllowedThisFrame(): Boolean {
         val frame = HostEvents.frame

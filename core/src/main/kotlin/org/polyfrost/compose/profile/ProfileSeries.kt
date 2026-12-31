@@ -1,5 +1,8 @@
 package org.polyfrost.compose.profile
 
+import org.polyfrost.compose.InternalPolyComposeApi
+
+@InternalPolyComposeApi
 public class ProfileSeries internal constructor(
     public val key: String,
     public val timings: List<String>,
@@ -65,6 +68,7 @@ public class ProfileSeries internal constructor(
     }
 }
 
+@InternalPolyComposeApi
 public data class CountStats(
     val samples: Int,
     val p50: Long,
@@ -72,6 +76,7 @@ public data class CountStats(
     val max: Long,
 )
 
+@InternalPolyComposeApi
 public data class SeriesSnapshot(
     val key: String,
     val frames: Int,

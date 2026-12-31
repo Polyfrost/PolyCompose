@@ -9,7 +9,7 @@ import java.util.concurrent.ThreadFactory
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
-object BackgroundTasks {
+internal object BackgroundTasks {
     private val counter = AtomicInteger()
 
     private val threads = ThreadFactory { task ->

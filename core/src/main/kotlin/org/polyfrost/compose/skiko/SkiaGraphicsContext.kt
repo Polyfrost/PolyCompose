@@ -51,11 +51,11 @@ import kotlin.math.cos
 
 // keeps Skiko's constructor signature; the parameters do nothing here
 @Suppress("UNUSED_PARAMETER", "UnusedPrivateProperty")
-public class SkiaGraphicsContext(measureDrawBounds: Boolean = false, snapshotCache: Boolean = true) : PlatformGraphicsContext() {
+internal class SkiaGraphicsContext(measureDrawBounds: Boolean = false, snapshotCache: Boolean = true) : PlatformGraphicsContext() {
     override fun createPlatformGraphicsLayer(): PlatformGraphicsLayer = PolyGraphicsLayer()
 }
 
-public class PolyGraphicsLayer : PlatformGraphicsLayer {
+internal class PolyGraphicsLayer : PlatformGraphicsLayer {
     override var compositingStrategy: CompositingStrategy = CompositingStrategy.Auto
     override var pivotOffset: Offset = Offset.Unspecified
     override var alpha: Float = 1f
@@ -273,7 +273,19 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
 
     private fun isolated(mode: Int): Boolean = mode != PolyRenderer.BLEND_SRC_OVER || compositingStrategy == CompositingStrategy.Offscreen
 
+    private fun ownSurface(effect: PolyEffectChain?): Boolean =
+        effect != null || isolated(compositeMode()) || compositeAlpha() < 1f && compositingStrategy != CompositingStrategy.ModulateAlpha
+
+    private fun cover(r: PolyRenderer, mode: Int, placed: Boolean) {
+        if (zeroSourceKeepsDst(mode)) return
+        (r as? PolyTessellator)?.coverNext {
+            if (!placed) place(it)
+            if (clip) applyClip(it) else it.clipRect(0f, 0f, size.width.toFloat(), size.height.toFloat())
+        }
+    }
+
     private fun saveComposite(r: PolyRenderer, mode: Int) {
+        cover(r, mode, false)
         val a = compositeAlpha()
         when {
             isolated(mode) -> r.saveLayerBlend(a, mode)
@@ -426,22 +438,13 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
         val effect = effectLayer(r)
         val mode = compositeMode()
         if (layered || effect != null) r.save() else saveComposite(r, mode)
-        r.translate(left + translationX, top + translationY)
-        if (scaleX != 1f || scaleY != 1f || rotationZ != 0f || rotationX != 0f || rotationY != 0f) {
-            val p = if (pivotOffset.isUnspecified) Offset(size.width / 2f, size.height / 2f) else pivotOffset
-            r.translate(p.x, p.y)
-            if (rotationX != 0f || rotationY != 0f) rotate3d(r)
-            if (rotationZ != 0f) r.rotate(rotationZ)
-            if (scaleX != 1f || scaleY != 1f) {
-                if (animating) r.animatedScale(scaleX, scaleY) else r.scale(scaleX, scaleY)
-            }
-            r.translate(-p.x, -p.y)
-        }
+        place(r)
         val o = outline
         if (shadowElevation > 0f && o != null) {
             val b = o.bounds
             r.shadow(b.left, b.top + shadowElevation / 2f, b.width, b.height, radiusOf(o), PolyShadow(PolyColor(spotShadowColor.copy(alpha = spotShadowColor.alpha * 0.25f).toArgb()), shadowElevation, 0f, 0f, 0f))
         }
+        if (effect != null) cover(r, mode, true)
         if (effect != null) r.saveLayerEffect(0f, 0f, size.width.toFloat(), size.height.toFloat(), if (clip) o?.let(::radiusOf) ?: 0f else 0f, effect, compositeAlpha(), mode)
         applyClip(r)
         if (!clip && isolated(mode)) r.clipRect(0f, 0f, size.width.toFloat(), size.height.toFloat())
@@ -450,8 +453,8 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
         val prevBlur = imageBlur
         if (effect == null) effectChain().blurSigma.let { if (it > 0f) imageBlur = it }
         try {
-            if (cap == null || cr == null) recording.replay(c)
-            else recording.replay(c) { op ->
+            if (cap == null || cr == null) recording.replay(c, size.toSize(), ownSurface(effect), null)
+            else recording.replay(c, size.toSize(), ownSurface(effect)) { op ->
                 cap.cut(cr)
                 cap.ref(DynamicRef(op, cr.saveState()))
                 try {
@@ -465,6 +468,20 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
         }
         if (effect != null) r.restore()
         r.restore()
+    }
+
+    private fun place(r: PolyRenderer) {
+        r.translate(left + translationX, top + translationY)
+        if (scaleX != 1f || scaleY != 1f || rotationZ != 0f || rotationX != 0f || rotationY != 0f) {
+            val p = if (pivotOffset.isUnspecified) Offset(size.width / 2f, size.height / 2f) else pivotOffset
+            r.translate(p.x, p.y)
+            if (rotationX != 0f || rotationY != 0f) rotate3d(r)
+            if (rotationZ != 0f) r.rotate(rotationZ)
+            if (scaleX != 1f || scaleY != 1f) {
+                if (animating) r.animatedScale(scaleX, scaleY) else r.scale(scaleX, scaleY)
+            }
+            r.translate(-p.x, -p.y)
+        }
     }
 
     private fun rotate3d(r: PolyRenderer) {
@@ -495,7 +512,7 @@ public class PolyGraphicsLayer : PlatformGraphicsLayer {
         capturing += null
         pt?.clipLogPush(false)
         try {
-            recording.replay(c)
+            recording.replay(c, size.toSize(), true, null)
         } finally {
             capturing.removeLast()
             pt?.clipLogPop()

@@ -141,10 +141,10 @@ internal object GlEffects {
                 )
             }
 
-            fun legacy(x0: Float, y0: Float, x1: Float, y1: Float, radius: Int, band: Int, strength: Int): Spec = Spec(
-                x0, y0, x1, y1, radius.toFloat(), 1f, PolyBackdrop.SOURCE_BEHIND, 1, true, emptyList(), EffectParams.LEGACY_FROST,
-                band.toFloat(), strength / 255f, EffectParams.LEGACY_DISPERSION,
-                IDENTITY, ZERO, ZERO, ZERO, ZERO, ZERO, null, EffectParams.legacyPad(band, strength),
+            fun refract(x0: Float, y0: Float, x1: Float, y1: Float, radius: Int, band: Int, strength: Int, dispersion: Float, frost: Float): Spec = Spec(
+                x0, y0, x1, y1, radius.toFloat(), 1f, PolyBackdrop.SOURCE_BEHIND, 1, true, emptyList(), frost,
+                band.toFloat(), strength / 255f, dispersion,
+                IDENTITY, ZERO, ZERO, ZERO, ZERO, ZERO, null, EffectParams.legacyPad(band, strength, dispersion, frost),
                 0f, 0f, clampFirst = true, bleed = false, passless = false,
             )
 
@@ -253,6 +253,7 @@ internal object GlEffects {
 
     private var core = false
     private var failed = false
+    val unavailable: Boolean get() = failed || GlGlass.failed
     private var main: Prog? = null
     private var mainJob: GlShaderJob? = null
     private var mainJobLiquid = false
@@ -678,7 +679,8 @@ internal object GlEffects {
         val h = (r[3] - r[1] + sc - 1) / sc
         val t = acquire(w, h)
         GL20.glUseProgram(p.id)
-        GL20.glUniform4f(p.rect, r[0].toFloat(), r[1].toFloat(), r[2].toFloat(), r[3].toFloat())
+        val grow = if (spec.source < 0 && spec.stages.any { it is PolyEffect.Blur && !it.clampEdges }) spec.pad else 0f
+        GL20.glUniform4f(p.rect, spec.x0 - grow, spec.y0 - grow, spec.x1 + grow, spec.y1 + grow)
         val params = paramScratch
         if (e.params.size >= PolyEffectShader.MAX_PARAMS) {
             e.params.copyInto(params, 0, 0, PolyEffectShader.MAX_PARAMS)

@@ -1,11 +1,9 @@
 package org.polyfrost.compose.host
 
 import org.apache.logging.log4j.LogManager
-import org.jetbrains.annotations.ApiStatus
 import java.lang.ref.WeakReference
 
-@ApiStatus.Internal
-public object HostCallbacks {
+internal object HostCallbacks {
     private val LOGGER = LogManager.getLogger("PolyCompose")
 
     private const val MAX_FAILURES = 5
@@ -26,7 +24,7 @@ public object HostCallbacks {
     private var anyDisabled = false
 
     @JvmStatic
-    public fun isDisabled(callback: Any): Boolean {
+    fun isDisabled(callback: Any): Boolean {
         if (!anyDisabled) return false
         synchronized(strikes) {
             for (i in strikes.indices) {
@@ -38,7 +36,7 @@ public object HostCallbacks {
     }
 
     @JvmStatic
-    public fun failed(callback: Any, what: String, failure: Throwable) {
+    fun failed(callback: Any, what: String, failure: Throwable) {
         if (failure is VirtualMachineError) throw failure
         val name = callback.javaClass.name
         HostErrors.warn("$what failed in $name", failure)
@@ -49,7 +47,7 @@ public object HostCallbacks {
 
     // a failing host callback falls back instead of crashing the caller
     @Suppress("TooGenericExceptionCaught")
-    public inline fun <T> call(callback: Any, what: String, fallback: T, block: () -> T): T {
+    inline fun <T> call(callback: Any, what: String, fallback: T, block: () -> T): T {
         if (isDisabled(callback)) return fallback
         return try {
             block()
@@ -59,11 +57,11 @@ public object HostCallbacks {
         }
     }
 
-    public inline fun <T : Any> each(callbacks: Iterable<T>, what: String, action: (T) -> Unit) {
+    inline fun <T : Any> each(callbacks: Iterable<T>, what: String, action: (T) -> Unit) {
         for (callback in callbacks) call(callback, what, Unit) { action(callback) }
     }
 
-    public inline fun <T : Any> any(callbacks: Iterable<T>, what: String, predicate: (T) -> Boolean): Boolean {
+    inline fun <T : Any> any(callbacks: Iterable<T>, what: String, predicate: (T) -> Boolean): Boolean {
         for (callback in callbacks) {
             if (call(callback, what, false) { predicate(callback) }) return true
         }

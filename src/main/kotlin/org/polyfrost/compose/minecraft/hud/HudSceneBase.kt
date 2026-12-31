@@ -3,40 +3,33 @@
 package org.polyfrost.compose.minecraft.hud
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalUriHandler
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
 import org.polyfrost.compose.backend.PolyCanvas
 import org.polyfrost.compose.host.ComposeHost
 import org.polyfrost.compose.host.ComposeOptions
 import org.polyfrost.compose.host.HostCallbacks
-import org.polyfrost.compose.host.LocalComposeOptions
-import org.polyfrost.compose.host.LocalMaxDensity
 import org.polyfrost.compose.host.SceneKind
-import org.polyfrost.compose.minecraft.platform.HostUriHandler
 import org.polyfrost.compose.minecraft.platform.McWindow
-import org.polyfrost.compose.minecraft.platform.SystemClipboard
-import org.polyfrost.compose.minecraft.platform.SystemClipboardManager
+import org.polyfrost.compose.minecraft.screen.ProvideHostLocals
+import org.polyfrost.compose.minecraft.screen.SceneBack
 import org.polyfrost.compose.minecraft.screen.SceneFrames
 import org.polyfrost.compose.minecraft.screen.SceneHandle
-import org.polyfrost.compose.minecraft.screen.providedMaxDensity
+import org.polyfrost.compose.minecraft.screen.SceneOwner
 import org.polyfrost.compose.profile.FrameProfiler
 import org.polyfrost.compose.profile.ProfileHost
 import org.polyfrost.compose.profile.ProfilePhase
 import org.polyfrost.compose.profile.measure
 
 internal abstract class HudSceneBase(private val key: String, protected val options: ComposeOptions) : HudInputTarget {
-    protected val pointer = HudPointerRouter(options)
-    private val text = HudTextContext()
+    protected val pointer = HudPointerRouter(options, this)
+    private val text = HudTextContext(options)
     protected val frames = SceneFrames { dirty = true }
     protected val paintScene: (PolyCanvas) -> Unit = { canvas -> paintInto(canvas) }
     protected var handle: SceneHandle? = null
@@ -60,7 +53,7 @@ internal abstract class HudSceneBase(private val key: String, protected val opti
 
     protected abstract fun ensureScene(): SceneHandle?
 
-    protected abstract fun fail(cause: Throwable)
+    abstract fun fail(cause: Throwable)
 
     protected open fun afterFrame(now: Long) {
         if (failures > 0 && now - builtAt > HEALTHY_NANOS) failures = 0
@@ -125,25 +118,16 @@ internal abstract class HudSceneBase(private val key: String, protected val opti
         }
     }
 
-    protected fun openScene(content: @Composable () -> Unit): SceneHandle? =
+    protected fun openScene(owner: SceneOwner, content: @Composable () -> Unit): SceneHandle? =
         try {
+            text.back = SceneBack(owner)
             HostCallbacks.call(options, "ComposeOptions.onSceneCreated", Unit) { options.onSceneCreated(this, SceneKind.HudLayer) }
             val created = SceneHandle.create(text, options, frames.onInvalidation) { dirty = true }
             handle = created
             builtAt = System.nanoTime()
             dirty = true
             HudInput.register(this)
-            created.scene.setContent {
-                // LocalClipboardManager is still provided for code that reads the deprecated local
-                @Suppress("DEPRECATION")
-                CompositionLocalProvider(
-                    LocalComposeOptions provides options,
-                    LocalClipboardManager provides SystemClipboardManager,
-                    LocalClipboard provides SystemClipboard,
-                    LocalUriHandler provides HostUriHandler,
-                    LocalMaxDensity provides providedMaxDensity(),
-                ) { content() }
-            }
+            created.scene.setContent { ProvideHostLocals(options, content) }
             created
         } catch (t: Throwable) {
             fail(t)
@@ -199,6 +183,20 @@ internal abstract class HudSceneBase(private val key: String, protected val opti
         val handle = handle ?: return false
         return try {
             val handled = handle.scene.sendKeyEvent(event)
+            handle.rethrow()
+            handled
+        } catch (t: Throwable) {
+            fail(t)
+            false
+        }
+    }
+
+    protected open fun backOf(layer: HudLayer): SceneBack = text.back
+
+    override fun back(layer: HudLayer): Boolean {
+        val handle = handle ?: return false
+        return try {
+            val handled = backOf(layer).dispatch()
             handle.rethrow()
             handled
         } catch (t: Throwable) {

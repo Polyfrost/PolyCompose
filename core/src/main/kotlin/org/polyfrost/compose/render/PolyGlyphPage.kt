@@ -1,6 +1,6 @@
 package org.polyfrost.compose.render
 
-import org.jetbrains.annotations.ApiStatus
+import org.polyfrost.compose.InternalPolyComposeApi
 import java.nio.IntBuffer
 import java.util.WeakHashMap
 import java.util.concurrent.CompletableFuture
@@ -13,13 +13,16 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
+@InternalPolyComposeApi
 public object PolyGlyphPage {
+    @InternalPolyComposeApi
     public interface Rasterizer {
         public fun face(name: String): Face?
 
         public fun emoji(): Face? = null
     }
 
+    @InternalPolyComposeApi
     public interface Face {
         public fun glyph(codepoint: Int): Int
 
@@ -43,13 +46,16 @@ public object PolyGlyphPage {
         public fun raster(glyph: Int, pixelSize: Float, shiftX: Float): Raster? = raster(glyph, pixelSize)
     }
 
+    @InternalPolyComposeApi
     public class Raster @JvmOverloads constructor(public val offX: Int, public val offY: Int, public val w: Int, public val h: Int, public val coverage: ByteArray, public val color: Boolean = false)
 
+    @InternalPolyComposeApi
     public class Glyph @JvmOverloads constructor(public val page: Page, public val offX: Int, public val offY: Int, public val w: Int, public val h: Int, public val u0: Float, public val v0: Float, public val u1: Float, public val v1: Float, public val color: Boolean = false) {
         public fun u(t: Float): Float = u0 + (u1 - u0) * t
         public fun v(t: Float): Float = v0 + (v1 - v0) * t
     }
 
+    @InternalPolyComposeApi
     public class Page internal constructor(private val shared: Boolean = true) {
         private val full: IntArray? = if (shared) null else IntArray(SIZE * SIZE)
         private val alpha = arrayOfNulls<ByteArray>(if (shared) STRIPS else 0)
@@ -59,7 +65,6 @@ public object PolyGlyphPage {
         public val pixels: IntArray
             get() = full ?: IntArray(SIZE * SIZE).also { out -> for (y in 0 until SIZE) readRow(y, out, y * SIZE) }
 
-        @ApiStatus.Internal
         public fun readRow(y: Int, out: IntArray, offset: Int) {
             val full = full
             if (full != null) {
@@ -85,7 +90,6 @@ public object PolyGlyphPage {
             }
         }
 
-        @ApiStatus.Internal
         public fun readRows(first: Int, count: Int, out: IntBuffer) {
             val full = full
             if (full != null) {
@@ -239,6 +243,7 @@ public object PolyGlyphPage {
         }
     }
 
+    @InternalPolyComposeApi
     public class Atlas internal constructor(
         internal val face: Face,
         internal val bucket: Int,
@@ -338,7 +343,7 @@ public object PolyGlyphPage {
     public const val WHITE_UV: Float = (PAD + WHITE / 2f) / SIZE
 
     @JvmStatic
-    public var rasterizer: Rasterizer? = null
+    internal var rasterizer: Rasterizer? = null
 
     private val NONE = Any()
 
@@ -359,20 +364,8 @@ public object PolyGlyphPage {
     private val recent = arrayOfNulls<Atlas>(RECENT_ATLASES)
     private var recentNext = 0
 
-    // kept only for binary compatibility
-    @Suppress("UnusedParameter")
-    @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
-    public fun atlas(face: Face, bucket: Int, lum: Int = -1): HashMap<Int, Glyph?> = HashMap()
-
-    // kept only for binary compatibility
-    @Suppress("UnusedParameter")
-    @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
-    public fun atlas(face: Face, bucket: Int, outlinePx: Float, round: Boolean, lum: Int = -1): HashMap<Int, Glyph?> = HashMap()
-
-    @JvmName("glyphAtlas")
     public fun atlas(face: Face, bucket: Int, lum: Int = -1): Atlas = find(face, bucket, lum, 0)
 
-    @JvmName("glyphAtlas")
     public fun atlas(face: Face, bucket: Int, outlinePx: Float, round: Boolean, lum: Int = -1): Atlas {
         if (outlinePx <= 0f) return find(face, bucket, lum, 0)
         val q = max(1, (outlinePx * 4f).roundToInt())
@@ -473,9 +466,6 @@ public object PolyGlyphPage {
     }
 
     @JvmStatic
-    public var recorder: ((face: Face, bucket: Int, id: Int, phase: Int) -> Unit)? = null
-
-    @JvmStatic
     public fun isIgnorable(cp: Int): Boolean = cp == 0x200D || cp in 0xFE00..EMOJI_VARIATION || cp in 0xE0001..0xE007F
 
     @JvmStatic
@@ -541,7 +531,6 @@ public object PolyGlyphPage {
     }
 
     @JvmStatic
-    @ApiStatus.Internal
     public fun invalidate(face: Face) {
         invalidated.add(face)
         invalidatedPending = true
@@ -579,10 +568,6 @@ public object PolyGlyphPage {
         if (prerasterDropped) prerastered.remove(key)
     }
 
-    @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
-    public fun glyph(atlas: HashMap<Int, Glyph?>, face: Face, bucket: Int, id: Int, outlinePx: Float = 0f, round: Boolean = false, phase: Int = 0, lum: Int = -1): Glyph? =
-        glyph(atlas(face, bucket, outlinePx, round, lum), face, bucket, id, outlinePx, round, phase, lum)
-
     public fun glyph(atlas: Atlas, face: Face, bucket: Int, id: Int, outlinePx: Float = 0f, round: Boolean = false, phase: Int = 0, lum: Int = -1): Glyph? {
         applyInvalidations()
         val slot = id * SUBPIXELS + phase
@@ -600,7 +585,6 @@ public object PolyGlyphPage {
         }
         val key = Prekey(face, bucket, id * SUBPIXELS + phase)
         val r = rasters.getOrPut(key) {
-            recorder?.invoke(face, bucket, id, phase)
             prerastered.remove(key) ?: raster(face, bucket, id, phase) ?: BLANK
         }
         if (r === BLANK) return null

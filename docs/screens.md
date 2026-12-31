@@ -6,15 +6,17 @@ Extend `ComposeScreen` and put your UI in `compose()`:
 class SettingsScreen : ComposeScreen() {
     @Composable
     override fun compose() {
-        var name by remember { mutableStateOf("") }
+        val name = rememberTextFieldState()
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Text("Settings")
-            TextField(name, { name = it })
-            Button(onClick = { onClose() }) { Text("Done") }
+            TextField(name, label = { Text("Name") })
+            Button(onClick = { McScreens.close() }) { Text("Done") }
         }
     }
 }
 ```
+
+[Getting started](getting-started.md#your-first-screen) has this screen with its imports.
 
 Open it with `McScreens.display(SettingsScreen())`. You can call that from any thread, and it moves itself onto the render thread. `McScreens.display(screen, frames = 1)` waits a frame before opening it.
 
@@ -37,7 +39,7 @@ Compose animations already ask for frames on their own, so most animated screens
 - `retainsScene` keeps the composition alive when the screen closes, so reopening it is instant and keeps its state. Call `disposeRetainedScene()` when you're done with it for good.
 - `drawsControllerFocusRing` turns off the ring drawn around the focused element when a controller is in use, for screens that draw their own focus styling.
 - `clearsFocusOnOutsideClick` decides whether clicking outside the focused element, such as a text field, takes its focus away. It's on by default and checked on every click.
-- `onSceneRebuilding(failure)` runs when something your UI threw made the whole scene fail, right before it's built again. `failure.cause` is what was thrown, and `failure.duringInput` tells whether it happened while a click, scroll, key press or mouse move was handled. The error is already logged. A scene that keeps failing closes the screen instead.
+- `onSceneRebuilding(failure)` runs when something your UI threw made the whole scene fail, right before it's built again. `failure.cause` is what was thrown, and `failure.duringInput` tells whether it happened while a click, scroll, key press or mouse move was handled. The error is already logged. A scene that keeps failing closes the screen instead. The `failure` parameter needs the next release. In 3.3.0 the method has no parameters.
 
 ## GUI scale
 
@@ -66,4 +68,24 @@ The guard removes itself once your screen is gone. Close the returned `AutoClose
 
 ## Esc and back
 
-`BackStack.register { closeDropdown() }` makes Esc (or B on a controller) close your popup before it closes the screen. Close the returned `AutoCloseable` when the popup goes away. The newest entry closes first.
+Esc, or B on a controller, goes to the first of these that uses it:
+
+1. The focused element, as a normal key event
+2. The open `Dialog`, `Popup` or menu, then your back handlers and the pages of a `NavHost`. The newest one goes first
+3. The newest `BackStack` entry
+4. The screen, which closes
+
+The second step needs the next release. In 3.3.0, Esc skips dialogs and back handlers and closes the whole screen.
+
+```kotlin
+val back = rememberNavigationEventState(NavigationEventInfo.None)
+NavigationBackHandler(back, isBackEnabled = page != Page.Home) { page = Page.Home }
+```
+
+`NavigationBackHandler` is in `androidx.navigationevent.compose`. The older `BackHandler` from `androidx.compose.ui.backhandler` works too, but Compose has deprecated it.
+
+A `Dialog` or `Popup` with no `onDismissRequest` doesn't use Esc, so it goes on to the next step.
+
+`BackStack` is for popups you draw without Compose's `Popup`. `BackStack.register { closeDropdown() }` returns an `AutoCloseable`. Close it when the popup goes away.
+
+HUD layers follow the first two steps while they take input. After that, a focused text field loses its focus. Without one, `BackStack` is next, and an Esc that nothing uses reaches the game.

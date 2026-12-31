@@ -4,7 +4,7 @@ package org.polyfrost.compose.minecraft.compat
 /*import dev.rdh.argentum.api.render.framebuffer.MainFramebuffer
 import org.polyfrost.compose.minecraft.platform.LoadedMods
 
-object ArgentumFramebuffer {
+internal object ArgentumFramebuffer {
     private val available: Boolean by lazy {
         LoadedMods.isLoaded("argentum") &&
             runCatching { Class.forName("dev.rdh.argentum.api.render.framebuffer.MainFramebuffer", false, ArgentumFramebuffer::class.java.classLoader) }.isSuccess

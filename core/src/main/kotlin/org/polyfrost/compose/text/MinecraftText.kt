@@ -11,6 +11,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import org.polyfrost.compose.mc.McFontQueue
+import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyFont
 
 public val MinecraftFontFamily: FontFamily = FontFamily(McFonts.Source(McFonts.REGULAR, FontWeight.Normal), McFonts.Source(McFonts.BOLD, FontWeight.Bold))
@@ -36,7 +37,7 @@ internal object McFonts {
         override fun toString(): String = "MinecraftFont($key)"
     }
 
-    fun isMinecraft(name: String): Boolean = name == REGULAR || name == BOLD
+    fun isMinecraft(name: String): Boolean = name == REGULAR || name == BOLD || name == FontManager.DEFAULT_KEY && FontManager.usesGameFont
 
     fun scale(font: PolyFont): Float = font.size / CELL
 

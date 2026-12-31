@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.platform.PlatformGraphics
 import androidx.compose.ui.graphics.platform.PlatformRenderEffect
 import androidx.compose.ui.graphics.platform.PlatformShader
 import androidx.compose.ui.graphics.toArgb
+import org.polyfrost.compose.InternalPolyComposeApi
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.PolyEffect
@@ -53,7 +54,7 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-public object PolyGraphics : PlatformGraphics {
+internal object PolyGraphics : PlatformGraphics {
     override fun createCanvas(image: ImageBitmap): Canvas {
         val target = image as PolyImageBitmap
         // Canvases on one image share its renderer, so pending draws from each reach the pixels in order
@@ -268,6 +269,7 @@ internal class ChainEffect(val items: List<Any>) : PlatformRenderEffect {
     override fun hashCode(): Int = items.hashCode()
 }
 
+@InternalPolyComposeApi
 public class PolyImageBitmap internal constructor(
     private var current: PolyBitmap, override val config: ImageBitmapConfig, override val hasAlpha: Boolean,
 ) : ImageBitmap {
@@ -334,7 +336,7 @@ public class PolyImageBitmap internal constructor(
 
 public fun PolyBitmap.asComposeImageBitmap(): ImageBitmap = PolyImageBitmap(this)
 
-public class PolyPaint : Paint {
+internal class PolyPaint : Paint {
     override var isAntiAlias: Boolean = true
     override var color: Color = Color.Black
     override var alpha: Float
@@ -350,20 +352,20 @@ public class PolyPaint : Paint {
     override var shader: Shader? = null
     override var colorFilter: ColorFilter? = null
     override var pathEffect: PathEffect? = null
-    public var blur: Float = 0f
+    var blur: Float = 0f
 
-    public fun copy(): PolyPaint = PolyPaint().also {
+    fun copy(): PolyPaint = PolyPaint().also {
         it.isAntiAlias = isAntiAlias; it.color = color; it.blendMode = blendMode; it.style = style
         it.strokeWidth = strokeWidth; it.strokeCap = strokeCap; it.strokeJoin = strokeJoin; it.strokeMiterLimit = strokeMiterLimit
         it.filterQuality = filterQuality; it.shader = shader; it.colorFilter = colorFilter; it.pathEffect = pathEffect; it.blur = blur
     }
 
-    public fun argb(): Int {
+    fun argb(): Int {
         val filter = colorFilter ?: return color.toArgb()
         return filtered(filterPlatform(filter), color.toArgb())
     }
 
-    public companion object {
+    companion object {
         private val platformField = runCatching {
             ColorFilter::class.java.declaredFields.first { PlatformColorFilter::class.java.isAssignableFrom(it.type) }.apply { isAccessible = true }
         }.getOrNull()
@@ -389,7 +391,7 @@ public class PolyPaint : Paint {
     }
 }
 
-public class PolyComposePath : Path {
+internal class PolyComposePath : Path {
     internal val contours = ArrayList<FloatArray>()
     private var cur = FloatArrayList()
     private var startX = 0f
@@ -487,7 +489,7 @@ public class PolyComposePath : Path {
         for (i in 0..n) {
             val a = start + sweep * i / n
             val x = cx + rx * cos(a).toFloat(); val y = cy + ry * sin(a).toFloat()
-            if (i == 0 && (forceMoveTo || cur.size == 0)) moveTo(x, y) else lineTo(x, y)
+            if (i == 0 && (forceMoveTo || (contours.isEmpty() && cur.size == 0))) moveTo(x, y) else lineTo(x, y)
         }
     }
 
@@ -561,23 +563,28 @@ public class PolyComposePath : Path {
 
     override fun addPath(path: Path, offset: Offset) {
         val other = path as PolyComposePath
+        val count = other.contours.size
+        if (count == 0 && other.cur.size == 0) return
         val empty = isEmpty
-        poly = null
+        val tail = FloatArrayList()
+        for (k in 0 until other.cur.size step 2) tail.add(other.cur[k] + offset.x, other.cur[k + 1] + offset.y)
         flush(false)
-        other.allContours().forEachIndexed { i, pts ->
+        for (i in 0 until count) {
+            val pts = other.contours[i]
             contours.add(FloatArray(pts.size) { k -> pts[k] + if (k % 2 == 0) offset.x else offset.y })
-            closed.add(other.closedAt(i))
+            closed.add(other.closed[i])
         }
-        other.allContours().lastOrNull()?.let { c ->
-            val k = if (other.closedAt(other.allContours().size - 1)) 0 else c.size - 2
-            lastX = c[k] + offset.x; lastY = c[k + 1] + offset.y
-            startX = c[0] + offset.x; startY = c[1] + offset.y
-        }
-        if (empty && offset == Offset.Zero) { roundRect = other.roundRect; plainRect = other.plainRect } else shapeChanged()
+        cur = tail
+        val c = if (tail.size > 0) tail.toArray() else contours.last()
+        val k = if (tail.size > 0) c.size - 2 else 0
+        startX = c[0]; startY = c[1]; lastX = c[k]; lastY = c[k + 1]
+        shapeChanged()
+        if (empty && offset == Offset.Zero) { roundRect = other.roundRect; plainRect = other.plainRect }
     }
 
     override fun close() {
-        if (cur.size >= 2) { lastX = startX; lastY = startY }
+        if (cur.size < 4) return
+        lastX = startX; lastY = startY
         poly = null
         flush(true)
     }
@@ -645,6 +652,7 @@ public class PolyComposePath : Path {
         reset()
         fillType = type
         for (c in result) { contours.add(c); closed.add(true) }
+        result.lastOrNull()?.let { startX = it[0]; startY = it[1]; lastX = startX; lastY = startY }
         return true
     }
 

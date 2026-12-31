@@ -16,5 +16,13 @@ layout(location = 1) in vec4 vertexColor;
 layout(location = 0) out vec4 fragColor;
 
 void main() {
-    fragColor = texture(Sampler0, texCoord0) * vertexColor * ColorModulator;
+#ifdef GRAYSCALE
+    vec4 color = texture(Sampler0, texCoord0).rrrr * vertexColor * ColorModulator;
+#else
+    vec4 color = texture(Sampler0, texCoord0) * vertexColor * ColorModulator;
+#endif
+#ifdef STRAIGHT
+    color.rgb *= color.a;
+#endif
+    fragColor = color;
 }

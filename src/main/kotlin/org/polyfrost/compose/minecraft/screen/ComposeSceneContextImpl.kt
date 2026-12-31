@@ -5,22 +5,31 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
+import androidx.compose.ui.platform.PlatformArchitectureComponentsOwner
 import androidx.compose.ui.platform.PlatformContext
 import androidx.compose.ui.platform.PlatformPrefetchScheduler
 import androidx.compose.ui.platform.PlatformScreenReader
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.scene.ComposeSceneContext
+import androidx.compose.ui.scene.PointerEventResult
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Cursor
 import net.minecraft.client.Minecraft
+import org.polyfrost.compose.backend.PolyText
+import org.polyfrost.compose.host.ComposeOptions
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.platform.McKeys
 import org.polyfrost.compose.minecraft.platform.McWindow
@@ -117,14 +126,33 @@ internal fun isWindowFocused(): Boolean {
     //return McWindow.isActive()
 }
 
+private fun isEitherHeld(left: Int, right: Int): Boolean =
+    left in RawKeys.held || right in RawKeys.held || isKeyDown(left) || isKeyDown(right)
+
 private fun readKeyboardModifiers() = PointerKeyboardModifiers(
-    isCtrlPressed = isKeyDown(InputConstants.KEY_LCONTROL) || isKeyDown(InputConstants.KEY_RCONTROL),
-    isShiftPressed = isKeyDown(InputConstants.KEY_LSHIFT) || isKeyDown(InputConstants.KEY_RSHIFT),
-    isAltPressed = isKeyDown(InputConstants.KEY_LALT) || isKeyDown(InputConstants.KEY_RALT),
+    isCtrlPressed = isEitherHeld(InputConstants.KEY_LCONTROL, InputConstants.KEY_RCONTROL),
+    isShiftPressed = isEitherHeld(InputConstants.KEY_LSHIFT, InputConstants.KEY_RSHIFT),
+    isAltPressed = isEitherHeld(InputConstants.KEY_LALT, InputConstants.KEY_RALT),
     isCapsLockOn = isKeyDown(InputConstants.KEY_CAPSLOCK),
     isScrollLockOn = isKeyDown(InputConstants.KEY_SCROLLLOCK),
     isNumLockOn = isKeyDown(InputConstants.KEY_NUMLOCK),
-    isMetaPressed = isKeyDown(McKeys.LEFT_SUPER) || isKeyDown(McKeys.RIGHT_SUPER),
+    isMetaPressed = isEitherHeld(McKeys.LEFT_SUPER, McKeys.RIGHT_SUPER),
+)
+
+@OptIn(InternalComposeUiApi::class)
+internal fun ComposeScene.sendPointer(
+    type: PointerEventType,
+    position: Offset,
+    button: PointerButton? = null,
+    scrollDelta: Offset = Offset.Zero,
+    nativeEvent: Any? = null,
+): PointerEventResult = sendPointerEvent(
+    type,
+    position,
+    scrollDelta = scrollDelta,
+    keyboardModifiers = readKeyboardModifiers(),
+    nativeEvent = nativeEvent,
+    button = button,
 )
 
 @ExperimentalComposeUiApi
@@ -303,8 +331,17 @@ private class PlatformImpl : PlatformContext by PlatformContext.Empty() {
 }
 
 @OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
-internal open class ScenePlatformContext : PlatformContext by ComposeSceneContextImpl.platformContext {
+internal open class ScenePlatformContext(
+    private val options: ComposeOptions,
+    var back: SceneBack = SceneBack(SceneOwner()),
+) : PlatformContext by ComposeSceneContextImpl.platformContext {
     final override val windowInfo: WindowInfoImpl = WindowInfoImpl()
+
+    final override val fontFamilyResolver: FontFamily.Resolver get() = PolyText.fontFamilyResolver(options.defaultFontFamily)
+
+    val owner: SceneOwner get() = back.owner
+
+    final override val architectureComponentsOwner: PlatformArchitectureComponentsOwner get() = back
 
     fun updateContainerSize(width: Int, height: Int, density: Float) {
         windowInfo.update(width, height, density)
@@ -313,10 +350,12 @@ internal open class ScenePlatformContext : PlatformContext by ComposeSceneContex
 
 @OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
 internal class SceneContext(
+    options: ComposeOptions,
+    owner: SceneOwner,
     private val isShowing: () -> Boolean,
     private val clearsFocus: () -> Boolean,
     density: () -> Float,
-) : ScenePlatformContext() {
+) : ScenePlatformContext(options, SceneBack(owner)) {
     override val viewConfiguration: ViewConfiguration = ScaledViewConfiguration(density)
 
     override val isClearFocusOnMouseDownEnabled: Boolean get() = clearsFocus()
@@ -364,7 +403,7 @@ internal class SceneContext(
 }
 
 @OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
-object ComposeSceneContextImpl : ComposeSceneContext {
+internal object ComposeSceneContextImpl : ComposeSceneContext {
     private val platform = PlatformImpl()
 
     override val platformContext: PlatformContext = platform

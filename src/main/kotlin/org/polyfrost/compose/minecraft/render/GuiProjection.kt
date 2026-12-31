@@ -1,5 +1,7 @@
 package org.polyfrost.compose.minecraft.render
 
+import org.polyfrost.compose.InternalPolyComposeApi
+
 //? if < 1.21.8 {
 /*//? if > 1.8.9 {
 import com.mojang.blaze3d.systems.RenderSystem
@@ -13,6 +15,7 @@ import org.lwjgl.opengl.GL11
 //import com.mojang.blaze3d.vertex.VertexSorting
 
 /** Sets up vanilla's GUI projection for drawing GUI elements outside the GUI pass */
+@InternalPolyComposeApi
 inline fun withGuiProjection(guiWidth: Int, guiHeight: Int, render: () -> Unit) {
     //? if > 1.8.9 {
     RenderSystem.backupProjectionMatrix()

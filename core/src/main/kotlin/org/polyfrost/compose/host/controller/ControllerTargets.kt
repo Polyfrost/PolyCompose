@@ -14,7 +14,6 @@ import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.node.traverseAncestors
 import androidx.compose.ui.platform.InspectorInfo
-import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.compose.host.HostCallbacks
 
 public class ControllerHint(
@@ -22,15 +21,14 @@ public class ControllerHint(
     public val label: String,
 )
 
-@ApiStatus.Internal
-public class ControllerTargets {
+internal class ControllerTargets {
     private val nodes = ArrayList<ControllerActionNode>()
 
     private var focusClock = 0L
 
-    public var focusInside: ((Any) -> Boolean)? = null
+    var focusInside: ((Any) -> Boolean)? = null
 
-    public var activeLayers: (() -> List<LayoutCoordinates>?)? = null
+    var activeLayers: (() -> List<LayoutCoordinates>?)? = null
 
     internal fun add(node: ControllerActionNode) {
         nodes += node
@@ -42,9 +40,9 @@ public class ControllerTargets {
 
     internal fun nextFocusTick(): Long = ++focusClock
 
-    public fun handles(button: ControllerButton): Boolean = pick(button, activeRoots()) != null
+    fun handles(button: ControllerButton): Boolean = pick(button, activeRoots()) != null
 
-    public fun dispatch(button: ControllerButton): Boolean {
+    fun dispatch(button: ControllerButton): Boolean {
         val node = pick(button, activeRoots()) ?: return false
         val press = node.onPress
         Controllers.dispatching {
@@ -53,7 +51,7 @@ public class ControllerTargets {
         return true
     }
 
-    public fun hints(): List<ControllerHint> {
+    fun hints(): List<ControllerHint> {
         if (nodes.isEmpty()) return emptyList()
         val roots = activeRoots()
         val hints = ArrayList<ControllerHint>()
@@ -96,7 +94,7 @@ public class ControllerTargets {
     }
 }
 
-public val LocalControllerTargets: ProvidableCompositionLocal<ControllerTargets?> = staticCompositionLocalOf { null }
+internal val LocalControllerTargets: ProvidableCompositionLocal<ControllerTargets?> = staticCompositionLocalOf { null }
 
 public fun Modifier.controllerAction(
     button: ControllerButton,

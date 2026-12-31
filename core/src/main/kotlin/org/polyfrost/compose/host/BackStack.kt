@@ -16,7 +16,7 @@ public object BackStack {
 
     @Volatile
     @JvmStatic
-    public var owner: () -> Any? = { null }
+    internal var owner: () -> Any? = { null }
 
     @JvmStatic
     public val hasOpen: Boolean
@@ -37,11 +37,6 @@ public object BackStack {
     }
 
     @JvmStatic
-    public fun push(close: () -> Unit) {
-        register(close)
-    }
-
-    @JvmStatic
     public fun register(close: () -> Unit): AutoCloseable {
         val closer = Closer(currentOwner(), close)
         synchronized(closers) {
@@ -49,11 +44,6 @@ public object BackStack {
             closers += closer
         }
         return AutoCloseable { synchronized(closers) { closers.remove(closer) } }
-    }
-
-    @JvmStatic
-    public fun remove(close: () -> Unit) {
-        synchronized(closers) { closers.removeAll { it.close === close } }
     }
 
     private fun top(): Closer? {

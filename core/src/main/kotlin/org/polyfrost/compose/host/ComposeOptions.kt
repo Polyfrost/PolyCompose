@@ -4,11 +4,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.font.FontFamily
 
 public open class ComposeOptions {
     public open val animationScale: Float get() = 1f
 
     public open val reducedMotion: Boolean get() = false
+
+    public open val reducedTransparency: Boolean get() = false
+
+    public open val increasedContrast: Boolean get() = false
+
+    public open val isDarkTheme: Boolean get() = true
+
+    public open val defaultFontFamily: FontFamily? get() = null
 
     public open val messages: HostMessages get() = HostMessages.Default
 
@@ -23,15 +32,11 @@ public open class ComposeOptions {
 
     public open fun onPointer(owner: Any, position: Offset?) {}
 
-    public open fun onInputKind(owner: Any, keyboard: Boolean) {}
-
-    public open fun onInputKind(owner: Any, kind: InputKind) {
-        onInputKind(owner, kind != InputKind.Pointer)
-    }
+    public open fun onInputKind(owner: Any, kind: InputKind) {}
 
     public open fun onRemoved(owner: Any) {}
 
-    public open val focusRing: FocusRingStyle get() = FocusRingStyle.Default
+    public open val focusRing: FocusRingStyle? get() = FocusRingStyle.Default
 
     public open val isCapturingInput: Boolean get() = false
 

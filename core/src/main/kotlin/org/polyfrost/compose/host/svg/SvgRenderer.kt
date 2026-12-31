@@ -399,16 +399,10 @@ internal class SvgDoc(val root: Element) {
         if (keyword != null) return keyword
         val (n, unit) = length(v) ?: return null
         val size = when (unit) {
-            "", "px" -> n
-            "pt" -> n * 1.25f
-            "pc" -> n * 15f
-            "mm" -> n * 90f / 25.4f
-            "cm" -> n * 90f / 2.54f
-            "in" -> n * 90f
             "em" -> n * parent
             "ex" -> n * parent / 2f
             "%" -> n / 100f * parent
-            else -> return null
+            else -> n * (pixelsPer(unit) ?: return null)
         }
         return size.takeIf { it >= 0f }
     }
@@ -449,6 +443,16 @@ internal class SvgDoc(val root: Element) {
         fun length(v: String): Pair<Float, String>? {
             val m = LENGTH.find(v.trim()) ?: return null
             return m.groupValues[1].toFloat() to m.groupValues[2]
+        }
+
+        fun pixelsPer(unit: String): Float? = when (unit) {
+            "", "px" -> 1f
+            "pt" -> 96f / 72f
+            "pc" -> 16f
+            "mm" -> 96f / 25.4f
+            "cm" -> 96f / 2.54f
+            "in" -> 96f
+            else -> null
         }
 
         private val URL_REF = Regex("url\\(\\s*['\"]?#([^)'\"]+)['\"]?\\s*\\)")
@@ -617,18 +621,6 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
     private fun len(v: String?, ctx: Ctx, axis: Int, def: Float): Float {
         val (n, unit) = v?.let(SvgDoc::length) ?: return def
         return when (unit) {
-            "", "px" -> n
-
-            "pt" -> n * 1.25f
-
-            "pc" -> n * 15f
-
-            "mm" -> n * 90f / 25.4f
-
-            "cm" -> n * 90f / 2.54f
-
-            "in" -> n * 90f
-
             "em" -> n * 16f
 
             "ex" -> n * 8f
@@ -639,7 +631,7 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
                 else -> sqrt((ctx.vw * ctx.vw + ctx.vh * ctx.vh) / 2f)
             }
 
-            else -> def
+            else -> SvgDoc.pixelsPer(unit)?.let { n * it } ?: def
         }
     }
 
@@ -999,7 +991,7 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
             found = run.rasterizer.face(name)
             if (found != null) break
         }
-        found ?: run.rasterizer.face(FontManager.DEFAULT_KEY)
+        found ?: run.rasterizer.face(FontManager.DEFAULT_KEY) ?: run.rasterizer.face(PolyGlyphPage.SYSTEM_FONT)
     }
 
     private fun finishChunk(run: TextRun) {
@@ -1084,6 +1076,7 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
                 val paint = paint(st.fill, st, ctx, { textBounds(glyphs, from, to) }, st.fillOpacity)
                 if (paint != null) {
                     val b = intArrayOf(w, h, -1, -1)
+                    cov.fill(0f)
                     for (k in from until to) stampGlyph(glyphs[k], ctx.m, scale, b)
                     if (b[2] >= b[0] && b[3] >= b[1]) {
                         composite(dst, cov, b, paint)
@@ -1710,14 +1703,9 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int, privat
             val vb = viewBox(p["viewBox"])
             fun absLen(v: String?) = v?.let(SvgDoc::length)?.takeIf { it.second != "%" && it.first > 0f }?.let { (n, u) ->
                 when (u) {
-                    "pt" -> n * 1.25f
-                    "pc" -> n * 15f
-                    "mm" -> n * 90f / 25.4f
-                    "cm" -> n * 90f / 2.54f
-                    "in" -> n * 90f
                     "em" -> n * 16f
                     "ex" -> n * 8f
-                    else -> n
+                    else -> n * (SvgDoc.pixelsPer(u) ?: 1f)
                 }
             }
             val aw = absLen(p["width"])

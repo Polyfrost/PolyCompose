@@ -38,13 +38,13 @@ public sealed class Effect {
         override fun hashCode(): Int = color.hashCode() * 31 + alpha.hashCode()
     }
 
-    public class Refract(public val band: Dp, public val strength: Float, public val dispersion: Float = 0.12f) : Effect() {
+    public class Refract(public val band: Dp, public val strength: Float, public val dispersion: Float = 0f) : Effect() {
         override fun equals(other: Any?): Boolean =
             other is Refract && band == other.band && strength == other.strength && dispersion == other.dispersion
         override fun hashCode(): Int = (band.hashCode() * 31 + strength.hashCode()) * 31 + dispersion.hashCode()
     }
 
-    public class Highlight(public val color: Color = Color.White.copy(alpha = 0.3f), public val width: Dp = 1.dp, public val angle: Float = -45f) : Effect() {
+    public class Highlight(public val color: Color, public val width: Dp = 1.dp, public val angle: Float = -45f) : Effect() {
         override fun equals(other: Any?): Boolean = other is Highlight && color == other.color && width == other.width && angle == other.angle
         override fun hashCode(): Int = (color.hashCode() * 31 + width.hashCode()) * 31 + angle.hashCode()
     }

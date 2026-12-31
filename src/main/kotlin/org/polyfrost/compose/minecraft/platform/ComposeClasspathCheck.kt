@@ -1,6 +1,9 @@
 package org.polyfrost.compose.minecraft.platform
 
+import org.apache.logging.log4j.LogManager
+
 internal object ComposeClasspathCheck {
+    private val LOGGER = LogManager.getLogger("PolyCompose")
     private val stockSkikoClasses = arrayOf(
         "org/jetbrains/skia/Canvas.class",
         "org/jetbrains/skiko/Library.class",
@@ -13,15 +16,7 @@ internal object ComposeClasspathCheck {
 
     fun verify() {
         val loader = ComposeClasspathCheck::class.java.classLoader
-        for (name in stockSkikoClasses) {
-            val source = loader.getResource(name) ?: continue
-            val culprit = shippedBy { it.read(name) != null }
-            error(
-                "${culprit ?: "Another mod"} ships stock Compose with Skia ($source). " +
-                    "PolyCompose replaces Skia and cannot run next to it. " +
-                    "Remove ${culprit ?: "that mod"} or ask its author to depend on $LIBRARY instead.",
-            )
-        }
+        warnAboutSkia(loader)
         for (ownerSource in loader.getResources(SCENE_OWNER)) {
             val owner = ownerSource.openStream().use { it.readBytes() }
             if (owner.contains(remappedContext)) continue
@@ -37,6 +32,15 @@ internal object ComposeClasspathCheck {
                     },
             )
         }
+    }
+
+    private fun warnAboutSkia(loader: ClassLoader) {
+        val name = stockSkikoClasses.firstOrNull { loader.getResource(it) != null } ?: return
+        LOGGER.warn(
+            "{} ships Skia ({}). PolyCompose does not use it. Only features that draw with Skia directly will fail.",
+            shippedBy { it.read(name) != null } ?: "Another mod",
+            loader.getResource(name),
+        )
     }
 
     private fun shippedBy(contains: (LoaderMod) -> Boolean): String? = runCatching {

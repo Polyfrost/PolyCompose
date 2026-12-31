@@ -11,6 +11,8 @@ import net.minecraft.client.renderer.texture.TextureHandle
 //?} else
 //import net.minecraft.client.renderer.texture.AbstractTexture
 import org.lwjgl.opengl.GL11
+import org.polyfrost.compose.InternalPolyComposeApi
+import org.polyfrost.compose.backend.PolyCompose
 import org.polyfrost.compose.host.ComposeHost
 import org.polyfrost.compose.host.HostCallbacks
 import org.polyfrost.compose.host.HostErrors
@@ -88,6 +90,7 @@ typealias GuiDraw = (GuiGraphicsExtractor) -> Unit
 //?} else
 //typealias GuiDraw = () -> Unit
 
+@InternalPolyComposeApi
 object GlHost {
     private val LOG = LoggerFactory.getLogger(GlHost::class.java)
 
@@ -112,6 +115,10 @@ object GlHost {
     val legacyGl = false
     //?} else
     //val legacyGl = vanillaPipeline || !isVulkanModInstalled
+
+    init {
+        PolyCompose.screenBlending = !vanillaPipeline
+    }
 
     @JvmOverloads
     // returns a constant only on 1.21.8 and newer
@@ -280,7 +287,7 @@ object GlHost {
         drawnBeforeBlit = true
         presentHookSeen = true
         // when a mod like Dynamic FPS skips a frame, the last one is still there with the overlays already on it
-        if (!gameDrawn) return
+        if (!gameDrawn && glScreen == null) return
         gameDrawn = false
         //? if = 1.8.9 {
         /*draw(mainDrawFbo())
@@ -301,7 +308,7 @@ object GlHost {
 
     private val detachedGl = StoredGLState(exact = true)
 
-    fun paintDetached(fbo: Int, w: Int, h: Int, cached: GlRenderer?, spare: GlRenderer?, paint: (RenderContext) -> Unit): GlRenderer? =
+    internal fun paintDetached(fbo: Int, w: Int, h: Int, cached: GlRenderer?, spare: GlRenderer?, paint: (RenderContext) -> Unit): GlRenderer? =
         try {
             paintGl(fbo, w, h, cached, spare, true, null, paint, detachedGl)
         } catch (e: VirtualMachineError) {
@@ -630,6 +637,7 @@ object GlHost {
     // live canvases only run while the HUD target is painted, so repaint it when state they read changes
     private val liveReads = SnapshotStateObserver { it() }.also { it.start() }
 
+    @InternalPolyComposeApi
     class HudLayer internal constructor(name: String) {
         /** What the layer's content last threw in [draw] or [blit], or null once it could be painted. Live parts run in [blit], so check after both. */
         val failure: Throwable? get() = drawFailure ?: paintFailure

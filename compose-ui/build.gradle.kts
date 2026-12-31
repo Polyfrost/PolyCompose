@@ -16,8 +16,11 @@ group = modProperties.getValue("mod.group")
 version = modProperties.getValue("mod.version")
 base.archivesName = "polycompose-compose-ui"
 
-val stockUi = "org.jetbrains.compose.ui:ui-desktop:${dep("compose")}"
-val stockOnly = setOf("stockUiJar")
+val stockArtifacts = listOf(
+    "org.jetbrains.compose.ui:ui-desktop:${dep("compose")}",
+    "org.jetbrains.compose.components:components-resources-desktop:${dep("compose")}",
+)
+val stockOnly = setOf("stockJars")
 
 configurations.configureEach {
     exclude(group = "org.jetbrains.skiko")
@@ -29,7 +32,7 @@ configurations.configureEach {
     }
 }
 
-val stockUiJar: Configuration = configurations.create("stockUiJar") {
+val stockJars: Configuration = configurations.create("stockJars") {
     isCanBeConsumed = false
     isTransitive = false
     // gradle/skiko-remap.gradle.kts registers the transform that produces this attribute
@@ -37,15 +40,16 @@ val stockUiJar: Configuration = configurations.create("stockUiJar") {
 }
 
 dependencies {
-    stockUiJar(stockUi)
+    for (artifact in stockArtifacts) stockJars(artifact)
 }
 
-val stockPom = configurations.detachedConfiguration(dependencies.create("$stockUi@pom")).singleFile.readText()
+val stockPoms = configurations.detachedConfiguration(*stockArtifacts.map { dependencies.create("$it@pom") }.toTypedArray())
+    .files.joinToString("\n") { it.readText() }
     .replace(Regex("<dependencyManagement>.*?</dependencyManagement>", RegexOption.DOT_MATCHES_ALL), "")
 
 fun pomTag(block: String, tag: String): String? = Regex("<$tag>(.*?)</$tag>").find(block)?.groupValues?.get(1)?.trim()
 
-for (block in Regex("<dependency>(.*?)</dependency>", RegexOption.DOT_MATCHES_ALL).findAll(stockPom).map { it.groupValues[1] }) {
+for (block in Regex("<dependency>(.*?)</dependency>", RegexOption.DOT_MATCHES_ALL).findAll(stockPoms).map { it.groupValues[1] }) {
     val group = pomTag(block, "groupId") ?: continue
     val artifact = pomTag(block, "artifactId") ?: continue
     val version = pomTag(block, "version") ?: continue
@@ -60,8 +64,8 @@ interface Injected {
 
 tasks.jar {
     val archives = objects.newInstance<Injected>().archives
-    dependsOn(stockUiJar)
-    from(stockUiJar.elements.map { jars -> jars.map { archives.zipTree(it) } }) {
+    dependsOn(stockJars)
+    from(stockJars.elements.map { jars -> jars.map { archives.zipTree(it) } }) {
         exclude("META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA", "META-INF/MANIFEST.MF")
     }
     manifest {

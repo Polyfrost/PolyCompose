@@ -89,16 +89,15 @@ internal class LiquidParams {
         count++
     }
 
-    fun effects(density: Float): PolyEffectChain {
+    fun effects(density: Float, settings: LiquidSettings): PolyEffectChain {
         val list = ArrayList<PolyEffect>(LIST_CAPACITY)
-        addEffects(list, density)
+        addEffects(list, density, settings)
         return PolyEffectChain(list)
     }
 
-    fun addEffects(list: MutableList<PolyEffect>, density: Float) {
-        val settings = LiquidGlassSettings
-        val frosty = settings.reduceTransparency
-        val contrast = settings.increaseContrast
+    fun addEffects(list: MutableList<PolyEffect>, density: Float, settings: LiquidSettings) {
+        val frosty = settings.reducedTransparency
+        val contrast = settings.increasedContrast
         val s = sizeFactor
         var blurDp = when {
             !blur.isNaN() -> blur / density
@@ -114,7 +113,7 @@ internal class LiquidParams {
         else if (frosty) list += PolyEffect.Tint(LiquidMaterial.fill(dark, LiquidMaterial.FROSTY_FILL * appear))
         var bend = refraction
         if (frosty) bend *= LiquidMaterial.FROSTY_REFRACTION
-        if (settings.reduceMotion) bend *= LiquidMaterial.CALM_REFRACTION
+        if (settings.reducedMotion) bend *= LiquidMaterial.CALM_REFRACTION
         list += PolyEffect.Liquid(
             thickness, bend, if (frosty || contrast) 0f else dispersion, if (contrast) 0f else specular,
             shapes.copyOf(count * PolyEffect.Liquid.SHAPE_STRIDE), count, spacing,
@@ -124,7 +123,7 @@ internal class LiquidParams {
         )
     }
 
-    fun draw(scope: DrawScope, fallback: Color, alpha: Float) {
+    fun draw(scope: DrawScope, fallback: Color, alpha: Float, settings: LiquidSettings) {
         if (count == 0 || appear <= MIN_APPEAR || alpha <= 0f) return
         var x0 = Float.MAX_VALUE
         var y0 = Float.MAX_VALUE
@@ -137,7 +136,7 @@ internal class LiquidParams {
             x1 = max(x1, shapes[o] + shapes[o + 2])
             y1 = max(y1, shapes[o + 1] + shapes[o + 3])
         }
-        val chain = effects(scope.density)
+        val chain = effects(scope.density, settings)
         val fill = if (fallback.isSpecified) fallback.toArgb() else LiquidMaterial.fill(style >= 0.5f, LiquidMaterial.FALLBACK_FILL)
         val backdrop = PolyBackdrop(PolyBackdrop.SOURCE_BEHIND, chain, 1, chain.outset, !clear, fill)
         val outline = shapes.copyOf(count * PolyEffect.Liquid.SHAPE_STRIDE)
@@ -161,7 +160,7 @@ internal class LiquidParams {
                 }
             }
         }
-        if (LiquidGlassSettings.increaseContrast) {
+        if (settings.increasedContrast) {
             val border = (if (style >= 0.5f) Color.White else Color.Black).copy(alpha = alpha * appear)
             val stroke = Stroke(scope.density)
             for (i in 0 until n) {
@@ -234,9 +233,9 @@ internal class LiquidEstimate {
         if (mean < LiquidMaterial.DARK_BELOW) dark = true else if (mean > LiquidMaterial.LIGHT_ABOVE) dark = false
     }
 
-    fun style(minDp: Float): Float {
+    fun style(minDp: Float, settings: LiquidSettings): Float {
         val flip = if (dark) 1f else 0f
-        if (luma.isNaN() || LiquidGlassSettings.increaseContrast) return flip
+        if (luma.isNaN() || settings.increasedContrast) return flip
         val shift = (0.5f + (0.5f - luma) * LiquidMaterial.LARGE_SHIFT).coerceIn(LiquidMaterial.LARGE_MIN_STYLE, LiquidMaterial.LARGE_MAX_STYLE)
         return LiquidMaterial.lerp(flip, shift, LiquidMaterial.largeWeight(minDp))
     }
@@ -256,7 +255,7 @@ internal class LiquidAdaptation {
     private var styleTarget = 0f
     private var shadowTarget = LiquidMaterial.DEFAULT_SHADOW
 
-    suspend fun track(minDimDp: () -> Float, clear: () -> Boolean, enabled: () -> Boolean): Unit = coroutineScope {
+    suspend fun track(minDimDp: () -> Float, clear: () -> Boolean, enabled: () -> Boolean, settings: () -> LiquidSettings): Unit = coroutineScope {
         var interval = LiquidMaterial.POLL_MILLIS
         var lastMinDp = Float.NaN
         var lastClear = false
@@ -278,7 +277,7 @@ internal class LiquidAdaptation {
                 var changed = minDp != lastMinDp || c != lastClear
                 lastMinDp = minDp
                 lastClear = c
-                val st = if (c || estimate.luma.isNaN()) styleTarget else estimate.style(minDp)
+                val st = if (c || estimate.luma.isNaN()) styleTarget else estimate.style(minDp, settings())
                 val sh = estimate.shadow(LiquidMaterial.sizeFactor(minDp), c)
                 if (abs(st - styleTarget) > HYSTERESIS) {
                     val q = quantize(st)

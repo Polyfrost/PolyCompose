@@ -1,7 +1,10 @@
 package org.polyfrost.compose.minecraft.legacy
 
 //? if = 1.8.9 {
-/*object LegacyInputDrain {
+/*import org.polyfrost.compose.InternalPolyComposeApi
+
+@InternalPolyComposeApi
+object LegacyInputDrain {
     @JvmField
     var active = false
 }

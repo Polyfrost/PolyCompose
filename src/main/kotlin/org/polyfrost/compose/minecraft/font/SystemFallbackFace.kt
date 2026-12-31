@@ -1,6 +1,7 @@
 package org.polyfrost.compose.minecraft.font
 
 import org.polyfrost.compose.render.PolyGlyphPage
+import org.polyfrost.compose.text.SystemFonts
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
@@ -43,7 +44,7 @@ internal class SystemFallbackFace private constructor(private val faces: List<Po
             val preferred = preferred(Locale.getDefault())
             return when {
                 os.startsWith("Windows") -> {
-                    val dir = File(System.getenv("WINDIR") ?: "C:\\Windows", "Fonts")
+                    val dir = SystemFonts.directories.first()
                     ordered(preferred, "malgun.ttf", "YuGothR.ttc", "msyh.ttc", "msjh.ttc").map { File(dir, it) }
                 }
 
@@ -60,12 +61,8 @@ internal class SystemFallbackFace private constructor(private val faces: List<Po
         }
 
         private fun linux(preferred: Int): List<File> {
-            val home = System.getProperty("user.home")
             val found = HashMap<String, File>()
-            for (root in listOf(File("/usr/share/fonts"), File("/usr/local/share/fonts"), File(home, ".local/share/fonts"), File(home, ".fonts"))) {
-                if (!root.isDirectory) continue
-                root.walkTopDown().maxDepth(5).forEach { if (it.name in LINUX_NAMES) found.putIfAbsent(it.name, it) }
-            }
+            for (file in SystemFonts.files()) if (file.name in LINUX_NAMES) found.putIfAbsent(file.name, file)
             val regional = ordered(
                 preferred,
                 listOf("NotoSansCJKkr-Regular.otf", "NotoSansKR-Regular.otf", "NanumGothic.ttf"),

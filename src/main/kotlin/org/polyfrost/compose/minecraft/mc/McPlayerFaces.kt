@@ -830,30 +830,6 @@ fun McPlayerFace(
     McPlayerFace(profile.id, style, modifier, size, flip, shape, ring, ringWidth)
 }
 
-@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
-@Composable
-fun McPlayerFace(
-    id: UUID?,
-    style: McHeadStyle,
-    modifier: Modifier = Modifier,
-    size: Dp = 16.dp,
-    flip: Boolean = false,
-) {
-    McPlayerFace(id, style, modifier, size, flip)
-}
-
-@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
-@Composable
-fun McPlayerFace(
-    profile: GameProfile,
-    style: McHeadStyle,
-    modifier: Modifier = Modifier,
-    size: Dp = 16.dp,
-    flip: Boolean = false,
-) {
-    McPlayerFace(profile.id, style, modifier, size, flip)
-}
-
 /** [McPlayerFace] for node trees, with a corner [radius] in place of a shape */
 @Composable
 // public API; reordering the parameters would break positional callers
@@ -907,18 +883,4 @@ private fun NodeFace(
         }
     }
     NodeCanvas(modifier.size(size, size), onDraw = onDraw)
-}
-
-@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
-@Composable
-// public API; reordering the parameters would break positional callers
-@Suppress("ComposableParamOrder")
-fun NodeMcPlayerFace(
-    id: UUID?,
-    style: McHeadStyle,
-    size: Float = 16f,
-    modifier: PolyModifier = PolyModifier,
-    flip: Boolean = false,
-) {
-    NodeMcPlayerFace(id, style, size, modifier, flip)
 }

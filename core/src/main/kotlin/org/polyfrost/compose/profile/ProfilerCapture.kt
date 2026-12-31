@@ -1,5 +1,8 @@
 package org.polyfrost.compose.profile
 
+import org.polyfrost.compose.InternalPolyComposeApi
+
+@InternalPolyComposeApi
 public object ProfilerCapture {
     public const val MAX_FRAMES: Int = 36_000
 

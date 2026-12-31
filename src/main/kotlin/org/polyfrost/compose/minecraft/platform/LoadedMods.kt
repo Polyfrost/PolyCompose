@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.platform
 
-object LoadedMods {
+internal object LoadedMods {
     @JvmStatic
     fun isLoaded(id: String): Boolean = Loader.isModLoaded(id)
 

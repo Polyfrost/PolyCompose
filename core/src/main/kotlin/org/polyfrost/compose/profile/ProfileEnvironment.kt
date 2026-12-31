@@ -1,5 +1,8 @@
 package org.polyfrost.compose.profile
 
+import org.polyfrost.compose.InternalPolyComposeApi
+
+@InternalPolyComposeApi
 public object ProfileEnvironment {
     public const val EFFECT_GPU_TIMING_KEY: String = "effectGpuTiming"
 

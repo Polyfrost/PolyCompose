@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 
 @Immutable
 // public API; a sealed interface would break binary compatibility
@@ -46,20 +45,6 @@ public class Backdrop(
     }
 
     public companion object {
-        public fun glass(
-            band: Dp = 12.dp,
-            refraction: Float = 0.5f,
-            blur: Dp = 2.dp,
-            tintAlpha: Float = 0.12f,
-            highlight: Color = Color.White.copy(alpha = 0.3f),
-            fallback: Color = Color.Unspecified,
-        ): Backdrop = Backdrop(
-            BackdropSource.Behind,
-            listOf(Effect.Blur(blur), Effect.Refract(band, refraction), Effect.Tint(Color.Unspecified, tintAlpha), Effect.Highlight(highlight)),
-            sample = true,
-            fallback = fallback,
-        )
-
         public fun liquid(
             variant: LiquidVariant = LiquidVariant.Regular,
             tint: Color = Color.Unspecified,
@@ -68,12 +53,6 @@ public class Backdrop(
             BackdropSource.Behind,
             listOf(Effect.Liquid(variant = variant, tint = tint)),
             sample = variant == LiquidVariant.Regular,
-            fallback = fallback,
-        )
-
-        public fun frosted(tint: Color = Color.Unspecified, tintAlpha: Float = 0f, fallback: Color = Color.Unspecified): Backdrop = Backdrop(
-            BackdropSource.GameFrame,
-            if (tintAlpha > 0f) listOf(Effect.Tint(tint, tintAlpha)) else emptyList(),
             fallback = fallback,
         )
     }

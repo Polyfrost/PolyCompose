@@ -1,5 +1,7 @@
 package org.polyfrost.compose.minecraft.render.gl
 
+import org.polyfrost.compose.InternalPolyComposeApi
+
 //? if >= 1.21.5 {
 import com.mojang.renderpearl.backend.opengl.GlStateManager
 //?}
@@ -91,6 +93,7 @@ import org.lwjgl.opengl.GL21
 import org.lwjgl.opengl.GL30
 *///?}
 
+@InternalPolyComposeApi
 fun resyncTextureBindCache() {
     //? if >= 26.4 {
     val backend = (RenderSystem.getDevice() as FrontendGpuDevice).backend as? GlDevice ?: return
@@ -115,10 +118,8 @@ fun resyncTextureBindCache() {
     *///?}
 }
 
+@InternalPolyComposeApi
 class StoredGLState(val exact: Boolean = false) {
-    @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
-    constructor(glVersion: Int) : this()
-
     private var depth = 0
 
     fun capture() {
@@ -128,16 +129,6 @@ class StoredGLState(val exact: Boolean = false) {
     fun restore() {
         if (--depth == 0) load()
     }
-
-    //? if > 1.8.9 {
-    @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
-    @JvmName("capture")
-    fun captureState(): StoredGLState = apply { capture() }
-
-    @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
-    @JvmName("restore")
-    fun restoreState(): StoredGLState = apply { restore() }
-    //?}
 
     fun restored(block: () -> Unit) {
         if (depth != 1) return block()

@@ -95,7 +95,7 @@ internal class SceneWheel(options: ComposeOptions, kind: SceneKind) : ScrollConf
                     carry = Offset.Zero
                     scrollDirect(scene, anchor, carried)
                     val now = pointer()
-                    if (now != anchor) scene.sendPointerEvent(PointerEventType.Move, now)
+                    if (now != anchor) scene.sendPointer(PointerEventType.Move, now)
                 }
             }
         }
@@ -113,7 +113,7 @@ internal class SceneWheel(options: ComposeOptions, kind: SceneKind) : ScrollConf
         private const val WINDOWS_DIVISOR = 20f
 
         fun send(scene: ComposeScene, position: Offset, delta: Offset, precise: Boolean): PointerEventResult =
-            scene.sendPointerEvent(
+            scene.sendPointer(
                 PointerEventType.Scroll,
                 position,
                 scrollDelta = delta,
@@ -121,6 +121,6 @@ internal class SceneWheel(options: ComposeOptions, kind: SceneKind) : ScrollConf
             )
 
         fun scrollDirect(scene: ComposeScene, position: Offset, dp: Offset): PointerEventResult =
-            scene.sendPointerEvent(PointerEventType.Scroll, position, scrollDelta = dp, nativeEvent = WheelInput.Direct)
+            scene.sendPointer(PointerEventType.Scroll, position, scrollDelta = dp, nativeEvent = WheelInput.Direct)
     }
 }

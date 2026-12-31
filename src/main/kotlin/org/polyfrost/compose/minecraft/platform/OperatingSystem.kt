@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.platform
 
-object OperatingSystem {
+internal object OperatingSystem {
     private val name: String = runCatching { System.getProperty("os.name") }.getOrNull().orEmpty()
 
     @JvmStatic

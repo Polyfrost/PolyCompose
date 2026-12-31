@@ -21,7 +21,7 @@ import com.mojang.renderpearl.api.GpuFormat
 //?}
 
 // like Argentum, a size only gets an atlas once wanted for SETTLE_TICKS ticks, so short scale animations don't make one
-class GuiItemSlotSizes<H : Any>(private val create: (Int) -> H, private val release: (H) -> Unit) {
+internal class GuiItemSlotSizes<H : Any>(private val create: (Int) -> H, private val release: (H) -> Unit) {
     class Size<H : Any> internal constructor(val slotSize: Int) {
         var holder: H? = null
             internal set

@@ -17,7 +17,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.savedstate.compose.LocalSavedStateRegistryOwner
 import org.polyfrost.compose.minecraft.canvas.InlineCanvasSurface
+import org.polyfrost.compose.minecraft.screen.SceneBack
 import org.polyfrost.compose.minecraft.screen.sceneDensity
 import org.polyfrost.compose.profile.FrameProfiler
 import org.polyfrost.compose.profile.ProfileHost
@@ -36,6 +41,7 @@ internal class HudSlot(val layer: HudLayer, val seq: Int) {
     var shown by mutableStateOf(false)
     var order by mutableIntStateOf(layer.order)
     var density by mutableFloatStateOf(1f)
+    var back by mutableStateOf(SceneBack(layer.owner))
 
     var requestedFrame = Long.MIN_VALUE
     var attached = false
@@ -135,7 +141,16 @@ internal class HudSlot(val layer: HudLayer, val seq: Int) {
     // the slot applies its own layout modifier, so callers have none to pass
     @Suppress("ModifierMissing")
     fun Host() {
-        CompositionLocalProvider(LocalDensity provides Density(density), LocalTickActivity provides tickActivity) {
+        val back = back
+        CompositionLocalProvider(
+            LocalDensity provides Density(density),
+            LocalTickActivity provides tickActivity,
+            LocalNavigationEventDispatcherOwner provides back,
+            LocalLifecycleOwner provides back.lifecycleOwner,
+            LocalViewModelStoreOwner provides back.owner.viewModelStoreOwner,
+            LocalSavedStateRegistryOwner provides back.savedStateRegistryOwner,
+            back.owner.savedValues(),
+        ) {
             Layout(content = { layer.LayerContent() }, modifier = modifier, measurePolicy = measurePolicy)
         }
     }

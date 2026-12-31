@@ -1,5 +1,6 @@
 package org.polyfrost.compose.profile
 
+import org.polyfrost.compose.InternalPolyComposeApi
 import java.io.OutputStream
 import java.io.OutputStreamWriter
 import java.io.Writer
@@ -7,6 +8,7 @@ import java.nio.CharBuffer
 import java.time.Instant
 import java.util.Locale
 
+@InternalPolyComposeApi
 public object ProfileExport {
     private const val PID_CPU = 1
     private const val PID_GPU = 2

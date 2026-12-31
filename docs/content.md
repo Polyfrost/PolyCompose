@@ -14,7 +14,7 @@ McSprite("textures/block/stone.png", size = 32.dp)
 - `McGuiSprite` draws a GUI sprite and follows the sprite's own nine-slice or tiling rules, so panels and bars stretch the way vanilla stretches them
 - `McSprite` takes a texture path, GUI sprite or block atlas sprite (`kind`), and can draw part of it with `region`
 
-Each of these has a `Node` version (`NodeMcItemIcon` and so on) for code built on PolyCompose's node API.
+Each of these has a `Node` version (`NodeMcItemIcon` and so on) for code built on PolyCompose's node API. The node API is a small separate toolkit for HUDs. In 3.3.0 it comes with PolyCompose, so you don't have to add anything. From the next release it has its own artifact. The mod jar still contains it, so add it as `compileOnly("org.polyfrost:polycompose-nodes:<version>")`.
 
 ## Entity and player previews
 
@@ -60,6 +60,6 @@ Pass your mod's class loader as the owner when you add images to the cache yours
 
 ## Chroma and emoji
 
-`Modifier.chromaBackground()` and `Modifier.chromaBorder(2.dp)` give you the cycling rainbow look. `Modifier.outerBorder(1.dp, color, shape)` draws a border around the outside of a shape instead of over its edge, so it covers none of the content. `chromaBrush()` works anywhere Compose takes a `Brush`, text included.
+`PolyColor.toComposeBrush()` turns a color setting into a `Brush` for backgrounds, borders and text. If the player turned chroma on for that color, the brush cycles through the hues. `Modifier.outerBorder(1.dp, color, shape)` draws a border around the outside of a shape instead of over its edge, so it covers none of the content.
 
 `CustomEmoji.register(source)` adds your own emoji to all PolyCompose text. `EmojiSource.atlas(bitmap, cell) { codepoint -> index }` cuts them out of a sprite sheet. Close the returned `AutoCloseable` to remove them again.

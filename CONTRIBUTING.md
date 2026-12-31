@@ -22,3 +22,15 @@ fix: keep the menu open after resizing the window
 chore(deps): bump Gradle to 9.2
 feat!: rename the config file
 ```
+
+## Public API
+
+`core/api`, `nodes/api` and `api` list everything other mods can call. `api` has one file per Minecraft version and loader. The build fails when your change doesn't match these files.
+
+If you meant to change the API, update all of them and commit the result:
+
+```
+./gradlew updateKotlinAbi
+```
+
+Things that only PolyCompose needs should be `internal`. If another mod already uses one, mark it with `@InternalPolyComposeApi` instead. The lists leave those out.

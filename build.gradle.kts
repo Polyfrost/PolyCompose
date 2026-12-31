@@ -5,6 +5,7 @@ import net.fabricmc.loom.task.NestJarsAction
 import net.neoforged.moddevgradle.dsl.NeoForgeExtension
 import net.neoforged.moddevgradle.tasks.JarJar
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.nio.file.FileSystems
 import java.nio.file.Files
@@ -74,8 +75,10 @@ polyfrost {
 
 configurations.configureEach {
     exclude(group = "org.jetbrains.skiko")
-    exclude(group = "org.jetbrains.compose.ui", module = "ui-skiko")
-    exclude(group = "org.jetbrains.compose.ui", module = "ui-skiko-desktop")
+    if (name != "skikoUi") {
+        exclude(group = "org.jetbrains.compose.ui", module = "ui-skiko")
+        exclude(group = "org.jetbrains.compose.ui", module = "ui-skiko-desktop")
+    }
     if (name != "composeBundle") {
         exclude(group = "org.jetbrains.compose.ui", module = "ui")
         exclude(group = "org.jetbrains.compose.ui", module = "ui-desktop")
@@ -129,13 +132,18 @@ dependencies {
     library(project(":compose-ui"))
     library("org.jetbrains.compose.ui:ui-util-desktop:$compose")
     library("org.jetbrains.compose.ui:ui-backhandler-desktop:$compose")
+    compileOnly("androidx.navigationevent:navigationevent-compose-desktop:1.1.1")
     library("org.jetbrains.androidx.navigation:navigation-compose:${dep("compose_navigation")}")
     library("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:${dep("lifecycle")}")
     library("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:${dep("viewmodel")}")
 
     library(project(":core"))
-    if (!isForgeLike) {
+    if (isForgeLike) {
+        compileOnly(project(":nodes"))
+    } else {
+        implementation(project(":nodes"))
         "include"(project(":core"))
+        "include"(project(":nodes"))
         for (module in twelvemonkeysModules) {
             "include"("com.twelvemonkeys.$module:$twelvemonkeys")
         }
@@ -147,6 +155,10 @@ val composeBundle: Configuration = configurations.create("composeBundle") {
     isTransitive = true
     exclude(group = "org.jetbrains.kotlin")
     exclude(group = "org.jetbrains.androidx.lifecycle")
+    for (module in listOf("navigation-common", "navigation-runtime")) {
+        exclude(group = "org.jetbrains.androidx.navigation", module = module)
+        exclude(group = "org.jetbrains.androidx.navigation", module = "$module-desktop")
+    }
     exclude(group = "org.jetbrains.kotlinx")
     exclude(group = "org.jetbrains", module = "annotations")
     exclude(group = "org.jetbrains.compose.runtime")
@@ -162,7 +174,9 @@ dependencies {
     composeBundle("org.jetbrains.compose.ui:ui-desktop:$compose")
     composeBundle("org.jetbrains.compose.ui:ui-util-desktop:$compose")
     composeBundle("org.jetbrains.compose.ui:ui-backhandler-desktop:$compose")
+    composeBundle("org.jetbrains.compose.components:components-resources-desktop:$compose")
     composeBundle("org.jetbrains.androidx.navigation:navigation-compose:${dep("compose_navigation")}")
+    composeBundle("androidx.navigation:navigation-runtime-desktop:${dep("compose_navigation")}")
     composeBundle("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:${dep("lifecycle")}")
     composeBundle("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:${dep("viewmodel")}")
 }
@@ -264,12 +278,32 @@ fun bundleMergedLibraries() {
     }
     dependencies {
         ownLibraries(project(":core"))
+        ownLibraries(project(":nodes"))
         ownLibraries("org.jetbrains.kotlinx:atomicfu-jvm:${dep("atomicfu")}")
     }
 
     extra["mergedLibraries"] = ownLibraries.elements.zip(composeBundle.elements) { own, compose -> own + compose }
         .zip(supersededBundleJars) { jars, superseded -> jars.filter { it.asFile.name !in superseded } }
     apply(from = rootDir.resolve("gradle/merge-libraries.gradle.kts"))
+
+    val dispatcherClasses = "org/polyfrost/compose/dispatch/"
+    tasks.named("mergeLibraries") {
+        checkNotNull(property("skipped")).withGroovyBuilder { "add"("$dispatcherClasses.*") }
+    }
+    val archives = objects.newInstance<Injected>().archives
+    val dispatcherJar = tasks.register<Jar>("dispatcherJar") {
+        from(ownLibraries.elements.map { jars -> jars.map { archives.zipTree(it) } }) {
+            include("$dispatcherClasses**", "META-INF/services/kotlinx.coroutines.internal.MainDispatcherFactory")
+        }
+        archiveBaseName = "polycompose-dispatcher"
+        archiveClassifier = ""
+        destinationDirectory = layout.buildDirectory.dir(name)
+        manifest.attributes(
+            "FMLModType" to "LIBRARY",
+            "Automatic-Module-Name" to "org.polyfrost.polycompose.dispatcher",
+            "Implementation-Version" to archiveVersion.get(),
+        )
+    }
 
     val mergedJar = files(tasks.named("mergeLibraries"))
     val runLibraries = JarJar.registerWithConfiguration(project, "runLibraries")
@@ -281,8 +315,10 @@ fun bundleMergedLibraries() {
     }
     dependencies {
         runtimeOnly(mergedJar)
+        runtimeOnly(files(dispatcherJar))
         runtimeOnly(files(runLibrariesJar))
         "jarJar"(mergedJar)
+        "jarJar"(files(dispatcherJar))
         for (module in twelvemonkeysModules) {
             for (configuration in listOf("runLibraries", "jarJar")) {
                 configuration("com.twelvemonkeys.$module:$twelvemonkeys") { isTransitive = false }
@@ -307,8 +343,29 @@ if (isForgeLike) {
     }
 }
 
+kotlin {
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation {
+        referenceDumpDir = rootDir.resolve("api")
+        filters.exclude {
+            annotatedWith.add("org.polyfrost.compose.InternalPolyComposeApi")
+            byNames.addAll("org.polyfrost.compose.minecraft.mixin.**", "org.polyfrost.compose.minecraft.PolyCompose*MixinPlugin")
+        }
+    }
+}
+
+tasks.named("checkKotlinAbi") {
+    mustRunAfter("updateKotlinAbi")
+}
+
+tasks.named("check") {
+    dependsOn("checkKotlinAbi")
+}
+
 tasks.withType<KotlinCompile>().configureEach {
+    friendPaths.from(configurations.compileClasspath.map { classpath -> classpath.filter { "/core/build/" in it.invariantSeparatorsPath } })
     compilerOptions {
+        optIn.add("org.polyfrost.compose.InternalPolyComposeApi")
         freeCompilerArgs.addAll(
             "-Xdont-warn-on-error-suppression",
             "-Xwarning-level=CAN_BE_VAL:disabled", // KT-90674

@@ -18,11 +18,9 @@ import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.scene.ComposeScene
+import androidx.lifecycle.Lifecycle
 import com.mojang.blaze3d.platform.InputConstants
 //? if >= 26.3
 import org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode
@@ -38,9 +36,9 @@ import kotlin.math.round
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.compose.InternalPolyComposeApi
 import org.polyfrost.compose.backend.PolyCanvas
 import org.polyfrost.compose.host.BackStack
-import org.polyfrost.compose.effect.PolyGlassLight
 import org.polyfrost.compose.host.ComposeHost
 import org.polyfrost.compose.host.ComposeOptions
 import org.polyfrost.compose.host.FocusRingStyle
@@ -48,8 +46,6 @@ import org.polyfrost.compose.host.HostCallbacks
 import org.polyfrost.compose.host.HostErrors
 import org.polyfrost.compose.host.KeyState
 import org.polyfrost.compose.host.LocalUiOversample
-import org.polyfrost.compose.host.LocalMaxDensity
-import org.polyfrost.compose.host.LocalComposeOptions
 import org.polyfrost.compose.host.SceneKind
 import org.polyfrost.compose.host.InputKind
 import org.polyfrost.compose.host.controller.ControllerButton
@@ -68,9 +64,6 @@ import org.polyfrost.compose.minecraft.compat.controlify.SceneSemantics
 import org.polyfrost.compose.minecraft.compat.controlify.SpatialNavigation
 import org.polyfrost.compose.minecraft.platform.GameKeyRouter
 import org.polyfrost.compose.minecraft.platform.HostEvents
-import org.polyfrost.compose.minecraft.platform.HostUriHandler
-import org.polyfrost.compose.minecraft.platform.SystemClipboard
-import org.polyfrost.compose.minecraft.platform.SystemClipboardManager
 import org.polyfrost.compose.minecraft.platform.McKeys
 import org.polyfrost.compose.minecraft.platform.McScreens
 import org.polyfrost.compose.minecraft.platform.McWindow
@@ -173,6 +166,8 @@ abstract class ComposeScreen(
 
     private var sceneContextOrNull: SceneContext? = null
 
+    private var nextOwner: SceneOwner? = null
+
     private var showing = false
 
     internal val isShowing: Boolean get() = showing
@@ -198,7 +193,7 @@ abstract class ComposeScreen(
     }
 
     private inline fun <T> withScene(input: Boolean = false, block: (ComposeScene) -> T): T? {
-        val handle = sceneHandle ?: return null
+        val handle = sceneHandle?.takeUnless { it.closed } ?: return null
         val scene = liveScene() ?: return null
         val wasShowing = showing
         val outer = busyScene
@@ -243,15 +238,15 @@ abstract class ComposeScreen(
         )
     }
 
-    /** Called on the render thread before a scene that failed is replaced. Calls [onSceneRebuilding] by default. */
-    protected open fun onSceneRebuilding(failure: SceneFailure) {
-        onSceneRebuilding()
-    }
-
-    protected open fun onSceneRebuilding() {}
+    /** Called on the render thread before a scene that failed is replaced. */
+    protected open fun onSceneRebuilding(failure: SceneFailure) {}
 
     private fun ensureScene(): ComposeScene? {
-        if (sceneFailure != null) closeSceneQuietly()
+        if (sceneFailure != null) {
+            val recovered = sceneContextOrNull?.owner?.afterFailure()
+            closeSceneQuietly()
+            nextOwner = recovered
+        }
         sceneHandle?.let { return it.scene }
         if (!ComposeSupport.isAvailable) return null
         val created = try {
@@ -267,6 +262,8 @@ abstract class ComposeScreen(
     }
 
     private fun closeSceneQuietly() {
+        nextOwner?.close {}
+        nextOwner = null
         val handle = sceneHandle ?: return
         val sceneContext = sceneContextOrNull
         sceneHandle = null
@@ -290,6 +287,8 @@ abstract class ComposeScreen(
     }
 
     private fun closeScene(handle: SceneHandle, sceneContext: SceneContext?) {
+        val owner = sceneContext?.owner
+        owner?.destroy()
         try {
             sceneContext?.close()
         } catch (t: Throwable) {
@@ -297,13 +296,33 @@ abstract class ComposeScreen(
         } finally {
             handle.close()
         }
+        owner?.clear()
+    }
+
+    private fun syncLifecycle() {
+        val owner = sceneContextOrNull?.owner ?: return
+        val state = when {
+            showing && coveredBy == null -> Lifecycle.State.RESUMED
+
+            showing -> Lifecycle.State.STARTED
+
+            //? if = 1.8.9
+            //detachedWatch != null -> Lifecycle.State.RESUMED
+            else -> Lifecycle.State.CREATED
+        }
+        try {
+            owner.moveTo(state)
+        } catch (t: Throwable) {
+            poisonScene(SceneFailure(t, duringInput = false))
+        }
     }
 
     private fun createScene(): SceneHandle {
-        val sceneContext = SceneContext({ showing }, { clearsFocusOnOutsideClick }, ::scaledDensity)
+        val sceneContext = SceneContext(options, nextOwner ?: SceneOwner(), { showing }, { clearsFocusOnOutsideClick }, ::scaledDensity)
         val semantics = if (ControllerBridge.tracksSemantics) SceneSemantics() else null
         val handle = SceneHandle.create(semantics?.wrap(sceneContext) ?: sceneContext, options, frames.onInvalidation) { sceneDirty = true }
         sceneContextOrNull = sceneContext
+        nextOwner = null
         controllerSemantics = semantics
         HostCallbacks.call(options, "ComposeOptions.onSceneCreated", Unit) { options.onSceneCreated(this, SceneKind.Screen) }
         return handle
@@ -374,7 +393,7 @@ abstract class ComposeScreen(
         cachedSurfaceScale = -1f
         uiOversample.floatValue = surfaceScale()
 
-        if (!bindContent()) {
+        if (!bindRecoveredContent()) {
             closeWithMessage(options.messages.failedToStart)
             return
         }
@@ -385,9 +404,11 @@ abstract class ComposeScreen(
             heldAtOpen.addAll(heldKeysNow())
             heldButtons.clear()
             mouseHeldAtOpen = mouseButtonsDownNow()
+            consumedKeys.clear()
         }
         showing = true
         sceneContextOrNull?.sync()
+        syncLifecycle()
     }
 
     private fun bindContent(): Boolean {
@@ -398,26 +419,32 @@ abstract class ComposeScreen(
         return true
     }
 
+    private fun bindRecoveredContent(): Boolean {
+        if (bindContent()) return true
+        val failure = sceneFailure ?: return false
+        if (sceneContextOrNull?.owner?.recovered != true) return false
+        onSceneRebuilding(failure)
+        return ensureScene() != null && bindContent()
+    }
+
     private fun setContentOn(scene: ComposeScene) {
-        val probe = checkNotNull(sceneContextOrNull).pointerProbe
+        val sceneContext = checkNotNull(sceneContextOrNull)
+        val probe = sceneContext.pointerProbe
+        val owner = sceneContext.owner
         scene.setContent {
-            // LocalClipboardManager is still provided for code that reads the deprecated local
-            @Suppress("DEPRECATION")
-            CompositionLocalProvider(
-                probe.provided(),
-                LocalClipboardManager provides SystemClipboardManager,
-                LocalClipboard provides SystemClipboard,
-                LocalUriHandler provides HostUriHandler,
-                LocalUiOversample provides uiOversample.floatValue,
-                LocalMaxDensity provides providedMaxDensity(),
-                *wheel.provided(),
-                LocalComposeOptions provides options,
-                LocalTickActivity provides tickActivity,
-                LocalControllerTargets provides actionTargets,
-            ) {
-                val focusManager = LocalFocusManager.current
-                SideEffect { controllerFocus = focusManager }
-                decorate { compose() }
+            ProvideHostLocals(options) {
+                CompositionLocalProvider(
+                    probe.provided(),
+                    owner.savedValues(),
+                    LocalUiOversample provides uiOversample.floatValue,
+                    *wheel.provided(),
+                    LocalTickActivity provides tickActivity,
+                    LocalControllerTargets provides actionTargets,
+                ) {
+                    val focusManager = LocalFocusManager.current
+                    SideEffect { controllerFocus = focusManager }
+                    decorate { compose() }
+                }
             }
         }
     }
@@ -628,12 +655,13 @@ abstract class ComposeScreen(
         *///?}
         showing = false
         sceneContextOrNull?.sync()
+        syncLifecycle()
         ComposeSceneContextImpl.resetPointerIcon()
         wheel.stop()
         releaseHeldInput()
         consumedButtons.clear()
+        if (pointerInside) notifyPointer(null)
         pointerInside = false
-        PolyGlassLight.reset()
         HostCallbacks.call(options, "ComposeOptions.onRemoved", Unit) { options.onRemoved(this) }
         releaseScene()
     }
@@ -646,6 +674,7 @@ abstract class ComposeScreen(
         wheel.stop()
         releaseHeldInput()
         if (coverWatch == null) coverWatch = HostEvents.onClientTick { checkCover() }
+        syncLifecycle()
     }
 
     private var keyboardArea: Rect? = null
@@ -683,7 +712,7 @@ abstract class ComposeScreen(
         val current = McScreens.current()
         if (overlay != null && current === overlay) return
         uncover()
-        if (current !== this && showing) hide()
+        if (current !== this && showing) hide() else syncLifecycle()
     }
 
     private fun isPresented(): Boolean {
@@ -747,7 +776,7 @@ abstract class ComposeScreen(
             if (moved) {
                 lastPointer = pointerPosition
                 hasLastPointer = true
-                withScene(input = true) { it.sendPointerEvent(PointerEventType.Move, pointerPosition) }
+                withScene(input = true) { it.sendPointer(PointerEventType.Move, pointerPosition) }
             }
             if (moved || !pointerInside) trackPointer(pointerPosition)
         } else if (pointerInside) {
@@ -814,11 +843,12 @@ abstract class ComposeScreen(
         sceneRebuilds++
         onSceneRebuilding(failure)
         val rebuilt = ensureScene()
-        if (rebuilt == null || !bindContent()) {
+        if (rebuilt == null || !bindRecoveredContent()) {
             closeSceneQuietly()
             closeWithMessage(ComposeSupport.unavailableReason(options.messages) ?: options.messages.renderError)
             return false
         }
+        syncLifecycle()
         sceneDirty = true
         hasLastPointer = false
         return true
@@ -831,6 +861,15 @@ abstract class ComposeScreen(
     private var detachedRatio = 0f
     private var detachedRevision = -1
     private var detachedFailed = false
+    private var detachedOn = 0L
+    private var detachedWatch: AutoCloseable? = null
+
+    private fun checkDetached() {
+        if (HostEvents.frame - detachedOn <= DETACHED_IDLE_FRAMES || System.nanoTime() - detachedAt < DETACHED_ACTIVITY_NANOS) return
+        detachedWatch?.close()
+        detachedWatch = null
+        syncLifecycle()
+    }
 
     fun drawDetached(fbo: Int, width: Int, height: Int, scale: Float, pointerX: Float, pointerY: Float) {
         cachedSurfaceScale = -1f
@@ -863,16 +902,19 @@ abstract class ComposeScreen(
                 hasLastPointer = true
                 pointerInside = true
                 notifyPointer(position)
-                withScene(input = true) { it.sendPointerEvent(PointerEventType.Move, position) }
+                withScene(input = true) { it.sendPointer(PointerEventType.Move, position) }
             }
         } else if (hasLastPointer) {
             val pointer = lastPointer
             hasLastPointer = false
             pointerInside = false
             notifyPointer(null)
-            withScene(input = true) { it.sendPointerEvent(PointerEventType.Exit, pointer) }
+            withScene(input = true) { it.sendPointer(PointerEventType.Exit, pointer) }
         }
         detachedAt = System.nanoTime()
+        detachedOn = HostEvents.frame
+        if (detachedWatch == null) detachedWatch = HostEvents.onClientTick(::checkDetached)
+        syncLifecycle()
         tickActivity.resume()
         val handle = sceneHandle
         withScene {
@@ -904,13 +946,12 @@ abstract class ComposeScreen(
             notifyPointer(pointer)
         } else if (pointerInside) {
             notifyPointer(null)
-            withScene(input = true) { it.sendPointerEvent(PointerEventType.Exit, pointer) }
+            withScene(input = true) { it.sendPointer(PointerEventType.Exit, pointer) }
         }
         pointerInside = inside
     }
 
     private fun notifyPointer(position: Offset?) {
-        if (position == null) PolyGlassLight.leave() else PolyGlassLight.moveTo(position)
         HostCallbacks.call(options, "ComposeOptions.onPointer", Unit) { options.onPointer(this, position) }
     }
 
@@ -939,7 +980,7 @@ abstract class ComposeScreen(
     private fun drawFocusRing(canvas: PolyCanvas) {
         val rect = withScene { it.focusManager.getFocusRect(false) } ?: return
         if (controllerSemantics?.focusedHidesRing() == true) return
-        val style = HostCallbacks.call(options, "ComposeOptions.focusRing", FocusRingStyle.Default) { options.focusRing }
+        val style = HostCallbacks.call(options, "ComposeOptions.focusRing", FocusRingStyle.Default) { options.focusRing } ?: return
         val density = scaledDensity()
         val stroke = (style.width.value * density).coerceAtLeast(1f)
         val gap = style.gap.value * density
@@ -955,7 +996,8 @@ abstract class ComposeScreen(
         val outset = gap + stroke / 2f
         paint.strokeWidth = stroke
         paint.color = style.color
-        canvas.drawRoundRect(rect.left - outset, rect.top - outset, rect.right + outset, rect.bottom + outset, radius + outset, radius + outset, paint)
+        val outer = if (radius > 0f) radius + outset else 0f
+        canvas.drawRoundRect(rect.left - outset, rect.top - outset, rect.right + outset, rect.bottom + outset, outer, outer, paint)
     }
 
     private fun drawKeyboardPreview(canvas: PolyCanvas) {
@@ -1131,10 +1173,11 @@ abstract class ComposeScreen(
         releaseHeldButtons()
         if (hasLastPointer) {
             val pointer = lastPointer
-            withScene(input = true) { it.sendPointerEvent(PointerEventType.Exit, pointer) }
+            withScene(input = true) { it.sendPointer(PointerEventType.Exit, pointer) }
             hasLastPointer = false
         }
         releaseHeldKeys()
+        consumedKeys.clear()
     }
 
     private fun releaseHeldKeys() {
@@ -1166,7 +1209,7 @@ abstract class ComposeScreen(
             else -> return
         }
         if (type == PointerEventType.Press) wheel.stop()
-        withScene(input = true) { it.sendPointerEvent(type, button = pointerButton, position = pointerPosition()) }
+        withScene(input = true) { it.sendPointer(type, button = pointerButton, position = pointerPosition()) }
     }
 
     private val wheel = SceneWheel(options, SceneKind.Screen)
@@ -1197,7 +1240,7 @@ abstract class ComposeScreen(
         val position = pointerPosition()
         wheel.dispatch(position, sceneDelta, precise) {
             withScene(input = true) {
-                it.sendPointerEvent(PointerEventType.Move, position)
+                it.sendPointer(PointerEventType.Move, position)
                 SceneWheel.send(it, position, sceneDelta, precise)
             }
         }
@@ -1238,16 +1281,16 @@ abstract class ComposeScreen(
         //return handled
     }
 
-    fun Int.ctrlDown() = this and InputConstants.MOD_CONTROL != 0
+    private fun Int.ctrlDown() = this and InputConstants.MOD_CONTROL != 0
 
     //? if >= 1.21.9 || = 1.8.9 {
-    fun Int.shiftDown() = this and InputConstants.MOD_SHIFT != 0
-    fun Int.altDown() = this and InputConstants.MOD_ALT != 0
-    fun Int.superDown() = this and InputConstants.MOD_SUPER != 0
+    private fun Int.shiftDown() = this and InputConstants.MOD_SHIFT != 0
+    private fun Int.altDown() = this and InputConstants.MOD_ALT != 0
+    private fun Int.superDown() = this and InputConstants.MOD_SUPER != 0
     //?} else {
-    /*fun Int.shiftDown() = this and GLFW.GLFW_MOD_SHIFT != 0
-    fun Int.altDown() = this and GLFW.GLFW_MOD_ALT != 0
-    fun Int.superDown() = this and GLFW.GLFW_MOD_SUPER != 0
+    /*private fun Int.shiftDown() = this and GLFW.GLFW_MOD_SHIFT != 0
+    private fun Int.altDown() = this and GLFW.GLFW_MOD_ALT != 0
+    private fun Int.superDown() = this and GLFW.GLFW_MOD_SUPER != 0
     *///?}
 
     protected open fun handleKeyPressed(key: Int, modifiers: Int): Boolean = false
@@ -1349,7 +1392,7 @@ abstract class ComposeScreen(
         } else {
             tapReady = false
         }
-        val handled = !consumedKeys.remove(bindingKey) && sendKeyReleasedEvent(bindingKey, shortcutKey, modifiers)
+        val handled = releaseKey(bindingKey, shortcutKey, modifiers)
         //? if >= 1.21.10 {
         return handled || super.keyReleased(event)
         //?} elif > 1.8.9 {
@@ -1372,6 +1415,7 @@ abstract class ComposeScreen(
     private fun dispatchKeyPressed(bindingKey: Int, shortcutKey: Int, modifiers: Int): Boolean {
         if (bindingKey in navigationKeys) reportInputKind(if (Controllers.isDispatching) InputKind.Controller else InputKind.Keyboard)
         if (bindingKey == InputConstants.KEY_ESCAPE) {
+            if (bindingKey in consumedKeys) return true
             if (HostCallbacks.call(options, "ComposeOptions.consumeEscape", false) { options.consumeEscape(this) }) {
                 consumedKeys += bindingKey
                 return true
@@ -1381,7 +1425,7 @@ abstract class ComposeScreen(
                 return true
             }
             if (sendKeyPressedEvent(bindingKey, shortcutKey, modifiers)) return true
-            if (BackStack.closeTop() || handleKeyPressed(bindingKey, modifiers)) {
+            if (sceneBack() || BackStack.closeTop() || handleKeyPressed(bindingKey, modifiers)) {
                 consumedKeys += bindingKey
                 return true
             }
@@ -1398,6 +1442,17 @@ abstract class ComposeScreen(
             return true
         }
         return false
+    }
+
+    private fun releaseKey(bindingKey: Int, shortcutKey: Int, modifiers: Int): Boolean {
+        val consumed = consumedKeys.remove(bindingKey)
+        if (consumed && bindingKey !in sentKeys) return false
+        return sendKeyReleasedEvent(bindingKey, shortcutKey, modifiers)
+    }
+
+    private fun sceneBack(): Boolean {
+        val back = sceneContextOrNull?.back ?: return false
+        return withScene(input = true) { back.dispatch() } ?: false
     }
 
     private fun sendKeyPressedEvent(bindingKey: Int, shortcutKey: Int, modifiers: Int): Boolean =
@@ -1451,7 +1506,7 @@ abstract class ComposeScreen(
         return sendKeyEventSafely {
             ComposeKeyEvent(
                 key = Key(KeyEvent.VK_UNDEFINED),
-                type = KeyEventType.KeyDown,
+                type = KeyEventType.Unknown,
                 codePoint = codePoint,
                 isCtrlPressed = modifiers.ctrlDown(),
                 isShiftPressed = modifiers.shiftDown(),
@@ -1518,7 +1573,7 @@ abstract class ComposeScreen(
         val shortcut = controllerShortcut(key)
         return Controllers.dispatching {
             if (pressed) dispatchKeyPressed(key, shortcut, modifiers)
-            else !consumedKeys.remove(key) && sendKeyReleasedEvent(key, shortcut, modifiers)
+            else releaseKey(key, shortcut, modifiers)
         }
     }
 
@@ -1708,9 +1763,9 @@ abstract class ComposeScreen(
         val anchor = withScene { it.focusManager.getFocusRect(false)?.let(::visibleCenter) } ?: pointer
         withScene(input = true) {
             Controllers.dispatching {
-                it.sendPointerEvent(PointerEventType.Move, anchor)
+                it.sendPointer(PointerEventType.Move, anchor)
                 SceneWheel.scrollDirect(it, anchor, delta)
-                if (anchor != pointer) it.sendPointerEvent(PointerEventType.Move, pointer)
+                if (anchor != pointer) it.sendPointer(PointerEventType.Move, pointer)
             }
         }
     }
@@ -1732,10 +1787,12 @@ abstract class ComposeScreen(
     internal val guiUnitsPerScenePixel: Float
         get() = width.toFloat() / McWindow.windowWidth().coerceAtLeast(1)
 
-    fun `controlify$collectSnapPoints`(consumer: Consumer<Any?>) {
+    @JvmName("controlify\$collectSnapPoints")
+    internal fun collectSnapPoints(consumer: Consumer<Any?>) {
         ControllerBridge.collectSnapPoints(this, consumer)
     }
 
+    @InternalPolyComposeApi
     var testPointer: Offset? = null
 
     protected fun pointerPosition(): Offset {
@@ -1763,6 +1820,9 @@ abstract class ComposeScreen(
 
         const val DETACHED_ACTIVITY_NANOS = 250_000_000L
 
+        //? if = 1.8.9
+        //const val DETACHED_IDLE_FRAMES = 5L
+
         const val MAX_FOCUS_TRAIL = 32
 
         const val PENDING_SPATIAL_TICKS = 8
@@ -1789,6 +1849,7 @@ private val maxDensityState = mutableFloatStateOf(Float.POSITIVE_INFINITY)
 
 internal fun providedMaxDensity(): Float = maxDensityState.floatValue
 
+@InternalPolyComposeApi
 fun sceneDensity(): Float {
     val cache = SceneDensityCache
     val windowW = McWindow.windowWidth()
@@ -1853,7 +1914,7 @@ internal object RawScroll {
     *///?}
 }
 
-object RawKeys {
+internal object RawKeys {
     private val down = HashSet<Int>()
 
     @JvmStatic

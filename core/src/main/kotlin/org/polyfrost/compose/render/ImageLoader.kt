@@ -69,10 +69,12 @@ public object ImageLoader {
     @JvmStatic
     @Volatile
     public var maxDownloadBytes: Long = 16L * 1024 * 1024
+        internal set
 
     @JvmStatic
     @Volatile
     public var maxImagePixels: Long = 4096L * 4096L
+        internal set
 
     private val executor: ExecutorService by lazy { newPool("PolyCompose Images", WORKERS) }
 
@@ -308,17 +310,6 @@ public object ImageLoader {
 
     public fun evictKey(owner: ClassLoader, key: String) {
         custom.remove(CustomKey(owner, key))
-    }
-
-    @Deprecated("Clears every mod's images. Use clear(owner) to clear only your own.", ReplaceWith("clear(owner)"))
-    public fun clear() {
-        custom.clear()
-        synchronized(loaded) {
-            generation++
-            loaded.clear()
-            inFlight.clear()
-            loadedBytes = 0L
-        }
     }
 
     public fun clear(owner: ClassLoader) {

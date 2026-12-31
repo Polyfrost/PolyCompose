@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import org.polyfrost.compose.host.LocalComposeOptions
 import org.polyfrost.compose.render.PolyEffect
 import kotlin.math.max
 import kotlin.math.min
@@ -35,8 +36,9 @@ import kotlin.math.min
 public fun LiquidGlassGroup(spacing: Dp = 0.dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val group = remember { LiquidGroup() }
     group.spacing = with(LocalDensity.current) { spacing.toPx() }
-    LaunchedEffect(group) {
-        group.adaptation.track({ group.minDimDp }, { group.clear }, { group.members.isNotEmpty() })
+    val options = LocalComposeOptions.current
+    LaunchedEffect(group, options) {
+        group.adaptation.track({ group.minDimDp }, { group.clear }, { group.members.isNotEmpty() }, { LiquidSettings.of(options) })
     }
     Box(modifier.onPlaced { group.place(it) }) {
         Spacer(Modifier.matchParentSize().graphicsLayer {}.drawBehind { group.draw(this) })
@@ -216,9 +218,9 @@ internal class LiquidGroup {
         out.glowY = atY[glow] + g.glowY
         out.glowRadius = g.glowRadius
         out.glowStrength = g.glowStrength
-        out.draw(scope, Color.Unspecified, 1f)
+        out.draw(scope, Color.Unspecified, 1f, lead.state.settings)
     }
 
     private fun sameMaterial(a: LiquidMember, b: LiquidMember): Boolean =
-        a === b || (a.variant == b.variant && a.tint == b.tint && a.dim == b.dim)
+        a === b || (a.variant == b.variant && a.tint == b.tint && a.dim == b.dim && a.state.settings == b.state.settings)
 }

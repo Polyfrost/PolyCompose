@@ -6,7 +6,7 @@ package org.polyfrost.compose.minecraft.platform
 import net.minecraft.client.Minecraft
 //?}
 
-object TextInput {
+internal object TextInput {
     @JvmStatic
     fun start(owner: Any) {
         //? if = 1.8.9 {

@@ -17,7 +17,7 @@ import net.minecraft.client.gui.navigation.ScreenRectangle
 /*import org.polyfrost.compose.minecraft.platform.HostEvents
 *///?}
 
-object GuiDrawCount {
+internal object GuiDrawCount {
     @JvmField
     var value = 0L
 

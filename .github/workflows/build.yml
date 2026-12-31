@@ -8,7 +8,7 @@ on:
       - 'LICENSE'
       - '.gitignore'
   pull_request:
-    branches: '*'
+    branches: '**'
     paths-ignore:
       - 'README.md'
       - 'LICENSE'
@@ -86,13 +86,15 @@ jobs:
         run: ./gradlew :writeProblemMatcher --console=plain
 
       - name: Check and build
-        run: ./gradlew --continue :core:polyCheckNode :core:build :compose-ui:build
+        run: ./gradlew --continue :core:polyCheckNode :core:build :nodes:polyCheckNode :nodes:build :compose-ui:build
 
       - name: Upload core jars
         uses: actions/upload-artifact@v7
         with:
           name: polycompose-core
-          path: core/build/libs/*.jar
+          path: |
+            core/build/libs/*.jar
+            nodes/build/libs/*.jar
           if-no-files-found: error
 
   node:

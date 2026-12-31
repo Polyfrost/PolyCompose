@@ -4,7 +4,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.semantics
-import org.jetbrains.annotations.ApiStatus
 
 public enum class ControllerAxes {
     Horizontal,
@@ -22,14 +21,11 @@ public enum class ControllerAxes {
     }
 }
 
-@ApiStatus.Internal
-public val ControllerArrowsKey: SemanticsPropertyKey<ControllerAxes> = SemanticsPropertyKey("ControllerArrows")
+internal val ControllerArrowsKey: SemanticsPropertyKey<ControllerAxes> = SemanticsPropertyKey("ControllerArrows")
 
-@ApiStatus.Internal
-public val HidesFocusRingKey: SemanticsPropertyKey<Unit> = SemanticsPropertyKey("HidesFocusRing")
+internal val HidesFocusRingKey: SemanticsPropertyKey<Unit> = SemanticsPropertyKey("HidesFocusRing")
 
-@ApiStatus.Internal
-public val FocusScopeKey: SemanticsPropertyKey<Unit> = SemanticsPropertyKey("ControllerFocusScope")
+internal val FocusScopeKey: SemanticsPropertyKey<Unit> = SemanticsPropertyKey("ControllerFocusScope")
 
 public fun Modifier.controllerFocusScope(enabled: Boolean = true): Modifier =
     if (enabled) semantics { this[FocusScopeKey] = Unit } else this

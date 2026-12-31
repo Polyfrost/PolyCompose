@@ -11,7 +11,7 @@ package org.polyfrost.compose.minecraft
 @Mod("polycompose", dist = [Dist.CLIENT])
 ^///?} else
 @Mod("polycompose")
-class PolyComposeMod {
+internal class PolyComposeMod {
     init {
         //? if forge
         //if (FMLEnvironment.dist.isClient)

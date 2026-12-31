@@ -1,8 +1,11 @@
 package org.polyfrost.compose.minecraft.render
 
 import com.mojang.blaze3d.pipeline.RenderTarget
+import org.polyfrost.compose.InternalPolyComposeApi
 
+@InternalPolyComposeApi
 object GuiTargetRedirect {
+    @InternalPolyComposeApi
     fun interface ScissorTransform {
         fun map(left: Int, top: Int, right: Int, bottom: Int): IntArray
     }

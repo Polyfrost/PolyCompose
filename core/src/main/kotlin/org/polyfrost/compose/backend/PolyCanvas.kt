@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSimple
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Canvas
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.StampedPathEffectStyle
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -35,9 +37,11 @@ import androidx.compose.ui.graphics.platform.PlatformShader
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import org.polyfrost.compose.InternalPolyComposeApi
 import org.polyfrost.compose.render.ChromaShader
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.compose.render.PolyEffect
 import org.polyfrost.compose.render.PolyEffectChain
 import org.polyfrost.compose.render.PolyFade
 import org.polyfrost.compose.render.PolyGradient
@@ -45,20 +49,27 @@ import org.polyfrost.compose.render.PolyImageFill
 import org.polyfrost.compose.render.PolyPath
 import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.render.PolyShadow
+import org.polyfrost.compose.render.PolyTessellator
 import org.polyfrost.compose.render.RenderContext
+import org.polyfrost.compose.render.canBlend
 import org.polyfrost.compose.render.placeBlur
+import org.polyfrost.compose.render.zeroSourceKeepsDst
 import org.polyfrost.compose.skiko.colorFilterEffect
 import java.util.WeakHashMap
 import java.util.function.IntSupplier
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.math.sqrt
 import org.polyfrost.compose.render.FilterQuality as PolyFilterQuality
 
+@InternalPolyComposeApi
 public interface PolyDrawCanvas : Canvas {
     public fun polyOp(op: (PolyCanvas) -> Unit)
 }
@@ -288,6 +299,10 @@ private fun Paint.masks() = blendMode == BlendMode.DstIn || blendMode == BlendMo
 private const val BLEND_IMAGE = 0
 private const val BLEND_STROKE = 1
 private const val BLEND_FILL = 2
+private const val BLEND_EXACT = 3
+private const val BLEND_MESH = 4
+
+private const val MASK_EDGE = 0.01f
 
 internal fun blendOf(mode: BlendMode): Int = when (mode) {
     BlendMode.SrcOver -> PolyRenderer.BLEND_SRC_OVER
@@ -311,8 +326,9 @@ internal fun layerBlendOf(mode: BlendMode): Int = if (mode == BlendMode.Clear) P
 internal fun layerAlphaOf(mode: BlendMode, alpha: Float): Float = if (mode == BlendMode.Clear || mode == BlendMode.Dst) 0f else alpha
 
 internal fun isPortableBlend(mode: BlendMode): Boolean = when (mode) {
-    BlendMode.SrcOver, BlendMode.Clear, BlendMode.Dst, BlendMode.Src, BlendMode.DstOut, BlendMode.DstIn, BlendMode.Plus -> true
-    else -> false
+    BlendMode.SrcOver, BlendMode.Dst -> true
+    BlendMode.Clear -> PolyCompose.screenBlending
+    else -> PolyCompose.screenBlending && blendOf(mode) >= 0
 }
 
 private fun PolyPaint.solid(alpha: Float): PolyPaint = copy().also {
@@ -321,8 +337,134 @@ private fun PolyPaint.solid(alpha: Float): PolyPaint = copy().also {
     it.colorFilter = null
 }
 
-private class MaskOp(val fade: PolyFade) : (PolyCanvas) -> Unit {
-    override fun invoke(c: PolyCanvas) = c.renderer.restore()
+private fun PolyPaint.isOpaque(): Boolean {
+    val s = shader?.platformShader ?: return argb() ushr 24 == 255
+    return colorFilter == null && alpha >= 1f && s is GradientShader && s.tile != TileMode.Decal && s.brush.colors.all { it.argb ushr 24 == 255 }
+}
+
+private fun PolyPaint.recolored(map: (Int) -> Int): PolyPaint {
+    val s = shader?.platformShader
+    val filter = colorFilter?.let { PolyPaint.filterPlatform(it) }
+    val a = alpha
+    return copy().also {
+        it.colorFilter = null
+        if (s == null) {
+            it.color = Color(map(argb()))
+        } else {
+            it.color = Color.Black
+            it.shader = Shader(s.mapped { c -> map(PolyPaint.filtered(filter, c).let { v -> ((v ushr 24) * a).roundToInt() shl 24 or (v and 0xFFFFFF) }) })
+        }
+    }
+}
+
+private fun PolyPaint.opaque(): PolyPaint = recolored { it or -0x1000000 }
+
+private fun PolyPaint.inverse(): PolyPaint = recolored { 255 - (it ushr 24) shl 24 }
+
+private class Passes(val modes: IntArray, val paints: List<PolyPaint>)
+
+private abstract class StateOp : (PolyCanvas) -> Unit {
+    open fun local(): FloatArray? = null
+}
+
+private object SaveOp : StateOp() {
+    override fun invoke(c: PolyCanvas) = c.save()
+}
+
+private object RestoreOp : StateOp() {
+    override fun invoke(c: PolyCanvas) = c.restore()
+}
+
+private class SaveLayerOp(private val bounds: Rect, private val paint: PolyPaint) : StateOp() {
+    override fun invoke(c: PolyCanvas) = c.saveLayer(bounds, paint)
+}
+
+private class TranslateOp(private val dx: Float, private val dy: Float) : StateOp() {
+    override fun local() = floatArrayOf(1f, 0f, 0f, 1f, dx, dy)
+    override fun invoke(c: PolyCanvas) = c.translate(dx, dy)
+}
+
+private class ScaleOp(private val sx: Float, private val sy: Float) : StateOp() {
+    override fun local() = floatArrayOf(sx, 0f, 0f, sy, 0f, 0f)
+    override fun invoke(c: PolyCanvas) = c.scale(sx, sy)
+}
+
+private class RotateOp(private val degrees: Float) : StateOp() {
+    override fun local(): FloatArray {
+        val a = Math.toRadians(degrees.toDouble())
+        val cs = cos(a).toFloat()
+        val sn = sin(a).toFloat()
+        return floatArrayOf(cs, -sn, sn, cs, 0f, 0f)
+    }
+    override fun invoke(c: PolyCanvas) = c.rotate(degrees)
+}
+
+private class SkewOp(private val sx: Float, private val sy: Float) : StateOp() {
+    override fun local() = floatArrayOf(1f, sx, sy, 1f, 0f, 0f)
+    override fun invoke(c: PolyCanvas) = c.skew(sx, sy)
+}
+
+private class ConcatOp(private val matrix: Matrix) : StateOp() {
+    override fun local() = affineOf(matrix)
+    override fun invoke(c: PolyCanvas) = c.concat(matrix)
+}
+
+private abstract class ClipOpBase : StateOp()
+
+private class ClipRectOp(private val l: Float, private val t: Float, private val r: Float, private val b: Float, private val op: ClipOp) : ClipOpBase() {
+    override fun invoke(c: PolyCanvas) = c.clipRect(l, t, r, b, op)
+}
+
+private class ClipPathOp(private val path: Path, private val op: ClipOp) : ClipOpBase() {
+    override fun invoke(c: PolyCanvas) = c.clipPath(path, op)
+}
+
+private class RectOp(private val l: Float, private val t: Float, private val r: Float, private val b: Float, val paint: PolyPaint) : (PolyCanvas) -> Unit {
+    override fun invoke(c: PolyCanvas) = c.drawRect(l, t, r, b, paint)
+}
+
+private class ImageOp(
+    private val image: ImageBitmap,
+    private val srcOffset: IntOffset,
+    private val srcSize: IntSize,
+    private val dstOffset: IntOffset,
+    private val dstSize: IntSize,
+    val paint: PolyPaint,
+) : (PolyCanvas) -> Unit {
+    override fun invoke(c: PolyCanvas) = c.drawImageRect(image, srcOffset, srcSize, dstOffset, dstSize, paint)
+}
+
+private class MaskOp(val fade: PolyFade, val l: Float, val t: Float, val r: Float, val b: Float, val paint: PolyPaint) : (PolyCanvas) -> Unit {
+    override fun invoke(c: PolyCanvas) = c.drawRect(l, t, r, b, paint)
+}
+
+private class Lifted(val at: Int, val from: Int, val fade: PolyFade, private val scope: List<StateOp>) {
+    fun end(c: PolyCanvas) {
+        c.renderer.restore()
+        for (i in scope.indices) if (scope[i] === SaveOp) c.renderer.restore()
+        for (i in scope.indices) scope[i](c)
+    }
+}
+
+private fun PolyFade.placed(m: FloatArray, box: Rect?): PolyFade {
+    val turned = if (vertical) abs(m[1]) > abs(m[3]) else abs(m[2]) > abs(m[0])
+    val out = vertical != turned
+    val s = if (vertical) (if (out) m[3] else m[1]) else (if (out) m[2] else m[0])
+    val o = if (out) m[5] else m[4]
+    val at = FloatArray(stops.size) { stops[it] * s + o }
+    val moved = if (s >= 0f) PolyFade(out, at, alphas, colors) else PolyFade(out, at.reversedArray(), alphas.reversedArray(), colors?.reversedArray())
+    if (box == null) return moved
+    val lo = if (out) box.top else box.left
+    val hi = if (out) box.bottom else box.right
+    val inner = moved.stops.filter { it > lo && it < hi }
+    val pos = floatArrayOf(lo - MASK_EDGE, lo) + inner + floatArrayOf(hi, hi + MASK_EDGE)
+    val last = pos.lastIndex
+    return PolyFade(
+        out,
+        pos,
+        FloatArray(pos.size) { if (it == 0 || it == last) 1f else moved.alphaAt(pos[it]) },
+        moved.colors?.let { IntArray(pos.size) { i -> if (i == 0 || i == last) 0xFFFFFF else moved.colorAt(pos[i]) and 0xFFFFFF } },
+    )
 }
 
 internal class DynamicOp(val block: (RenderContext) -> Unit) : (PolyCanvas) -> Unit {
@@ -366,6 +508,7 @@ public class PolyCanvas(public val renderer: PolyRenderer) : PolyDrawCanvas {
         val mode = layerBlendOf(paint.blendMode)
         val alpha = layerAlphaOf(paint.blendMode, paint.alpha)
         val finite = bounds.isFinite
+        if (finite && !zeroSourceKeepsDst(mode)) (r as? PolyTessellator)?.coverNext { it.clipRect(bounds.left, bounds.top, bounds.width, bounds.height) }
         val chain = if (finite && r.effectSupport() and PolyRenderer.EFFECT_LAYER != 0) paint.colorFilter?.let(::filterChain) else null
         if (chain != null) r.saveLayerEffect(bounds.left, bounds.top, bounds.width, bounds.height, 0f, chain, alpha, mode)
         else r.saveLayerBlend(alpha, mode)
@@ -604,14 +747,49 @@ public class PolyCanvas(public val renderer: PolyRenderer) : PolyDrawCanvas {
         return true
     }
 
-    override fun drawRect(left: Float, top: Float, right: Float, bottom: Float, paint: Paint): Unit =
-        blended(paint, kindOf(paint)) { shape(left, top, right - left, bottom - top, 0f, it) }
+    override fun drawRect(left: Float, top: Float, right: Float, bottom: Float, paint: Paint): Unit = shaped(left, top, right - left, bottom - top, 0f, paint)
+
+    private fun shaped(x: Float, y: Float, w: Float, h: Float, radius: Float, paint: Paint) {
+        val p = paint as PolyPaint
+        if (p.blur > 0f && (p.style == PaintingStyle.Stroke || p.shader != null)) {
+            return softened(p, Rect(x, y, x + w, y + h).inflate(strokeReach(p))) { shaped(x, y, w, h, radius, it) }
+        }
+        val exact = p.blendMode != BlendMode.SrcOver && p.blur <= 0f && radius <= 0f && p.style == PaintingStyle.Fill && (r as? PolyTessellator)?.fillsWholePixels(x, y, w, h) == true
+        blended(p, if (exact) BLEND_EXACT else kindOf(p)) { shape(x, y, w, h, radius, it) }
+    }
+
+    private fun strokeReach(p: PolyPaint): Float = if (p.style == PaintingStyle.Stroke) strokeWidthOf(p) else 0f
+
+    private fun softened(p: PolyPaint, box: Rect, draw: (PolyPaint) -> Unit) {
+        if (p.blendMode == BlendMode.Dst) return
+        if (r.effectSupport() and PolyRenderer.EFFECT_LAYER == 0) return draw(p.copy().also { it.blur = 0f })
+        val chain = PolyEffectChain(listOf(PolyEffect.Blur(p.blur, false)))
+        val passes = softPasses(p) ?: Passes(intArrayOf(layerBlendOf(p.blendMode)), listOf(p))
+        for (i in passes.paints.indices) {
+            val sharp = passes.paints[i].copy().also {
+                it.blur = 0f
+                it.blendMode = BlendMode.SrcOver
+            }
+            r.saveLayerEffect(box.left, box.top, box.width, box.height, 0f, chain, 1f, passes.modes[i])
+            draw(sharp)
+            r.restore()
+        }
+    }
+
+    private fun softPasses(p: PolyPaint): Passes? = when {
+        p.blendMode == BlendMode.Clear -> Passes(intArrayOf(PolyRenderer.BLEND_DST_OUT), listOf(p.solid(1f)))
+
+        p.blendMode == BlendMode.Src && r.canBlend(PolyRenderer.BLEND_DST_OUT) && r.canBlend(PolyRenderer.BLEND_PLUS) ->
+            Passes(intArrayOf(PolyRenderer.BLEND_DST_OUT, PolyRenderer.BLEND_PLUS), listOf(p.solid(1f), p))
+
+        else -> passesOf(p)
+    }
 
     private fun kindOf(paint: Paint) = if (paint.style == PaintingStyle.Fill) BLEND_FILL else BLEND_STROKE
 
     private inline fun blended(paint: Paint, kind: Int, draw: (PolyPaint) -> Unit) {
         val p = paint as PolyPaint
-        if (p.isAntiAlias) return blendedByMode(p, kind, draw)
+        if (p.isAntiAlias && p.blendMode != BlendMode.Modulate) return blendedByMode(p, kind, draw)
         r.antiAlias(false)
         try {
             blendedByMode(p, kind, draw)
@@ -628,7 +806,7 @@ public class PolyCanvas(public val renderer: PolyRenderer) : PolyDrawCanvas {
 
             BlendMode.Clear -> return blendedWith(PolyRenderer.BLEND_DST_OUT, p.solid(1f), draw)
 
-            BlendMode.Src -> if (kind == BLEND_FILL && r.blend(PolyRenderer.BLEND_PLUS) && r.blend(PolyRenderer.BLEND_DST_OUT)) {
+            BlendMode.Src -> if ((kind == BLEND_FILL || kind == BLEND_EXACT) && r.blend(PolyRenderer.BLEND_PLUS) && r.blend(PolyRenderer.BLEND_DST_OUT)) {
                 try {
                     draw(p.solid(1f))
                     r.blend(PolyRenderer.BLEND_PLUS)
@@ -643,14 +821,67 @@ public class PolyCanvas(public val renderer: PolyRenderer) : PolyDrawCanvas {
                 return blendedWith(PolyRenderer.BLEND_DST_OUT, p.solid(1f - (p.argb() ushr 24) / 255f), draw)
             }
         }
+        val passes = if (kind == BLEND_FILL || kind == BLEND_STROKE) passesOf(p) else null
+        if (passes != null) {
+            for (i in passes.paints.indices) blendedWith(passes.modes[i], passes.paints[i], draw)
+            return
+        }
         val m = blendOf(mode)
         if (m >= 0 && r.blend(m)) return blendedWith(m, p, draw)
         r.blend(PolyRenderer.BLEND_SRC_OVER)
         if (!p.masks()) draw(p)
     }
 
+    private fun passesOf(p: PolyPaint): Passes? {
+        if (chromaOf(p) != null) return null
+        val main = coveringMode(p.blendMode)
+        if (main < 0 && p.blendMode != BlendMode.DstIn) return null
+        if (!r.canBlend(PolyRenderer.BLEND_DST_OUT) || main >= 0 && !r.canBlend(main)) return null
+        if (main < 0) return Passes(intArrayOf(PolyRenderer.BLEND_DST_OUT), listOf(p.inverse()))
+        if (p.isOpaque()) return Passes(intArrayOf(main), listOf(p))
+        return if (main == PolyRenderer.BLEND_SRC_ATOP) Passes(intArrayOf(PolyRenderer.BLEND_DST_OUT, main), listOf(p.inverse(), p.opaque()))
+        else Passes(intArrayOf(main, PolyRenderer.BLEND_DST_OUT), listOf(p.opaque(), p.inverse()))
+    }
+
+    private fun coveringMode(mode: BlendMode): Int = when (mode) {
+        BlendMode.SrcIn -> PolyRenderer.BLEND_SRC_ATOP
+        BlendMode.SrcOut -> PolyRenderer.BLEND_XOR
+        BlendMode.DstAtop -> PolyRenderer.BLEND_DST_OVER
+        else -> -1
+    }
+
+    private fun coveringText(t: PolyTessellator, main: Int, alpha: Float, draw: (Int?) -> Unit) {
+        val rest = ((1f - alpha) * 255f).roundToInt().coerceIn(0, 255) shl 24
+        fun fade() {
+            if (rest == 0 || !t.blend(PolyRenderer.BLEND_DST_OUT)) return
+            draw(rest)
+        }
+        try {
+            if (main == PolyRenderer.BLEND_SRC_ATOP) fade()
+            t.blend(main)
+            t.save()
+            t.boostAlpha(1f / alpha)
+            draw(null)
+            t.restore()
+            if (main != PolyRenderer.BLEND_SRC_ATOP) fade()
+        } finally {
+            t.blend(PolyRenderer.BLEND_SRC_OVER)
+        }
+    }
+
     internal fun blendedText(mode: BlendMode, alpha: Float, draw: (Int?) -> Unit) {
         if (mode == BlendMode.SrcOver) return draw(null)
+        val t = r as? PolyTessellator
+        val main = coveringMode(mode)
+        if (t != null && main >= 0 && alpha > 0f && t.canBlend(main) && t.canBlend(PolyRenderer.BLEND_DST_OUT)) return coveringText(t, main, min(alpha, 1f), draw)
+        if (t != null && mode == BlendMode.Modulate && alpha > 0f && t.canBlend(PolyRenderer.BLEND_MODULATE)) {
+            t.coverNext { }
+            t.saveLayerBlend(1f, PolyRenderer.BLEND_MODULATE)
+            t.whiteOut()
+            coveringText(t, PolyRenderer.BLEND_SRC_ATOP, min(alpha, 1f), draw)
+            t.restore()
+            return
+        }
         val p = PolyPaint().also {
             it.color = Color.Black.copy(alpha = alpha.coerceIn(0f, 1f))
             it.blendMode = mode
@@ -668,23 +899,23 @@ public class PolyCanvas(public val renderer: PolyRenderer) : PolyDrawCanvas {
     }
 
     override fun drawRoundRect(left: Float, top: Float, right: Float, bottom: Float, radiusX: Float, radiusY: Float, paint: Paint) {
-        if (radiusX <= 0f || radiusY <= 0f) return blended(paint, kindOf(paint)) { shape(left, top, right - left, bottom - top, 0f, it) }
+        if (radiusX <= 0f || radiusY <= 0f) return shaped(left, top, right - left, bottom - top, 0f, paint)
         if (abs(radiusX - radiusY) > ELLIPTICAL_EPSILON) {
             val corners = RoundRect(Rect(left, top, right, bottom), CornerRadius(radiusX, radiusY))
             return drawPath(PolyComposePath().apply { addRoundRect(corners, Path.Direction.Clockwise) }, paint)
         }
-        blended(paint, kindOf(paint)) { shape(left, top, right - left, bottom - top, radiusX, it) }
+        shaped(left, top, right - left, bottom - top, radiusX, paint)
     }
 
     override fun drawOval(left: Float, top: Float, right: Float, bottom: Float, paint: Paint) {
         val w = right - left
         val h = bottom - top
-        if (abs(w - h) < 0.5f) blended(paint, kindOf(paint)) { shape(left, top, w, h, min(w, h) / 2f, it) }
+        if (abs(w - h) < 0.5f) shaped(left, top, w, h, min(w, h) / 2f, paint)
         else drawPath(ovalPath(left, top, right, bottom), paint)
     }
 
     override fun drawCircle(center: Offset, radius: Float, paint: Paint): Unit =
-        blended(paint, kindOf(paint)) { shape(center.x - radius, center.y - radius, radius * 2f, radius * 2f, radius, it) }
+        shaped(center.x - radius, center.y - radius, radius * 2f, radius * 2f, radius, paint)
 
     private val arcKey = FloatArray(6)
     private var arcCenter = false
@@ -707,7 +938,14 @@ public class PolyCanvas(public val renderer: PolyRenderer) : PolyDrawCanvas {
         drawPath(p, paint)
     }
 
-    override fun drawPath(path: Path, paint: Paint): Unit = blended(paint, kindOf(paint)) { fillOrStroke(path as PolyComposePath, it) }
+    override fun drawPath(path: Path, paint: Paint) {
+        val p = paint as PolyPaint
+        val shape = path as PolyComposePath
+        if (p.blur > 0f && !(p.style == PaintingStyle.Fill && p.shader == null && p.pathEffect == null && (shape.plainRect != null || shape.roundRect?.isSimple == true))) {
+            return softened(p, shape.getBounds().inflate(strokeReach(p))) { drawPath(shape, it) }
+        }
+        blended(p, kindOf(p)) { fillOrStroke(shape, it) }
+    }
 
     private fun fillOrStroke(p: PolyComposePath, pp: PolyPaint) {
         val stroke = pp.style == PaintingStyle.Stroke
@@ -782,6 +1020,7 @@ public class PolyCanvas(public val renderer: PolyRenderer) : PolyDrawCanvas {
     override fun drawImage(image: ImageBitmap, topLeftOffset: Offset, paint: Paint) {
         val w = image.width.toFloat()
         val h = image.height.toFloat()
+        if ((paint as PolyPaint).blur > 0f) return softened(paint, Rect(topLeftOffset, Size(w, h))) { drawImage(image, topLeftOffset, it) }
         if (paint.blendMode == BlendMode.Clear) return drawRect(topLeftOffset.x, topLeftOffset.y, topLeftOffset.x + w, topLeftOffset.y + h, paint)
         blended(paint, BLEND_IMAGE) { image(image, 0f, 0f, w, h, topLeftOffset.x, topLeftOffset.y, w, h, it) }
     }
@@ -789,6 +1028,9 @@ public class PolyCanvas(public val renderer: PolyRenderer) : PolyDrawCanvas {
     override fun drawImageRect(image: ImageBitmap, srcOffset: IntOffset, srcSize: IntSize, dstOffset: IntOffset, dstSize: IntSize, paint: Paint) {
         val x = dstOffset.x.toFloat()
         val y = dstOffset.y.toFloat()
+        if ((paint as PolyPaint).blur > 0f) {
+            return softened(paint, Rect(x, y, x + dstSize.width, y + dstSize.height)) { drawImageRect(image, srcOffset, srcSize, dstOffset, dstSize, it) }
+        }
         if (paint.blendMode == BlendMode.Clear) return drawRect(x, y, x + dstSize.width, y + dstSize.height, paint)
         blended(paint, BLEND_IMAGE) {
             image(image, srcOffset.x.toFloat(), srcOffset.y.toFloat(), srcSize.width.toFloat(), srcSize.height.toFloat(), x, y, dstSize.width.toFloat(), dstSize.height.toFloat(), it)
@@ -888,11 +1130,24 @@ public class PolyCanvas(public val renderer: PolyRenderer) : PolyDrawCanvas {
             val copy = points.copyOf()
             return chromaLive(pp, l - sw, t - sw, rt - l + sw * 2f, b - t + sw * 2f) { c, tp -> c.rawPoints(pointMode, copy, tp) }
         }
+        if (pointMode == PointMode.Points && pp.shader != null) return shadedPoints(points, pp, sw)
         val c = pp.argb()
         when (pointMode) {
             PointMode.Points -> for (k in points.indices step 2) r.rect(points[k] - sw / 2f, points[k + 1] - sw / 2f, sw, sw, c, if (pp.strokeCap == StrokeCap.Round) sw / 2f else 0f)
             PointMode.Lines -> for (k in 0 until points.size - 3 step 4) segment(points[k], points[k + 1], points[k + 2], points[k + 3], pp)
             else -> if (points.size >= 4) strokeContours(listOf(points), OPEN, pp)
+        }
+    }
+
+    private fun shadedPoints(points: FloatArray, pp: PolyPaint, sw: Float) {
+        if (points.size < 2) return
+        val box = bounds(listOf(points)).inflate(sw / 2f)
+        val radius = if (pp.strokeCap == StrokeCap.Round) sw / 2f else 0f
+        shaded(pp, box.left, box.top, box.width, box.height) { g ->
+            for (k in 0 until points.size - 1 step 2) {
+                val dot = outline(points[k] - sw / 2f, points[k + 1] - sw / 2f, sw, sw, radius).polyPath()
+                if (g == null) r.fillPath(dot, pp.argb()) else r.fillPathGradient(dot, box.left, box.top, box.width, box.height, g)
+            }
         }
     }
 
@@ -917,7 +1172,7 @@ public class PolyCanvas(public val renderer: PolyRenderer) : PolyDrawCanvas {
         val count = positions.size / 2
         val fallback = if (shader != null) -1 else pp.color.toArgb() or -0x1000000
         val shaderOnly = shader != null && blendMode == BlendMode.Src
-        blended(paint, BLEND_STROKE) { tp ->
+        blended(paint, BLEND_MESH) { tp ->
             val colors = IntArray(count) { withAlpha(if (shaderOnly) -1 else vertices.colors.getOrElse(it) { fallback }, tp.alpha) }
             if (uvs != null && (decalU || decalV)) {
                 val mesh = decalClipped(positions, colors, uvs, order, decalU, decalV)
@@ -1248,6 +1503,7 @@ private fun dashes(c: FloatArray, closed: Boolean, e: DashEffect): List<FloatArr
     return out
 }
 
+@InternalPolyComposeApi
 public class RecordingCanvas : PolyDrawCanvas {
     public val ops: ArrayList<(PolyCanvas) -> Unit> = ArrayList<(PolyCanvas) -> Unit>()
 
@@ -1255,14 +1511,78 @@ public class RecordingCanvas : PolyDrawCanvas {
         ops += op
     }
 
-    public fun replay(canvas: PolyCanvas): Unit = replay(canvas, null)
+    public fun replay(canvas: PolyCanvas): Unit = replay(canvas, null, false, null)
 
-    internal fun replay(canvas: PolyCanvas, dynamic: ((DynamicOp) -> Unit)?) {
-        for (i in ops.lastIndex downTo 0) (ops[i] as? MaskOp)?.let { canvas.renderer.saveLayerFade(it.fade) }
+    internal fun replay(canvas: PolyCanvas, size: Size?, isolated: Boolean, dynamic: ((DynamicOp) -> Unit)?) {
+        var lifted: ArrayList<Lifted>? = null
+        var faded = true
         for (i in ops.indices) {
-            val op = ops[i]
-            if (dynamic != null && op is DynamicOp) dynamic(op) else op(canvas)
+            val mask = ops[i] as? MaskOp ?: continue
+            val l = lift(i, mask, canvas.renderer, size, isolated || canvas.renderer is BitmapRenderer, faded)
+            if (l == null) faded = false else (lifted ?: ArrayList<Lifted>().also { lifted = it }).add(l)
         }
+        val masks = lifted
+        if (masks != null) return replayFaded(canvas, masks, dynamic)
+        for (i in ops.indices) run(canvas, ops[i], dynamic)
+    }
+
+    private fun run(canvas: PolyCanvas, op: (PolyCanvas) -> Unit, dynamic: ((DynamicOp) -> Unit)?) {
+        if (dynamic != null && op is DynamicOp) dynamic(op) else op(canvas)
+    }
+
+    private fun replayFaded(canvas: PolyCanvas, masks: List<Lifted>, dynamic: ((DynamicOp) -> Unit)?) {
+        for (i in ops.indices) {
+            for (k in masks.indices.reversed()) if (masks[k].from == i) canvas.renderer.saveLayerFade(masks[k].fade)
+            val done = masks.firstOrNull { it.at == i }
+            if (done != null) done.end(canvas) else run(canvas, ops[i], dynamic)
+        }
+    }
+
+    private fun lift(at: Int, mask: MaskOp, renderer: PolyRenderer, size: Size?, isolated: Boolean, faded: Boolean): Lifted? {
+        val open = ArrayList<Int>()
+        for (i in 0 until at) {
+            val op = ops[i]
+            if (op === RestoreOp) {
+                val start = open.indexOfLast { ops[it] === SaveOp || ops[it] is SaveLayerOp }
+                if (start >= 0) while (open.size > start) open.removeAt(open.lastIndex)
+            } else if (op is StateOp) {
+                open += i
+            }
+        }
+        val layer = open.indexOfLast { ops[it] is SaveLayerOp }
+        val from = if (layer < 0) 0 else open[layer] + 1
+        val scope = open.drop(layer + 1).map { ops[it] as StateOp }
+        var m = IDENTITY
+        for (op in scope) op.local()?.let { m = concatAffine(m, it) }
+        val straight = abs(m[1]) < MASK_EDGE && abs(m[2]) < MASK_EDGE || abs(m[0]) < MASK_EDGE && abs(m[3]) < MASK_EDGE
+        val xs = floatArrayOf(m[0] * mask.l + m[1] * mask.t, m[0] * mask.r + m[1] * mask.b)
+        val ys = floatArrayOf(m[2] * mask.l + m[3] * mask.t, m[2] * mask.r + m[3] * mask.b)
+        val box = Rect(min(xs[0], xs[1]) + m[4], min(ys[0], ys[1]) + m[5], max(xs[0], xs[1]) + m[4], max(ys[0], ys[1]) + m[5])
+        val acrossX = size == null || box.left < MASK_EDGE && box.right > size.width - MASK_EDGE
+        val acrossY = size == null || box.top < MASK_EDGE && box.bottom > size.height - MASK_EDGE
+        if (renderer.canBlend(blendOf(mask.paint.blendMode))) {
+            val same = if (isolated || layer >= 0) faded && layer < 0 && size != null && acrossX && acrossY && flat(at)
+            else if (mask.fade.vertical == (abs(m[3]) >= abs(m[1]))) acrossX else acrossY
+            val plain = mask.paint.colorFilter == null && (mask.paint.shader?.platformShader as? GradientShader)?.tile == TileMode.Clamp
+            if (!straight || !same || !plain) return null
+        }
+        val whole = if (size == null) m.contentEquals(IDENTITY) else acrossX && acrossY
+        return Lifted(at, from, mask.fade.placed(m, if (whole || !straight) null else box), scope)
+    }
+
+    private fun flat(until: Int): Boolean {
+        var drawn = 0
+        for (i in 0 until until) {
+            val paint = when (val op = ops[i]) {
+                is RectOp -> op.paint
+                is ImageOp -> op.paint
+                is ClipOpBase, is SaveLayerOp -> return false
+                is StateOp, is MaskOp -> continue
+                else -> return false
+            }
+            if (paint.blendMode != BlendMode.SrcOver || paint.style != PaintingStyle.Fill || ++drawn > 1) return false
+        }
+        return true
     }
 
     private var lastPaint: PolyPaint? = null
@@ -1273,36 +1593,29 @@ public class RecordingCanvas : PolyDrawCanvas {
         return p.copy().also { lastPaint = it }
     }
 
-    override fun save(): Unit = polyOp { it.save() }
-    override fun restore(): Unit = polyOp { it.restore() }
+    override fun save(): Unit = polyOp(SaveOp)
+    override fun restore(): Unit = polyOp(RestoreOp)
     override fun saveLayer(bounds: Rect, paint: Paint) {
-        val p = paint.snap()
-        polyOp { it.saveLayer(bounds, p) }
+        polyOp(SaveLayerOp(bounds, paint.snap()))
     }
-    override fun translate(dx: Float, dy: Float): Unit = polyOp { it.translate(dx, dy) }
-    override fun scale(sx: Float, sy: Float): Unit = polyOp { it.scale(sx, sy) }
-    override fun rotate(degrees: Float): Unit = polyOp { it.rotate(degrees) }
-    override fun skew(sx: Float, sy: Float): Unit = polyOp { it.skew(sx, sy) }
+    override fun translate(dx: Float, dy: Float): Unit = polyOp(TranslateOp(dx, dy))
+    override fun scale(sx: Float, sy: Float): Unit = polyOp(ScaleOp(sx, sy))
+    override fun rotate(degrees: Float): Unit = polyOp(RotateOp(degrees))
+    override fun skew(sx: Float, sy: Float): Unit = polyOp(SkewOp(sx, sy))
     override fun concat(matrix: Matrix) {
-        val m = Matrix(matrix.values.copyOf())
-        polyOp { it.concat(m) }
+        polyOp(ConcatOp(Matrix(matrix.values.copyOf())))
     }
-    override fun clipRect(left: Float, top: Float, right: Float, bottom: Float, clipOp: ClipOp): Unit = polyOp { it.clipRect(left, top, right, bottom, clipOp) }
+    override fun clipRect(left: Float, top: Float, right: Float, bottom: Float, clipOp: ClipOp): Unit = polyOp(ClipRectOp(left, top, right, bottom, clipOp))
     override fun clipPath(path: Path, clipOp: ClipOp) {
-        val p = path.copyPath()
-        polyOp { it.clipPath(p, clipOp) }
+        polyOp(ClipPathOp(path.copyPath(), clipOp))
     }
     override fun drawLine(p1: Offset, p2: Offset, paint: Paint) {
         val p = paint.snap()
         polyOp { it.drawLine(p1, p2, p) }
     }
     override fun drawRect(left: Float, top: Float, right: Float, bottom: Float, paint: Paint) {
-        if (paint.masks()) paint.fadeMask()?.let {
-            ops += MaskOp(it)
-            return
-        }
-        val p = paint.snap()
-        polyOp { it.drawRect(left, top, right, bottom, p) }
+        val fade = if (paint.masks()) paint.fadeMask() else null
+        polyOp(if (fade == null) RectOp(left, top, right, bottom, paint.snap()) else MaskOp(fade, left, top, right, bottom, paint.snap()))
     }
     override fun drawRoundRect(left: Float, top: Float, right: Float, bottom: Float, radiusX: Float, radiusY: Float, paint: Paint) {
         val p = paint.snap()
@@ -1333,8 +1646,7 @@ public class RecordingCanvas : PolyDrawCanvas {
         polyOp { it.drawImage(image, topLeftOffset, p) }
     }
     override fun drawImageRect(image: ImageBitmap, srcOffset: IntOffset, srcSize: IntSize, dstOffset: IntOffset, dstSize: IntSize, paint: Paint) {
-        val p = paint.snap()
-        polyOp { it.drawImageRect(image, srcOffset, srcSize, dstOffset, dstSize, p) }
+        polyOp(ImageOp(image, srcOffset, srcSize, dstOffset, dstSize, paint.snap()))
     }
     override fun drawPoints(pointMode: PointMode, points: List<Offset>, paint: Paint) {
         val p = paint.snap()
