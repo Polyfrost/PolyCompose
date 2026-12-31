@@ -22,7 +22,7 @@ class SettingsScreen : ComposeScreen(options = MyModOptions)
 val watermark = HudLayer("mymod:watermark", MyModOptions) { Watermark() }
 ```
 
-The options also set animation speed and the messages shown when the UI can't open, and they get called when a scene is created, on every frame, when the pointer moves, when the player switches between keyboard and mouse, and when the screen or layer goes away. `isCapturingInput`, `consumeEscape` and `consumeMouse` let you take input first, for example to record a key for a keybind picker. Inside your content, `LocalComposeOptions.current` gives you the options in use.
+The options also set animation speed and the messages shown when the UI can't open, and they get called when a scene is created, on every frame, when the pointer moves, when the player switches between keyboard and mouse, and when the screen or layer goes away. `isCapturingInput`, `consumeEscape` and `consumeMouse` let you take input first, for example to record a key for a keybind picker. Esc still closes the screen while you capture input, unless `consumeEscape` or your content handles it. Inside your content, `LocalComposeOptions.current` gives you the options in use.
 
 To share a look with other mods, publish your options object and let them pass it. A library can hand out one options object, and every mod that uses it gets the same theme, motion settings and input handling.
 
