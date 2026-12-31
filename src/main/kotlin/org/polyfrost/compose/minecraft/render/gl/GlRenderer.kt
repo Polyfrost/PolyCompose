@@ -2240,6 +2240,14 @@ internal object GlTextures {
 
     fun bitmap(bitmap: PolyBitmap): Tex = bitmaps.get(bitmap)?.texture ?: adopt(bitmap) ?: Tex(bitmap, 0).also { bitmaps.add(bitmap, it) }
 
+    inline fun drawnBy(user: Any, draw: () -> Unit) = bitmaps.drawnBy(user, draw)
+
+    fun keep(user: Any) = bitmaps.keep(user)
+
+    fun unkeep(user: Any) = bitmaps.unkeep(user)
+
+    fun disown(user: Any) = bitmaps.disown(user)
+
     private fun adopt(bitmap: PolyBitmap): Tex? {
         val e = bitmaps.adopt(bitmap) ?: return null
         val old = e.texture

@@ -498,7 +498,7 @@ object GlHost {
         //if (drawsGuiOverScreen) glUnderlay?.let { gl.restored { drawGui(it) } }
         val reuse = screenFrame?.takeUnless { glScreenDirty }
         glScreenDirty = false
-        screenFrame = drawGl(fbo, reuse, screenFrame, true, paint)
+        GlTextures.drawnBy(paint) { screenFrame = drawGl(fbo, reuse, screenFrame, true, paint) }
     }
 
     private inline fun isolated(block: () -> Unit) {

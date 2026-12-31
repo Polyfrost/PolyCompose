@@ -103,12 +103,14 @@ import net.minecraft.network.chat.CommonComponents
 //?}
 
 //? if >= 1.21.8 {
+import org.polyfrost.compose.minecraft.render.blaze.BitmapTextures
 import org.polyfrost.compose.minecraft.render.blaze.Recording
 import org.polyfrost.compose.minecraft.render.blaze.UiBlur
 import org.polyfrost.compose.profile.ProfilePhase
 import org.polyfrost.compose.profile.measure
 //?} else {
 /*import org.polyfrost.compose.minecraft.render.gl.GlHost
+import org.polyfrost.compose.minecraft.render.gl.GlTextures
 import org.polyfrost.compose.profile.within
 *///?}
 
@@ -380,6 +382,7 @@ abstract class ComposeScreen(
         }
 
         if (!showing) {
+            unkeepImages()
             tapClean = false
             heldAtOpen.clear()
             heldAtOpen.addAll(heldKeysNow())
@@ -545,6 +548,7 @@ abstract class ComposeScreen(
 
     private fun disposeScene() {
         sceneDirty = true
+        disownImages()
         closeSceneQuietly()
     }
 
@@ -554,6 +558,28 @@ abstract class ComposeScreen(
             return
         }
         sceneDirty = true
+        keepImages()
+    }
+
+    private fun keepImages() {
+        //? if >= 1.21.8 {
+        BitmapTextures.keep(paintFrame)
+        //?} else
+        //GlTextures.keep(paintFrame)
+    }
+
+    private fun unkeepImages() {
+        //? if >= 1.21.8 {
+        BitmapTextures.unkeep(paintFrame)
+        //?} else
+        //GlTextures.unkeep(paintFrame)
+    }
+
+    private fun disownImages() {
+        //? if >= 1.21.8 {
+        BitmapTextures.disown(paintFrame)
+        //?} else
+        //GlTextures.disown(paintFrame)
     }
 
     fun disposeRetainedScene() {
@@ -788,7 +814,7 @@ abstract class ComposeScreen(
         sceneDirty = false
         awaitingFirstFrame = false
         //? if >= 1.21.8 {
-        profile.measure(ProfilePhase.Record) { recording.render(ctx, wasDirty, paintFrame) }
+        profile.measure(ProfilePhase.Record) { BitmapTextures.drawnBy(paintFrame) { recording.render(ctx, wasDirty, paintFrame) } }
         //?} else
         //profile.within { GlHost.screen(wasDirty, blurAlpha(), underlay, wantsBackdrop(), beneathBlur, paintFrame) }
         runPrefetch()

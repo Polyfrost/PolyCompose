@@ -2,6 +2,7 @@ package org.polyfrost.compose.render
 
 import org.jetbrains.annotations.ApiStatus
 import java.util.IdentityHashMap
+import kotlin.math.max
 import kotlin.math.min
 
 @ApiStatus.Internal
@@ -15,6 +16,9 @@ public class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {
         public var released: Boolean = false
             internal set
         internal var retains = 0
+        internal var user: Any? = null
+        internal var kept = false
+        internal var keptAge = 0L
     }
 
     @ApiStatus.Internal
@@ -50,9 +54,55 @@ public class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {
 
     public val size: Int get() = cache.size
 
+    @PublishedApi
+    internal var user: Any? = null
+
+    public inline fun drawnBy(user: Any, draw: () -> Unit) {
+        val outer = this.user
+        this.user = user
+        try {
+            draw()
+        } finally {
+            this.user = outer
+        }
+    }
+
+    /** Stops the cached textures last drawn by [user] from expiring until [unkeep] or until another user draws them. */
+    public fun keep(user: Any) {
+        for (e in cache.values) {
+            if (e.kept || e.user !== user) continue
+            e.kept = true
+            e.keptAge = frame - e.lastUsed
+        }
+    }
+
+    public fun unkeep(user: Any) {
+        for (e in cache.values) {
+            if (!e.kept || e.user !== user) continue
+            e.kept = false
+            e.lastUsed = max(e.lastUsed, frame - e.keptAge)
+            scanAt = min(scanAt, e.lastUsed + releaseFrames + 1)
+        }
+    }
+
+    public fun disown(user: Any) {
+        unkeep(user)
+        for (e in cache.values) if (e.user === user) e.user = null
+    }
+
+    private fun use(e: Entry<T>) {
+        e.lastUsed = frame
+        val user = user ?: return
+        if (e.user === user) return
+        e.user = user
+        if (!e.kept) return
+        e.kept = false
+        scanAt = min(scanAt, frame + releaseFrames + 1)
+    }
+
     public fun peek(bitmap: PolyBitmap): Entry<T>? = cache[bitmap]
 
-    public fun get(bitmap: PolyBitmap): Entry<T>? = cache[bitmap]?.also { it.lastUsed = frame }
+    public fun get(bitmap: PolyBitmap): Entry<T>? = cache[bitmap]?.also(::use)
 
     public fun adopt(bitmap: PolyBitmap): Entry<T>? {
         val pool = lineages[bitmap.lineage ?: return null] ?: return null
@@ -64,16 +114,17 @@ public class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {
             cache[bitmap] = e
             e.bitmap = bitmap
             e.generation++
-            e.lastUsed = frame
+            use(e)
             return e
         }
         return null
     }
 
-    private fun reusable(e: Entry<T>): Boolean = e.retains <= 0 && frame - e.lastUsed >= REUSE_GAP
+    private fun reusable(e: Entry<T>): Boolean = e.retains <= 0 && !e.kept && frame - e.lastUsed >= REUSE_GAP
 
     public fun add(bitmap: PolyBitmap, texture: T): Entry<T> {
         val e = Entry(bitmap, texture, frame)
+        use(e)
         cache.put(bitmap, e)?.let(::forget)
         bitmap.lineage?.let { lineages.getOrPut(it) { ArrayList(2) }.add(e) }
         scanAt = min(scanAt, frame + releaseFrames + 1)
@@ -94,6 +145,7 @@ public class BitmapTextureCache<T : Any>(private val releaseFrames: Long) {
         val it = cache.values.iterator()
         while (it.hasNext()) {
             val e = it.next()
+            if (e.kept) continue
             if (frame - e.lastUsed > releaseFrames) {
                 it.remove()
                 forget(e)

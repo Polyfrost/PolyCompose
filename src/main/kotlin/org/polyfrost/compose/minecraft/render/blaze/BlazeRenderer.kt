@@ -3284,6 +3284,14 @@ internal object BitmapTextures {
         }.getOrNull()
     }
 
+    inline fun drawnBy(user: Any, draw: () -> Unit) = cache.drawnBy(user, draw)
+
+    fun keep(user: Any) = cache.keep(user)
+
+    fun unkeep(user: Any) = cache.unkeep(user)
+
+    fun disown(user: Any) = cache.disown(user)
+
     val unpinned: BitmapTextureCache<AbstractTextureRef>.Pin = cache.pin(emptyList(), false)
 
     fun pin(bitmaps: Collection<PolyBitmap>, hold: Boolean): BitmapTextureCache<AbstractTextureRef>.Pin = cache.pin(bitmaps, hold)
