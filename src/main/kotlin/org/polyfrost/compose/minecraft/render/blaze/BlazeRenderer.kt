@@ -108,6 +108,7 @@ import org.polyfrost.compose.render.PolyEffect
 import org.polyfrost.compose.render.PolyEffectChain
 import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.minecraft.render.TextureRenderer
+import org.polyfrost.compose.minecraft.render.FramePresentHooks
 import org.polyfrost.compose.minecraft.profile.EffectGpuTimer
 import org.polyfrost.compose.minecraft.profile.ProfilerHooks
 import org.polyfrost.compose.minecraft.profile.RenderCounters
@@ -2662,6 +2663,26 @@ internal class Recording(private val coalesce: Boolean = true, private val coale
         stacking(gfx) { replay(gfx) }
     }
 
+    fun renderOffscreen(draw: (RenderContext) -> Unit) {
+        val offscreen = OffscreenTarget(depth = false)
+        try {
+            if (!offscreen.resolve(McWindow.viewportWidth(), McWindow.viewportHeight())) return
+            offscreen.clear()
+            val rt = offscreen.target ?: return
+            val mc = Minecraft.getInstance()
+            val slot = OffscreenGuiRenderers.acquire(mc)
+            try {
+                val graphics = GuiGraphicsExtractor(mc, slot.state, McWindow.guiWidth(), McWindow.guiHeight())
+                GnetumCompat.restoring { render(graphics, true, draw) }
+                renderGui(slot.renderer, rt, 0, GuiTargetRedirect.scissorTransform)
+            } finally {
+                OffscreenGuiRenderers.release(slot)
+            }
+        } finally {
+            FramePresentHooks.later(OFFSCREEN_RELEASE_FRAMES, offscreen::dispose)
+        }
+    }
+
     fun take(renderer: BlazeRenderer, copy: Boolean = false) {
         val next = renderer.finish()
         if (coalesce && sameOps(next, raw)) {
@@ -3109,6 +3130,7 @@ private const val GUI_EPSILON = 1e-4f
 private const val MIN_PROJECTED_W = 0.05f
 private val QUAD_ORDER = intArrayOf(0, 2, 6, 4)
 private const val SCREEN_COALESCE_FRAMES = 1
+private const val OFFSCREEN_RELEASE_FRAMES = 3
 
 interface StackingGuiRenderState {
     fun `polycompose$setStacking`(stacking: Boolean)

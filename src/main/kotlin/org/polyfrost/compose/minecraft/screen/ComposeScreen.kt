@@ -81,6 +81,7 @@ import org.polyfrost.compose.minecraft.profile.ProfilerHooks
 import org.polyfrost.compose.minecraft.profile.ProfilerKeybind
 import org.polyfrost.compose.profile.FrameProfiler
 import org.polyfrost.compose.profile.ProfileHost
+import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.compose.state.LocalTickActivity
 import org.polyfrost.compose.state.TickActivity
@@ -797,6 +798,41 @@ abstract class ComposeScreen(
     private fun runPrefetch() {
         val prefetch = sceneContextOrNull?.prefetch ?: return
         withScene { frames.prefetch(it, prefetch) }
+    }
+
+    @JvmOverloads
+    fun prepare(renderer: PolyRenderer? = null): Boolean {
+        if (showing || !retainsScene) return false
+        if (ensureScene() == null) return false
+        val composed = contentSet
+        syncSceneMetrics()
+        if (!bindContent()) {
+            disposeScene()
+            return false
+        }
+        if (!composed) return true
+        val handle = sceneHandle
+        withScene { if (handle != null) frames.advance(handle, System.nanoTime(), null) }
+        if (renderer != null) {
+            renderer.save()
+            try {
+                paint(RenderContext(renderer), surfaceScale())
+            } finally {
+                renderer.restore()
+            }
+        } else {
+            //? if >= 1.21.8 {
+            recording.renderOffscreen(paintFrame)
+            //?} else
+            //GlHost.paintOffscreen(paintFrame)
+        }
+        runPrefetch()
+        if (liveScene() == null) {
+            disposeScene()
+            return false
+        }
+        sceneDirty = true
+        return true
     }
 
     private fun rebuildPoisonedScene(): Boolean {
