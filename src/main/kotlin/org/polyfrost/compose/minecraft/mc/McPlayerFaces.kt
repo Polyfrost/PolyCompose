@@ -112,7 +112,6 @@ object McPlayerFaces {
     private const val ACTIVE_NS = 10_000_000_000L
     private const val IDLE_NS = 30_000_000_000L
     private const val TICK_INTERVAL = 20
-    private const val MAX_SKIN_SIDE = 4096
     private val TEXTURES_VALUE = Regex("\"name\"\\s*:\\s*\"textures\"\\s*,\\s*\"value\"\\s*:\\s*\"([^\"]+)\"")
     private val SKIN_URL = Regex("\"SKIN\"\\s*:\\s*\\{\\s*\"url\"\\s*:\\s*\"([^\"]+)\"")
 
@@ -591,17 +590,17 @@ object McPlayerFaces {
         if (texture !is DynamicTexture) return null
         //? if > 1.8.9 {
         val image: NativeImage? = texture.pixels
-        return image?.let(::fromNative)?.let(::headOf)
+        return image?.let(::headOf)
         //?} else {
         /^val width = texture.width
         val pixels = texture.pixels
-        return bitmapOf(width, texture.height) { x, y -> pixels[y * width + x] }?.let(::headOf)
+        return headOf(width, texture.height) { x, y -> pixels[y * width + x] }
         ^///?}
         *///?}
     }
 
     //? if > 1.8.9 {
-    internal fun fromNative(image: NativeImage): PolyBitmap? = bitmapOf(image.width, image.height) { x, y ->
+    internal fun headOf(image: NativeImage): SkinHead? = headOf(image.width, image.height) { x, y ->
         //? if >= 1.21.4 {
         image.getPixel(x, y)
         //?} else {
@@ -610,49 +609,47 @@ object McPlayerFaces {
         *///?}
     }
     //?} else {
-    /*internal fun fromBuffered(image: BufferedImage): PolyBitmap? {
-        val width = image.width
-        val pixels = image.getRGB(0, 0, width, image.height, null, 0, width)
-        return bitmapOf(width, image.height) { x, y -> pixels[y * width + x] }
-    }
+    /*internal fun headOf(image: BufferedImage): SkinHead? = headOf(image.width, image.height, image::getRGB)
     *///?}
 
-    private inline fun bitmapOf(w: Int, h: Int, argbAt: (Int, Int) -> Int): PolyBitmap? {
-        if (w <= 0 || h <= 0 || w > MAX_SKIN_SIDE || h > MAX_SKIN_SIDE) return null
-        val out = ByteArray(w * h * 4)
-        for (y in 0 until h) {
-            for (x in 0 until w) {
-                val argb = argbAt(x, y)
-                val i = (y * w + x) * 4
+    internal fun headOf(skin: PolyBitmap): SkinHead? {
+        val pixels = skin.pixels
+        return headOf(skin.width, skin.height) { x, y ->
+            val i = (y * skin.width + x) * 4
+            ((pixels[i + 3].toInt() and 0xFF) shl 24) or ((pixels[i].toInt() and 0xFF) shl 16) or
+                ((pixels[i + 1].toInt() and 0xFF) shl 8) or (pixels[i + 2].toInt() and 0xFF)
+        }
+    }
+
+    private inline fun headOf(skinWidth: Int, skinHeight: Int, argbAt: (Int, Int) -> Int): SkinHead? {
+        val scale = skinWidth / 64
+        if (scale < 1 || skinHeight < 16 * scale) return null
+        val step = minOf(scale, MAX_LAYER_SCALE)
+        val size = 8 * step
+        var hasHat = skinHeight > 32 * scale
+        if (!hasHat) {
+            search@ for (y in 0 until minOf(32 * scale, skinHeight)) {
+                for (x in 32 * scale until 64 * scale) {
+                    if (argbAt(x, y) ushr 24 < 128) {
+                        hasHat = true
+                        break@search
+                    }
+                }
+            }
+        }
+        val width = 2 * size
+        val out = ByteArray(width * size * 4)
+        for (dx in 0 until if (hasHat) width else size) {
+            val sx = if (dx < size) 8 * scale + dx * scale / step else 40 * scale + (dx - size) * scale / step
+            for (y in 0 until size) {
+                val argb = argbAt(sx, 8 * scale + y * scale / step)
+                val i = (y * width + dx) * 4
                 out[i] = (argb ushr 16).toByte()
                 out[i + 1] = (argb ushr 8).toByte()
                 out[i + 2] = argb.toByte()
                 out[i + 3] = (argb ushr 24).toByte()
             }
         }
-        return PolyBitmap(w, h, out)
-    }
-
-    internal fun headOf(skin: PolyBitmap): SkinHead? {
-        val scale = skin.width / 64
-        if (scale < 1 || skin.height < 16 * scale) return null
-        val step = minOf(scale, MAX_LAYER_SCALE)
-        val size = 8 * step
-        val legacy = skin.height <= 32 * scale
-        val hasHat = !legacy || !isOpaque(skin, 32 * scale, 0, 64 * scale, 32 * scale)
-        val width = 2 * size
-        val out = ByteArray(width * size * 4)
-        fun copy(u: Int, dx: Int) {
-            for (y in 0 until size) {
-                val sy = 8 * scale + y * scale / step
-                for (x in 0 until size) {
-                    val s = (sy * skin.width + u * scale + x * scale / step) * 4
-                    skin.pixels.copyInto(out, (y * width + dx + x) * 4, s, s + 4)
-                }
-            }
-        }
-        copy(8, 0)
-        if (hasHat) copy(40, size)
         return SkinHead(PolyBitmap(width, size, out), hasHat)
     }
 
@@ -670,15 +667,6 @@ object McPlayerFaces {
         val face = layer(0, opaqueFace)
         val hat = layer(size, false)
         return McSkinLayers(texture, face, hat, head.hasHat && (3 until hat.pixels.size step 4).any { hat.pixels[it] != 0.toByte() })
-    }
-
-    private fun isOpaque(skin: PolyBitmap, x0: Int, y0: Int, x1: Int, y1: Int): Boolean {
-        for (y in y0 until minOf(y1, skin.height)) {
-            for (x in x0 until minOf(x1, skin.width)) {
-                if ((skin.pixels[(y * skin.width + x) * 4 + 3].toInt() and 0xFF) < 128) return false
-            }
-        }
-        return true
     }
 
     private fun <K, V> lru(): LinkedHashMap<K, V> = object : LinkedHashMap<K, V>(16, 0.75f, true) {
