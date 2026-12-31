@@ -1,6 +1,6 @@
 package org.polyfrost.compose.minecraft.render.blaze
 
-//? if >= 26.2 {
+//? if >= 1.21.8 {
 import java.util.IdentityHashMap
 import net.minecraft.client.renderer.item.TrackingItemStackRenderState
 import net.minecraft.world.entity.LivingEntity
@@ -8,8 +8,6 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.Level
 import org.polyfrost.compose.minecraft.platform.HostEvents
 
-// Everything vanilla resolves an item model from moves on client ticks, so replayed items share one resolved state per tick.
-// Vanilla only reads a state once it's resolved, so several GuiItemRenderStates can point at the same one.
 object GuiItemStates {
     private val states = IdentityHashMap<ItemStack, TrackingItemStackRenderState>()
     private var level: Level? = null

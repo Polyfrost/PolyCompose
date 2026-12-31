@@ -1,6 +1,7 @@
+//~ gui_graphics
 package org.polyfrost.compose.minecraft.mixin.render;
 
-//? if >= 26.2 {
+//? if >= 1.21.8 {
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -21,7 +22,10 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(GuiGraphicsExtractor.class)
 @MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_ReplayedItemStates {
+    //? if >= 26.1 {
     private static final String ITEM = "item(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;III)V";
+    //?} else
+    //private static final String ITEM = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;III)V";
 
     @WrapOperation(method = ITEM, at = @At(value = "NEW", target = "()Lnet/minecraft/client/renderer/item/TrackingItemStackRenderState;"))
     private TrackingItemStackRenderState polycompose$reuseState(

@@ -22,7 +22,7 @@ import com.mojang.blaze3d.platform.BlendFactor as BlendDst
 /*import com.mojang.blaze3d.platform.SourceFactor as BlendSrc
 import com.mojang.blaze3d.platform.DestFactor as BlendDst
 *///?}
-//? if >= 26.2 {
+//? if 26.2 {
 /*import com.mojang.blaze3d.PrimitiveTopology
 *///?} elif < 26.2
 //import com.mojang.blaze3d.vertex.VertexFormat.Mode as PrimitiveTopology
@@ -1692,12 +1692,10 @@ internal class ItemOp(
         GuiItemTint.warp = warp
         GuiItemTint.reservePx = reservePx
         GuiItemTint.cut = cut
-        //? if >= 26.2
         GuiItemStates.replaying = true
         try {
             vanillaItem(g, stack, pose, scissor)
         } finally {
-            //? if >= 26.2
             GuiItemStates.replaying = false
             GuiItemTint.color = previous
             GuiItemTint.warp = previousWarp
