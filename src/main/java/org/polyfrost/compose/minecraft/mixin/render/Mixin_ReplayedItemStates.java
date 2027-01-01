@@ -29,7 +29,7 @@ public class Mixin_ReplayedItemStates {
     //private static final String ITEM = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;III)V";
 
     @WrapOperation(method = ITEM, at = @At(value = "NEW", target = "()Lnet/minecraft/client/renderer/item/TrackingItemStackRenderState;"))
-    private TrackingItemStackRenderState polycompose$reuseState(
+    private TrackingItemStackRenderState polycompose$inline$reuseState(
             Operation<TrackingItemStackRenderState> original, LivingEntity owner, Level level, ItemStack stack
     ) {
         TrackingItemStackRenderState state = GuiItemStates.find(stack, level, owner);
@@ -37,7 +37,7 @@ public class Mixin_ReplayedItemStates {
     }
 
     @WrapOperation(method = ITEM, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/item/ItemModelResolver;updateForTopItem(Lnet/minecraft/client/renderer/item/ItemStackRenderState;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/ItemOwner;I)V"))
-    private void polycompose$resolveOnce(
+    private void polycompose$inline$resolveOnce(
             ItemModelResolver resolver, ItemStackRenderState state, ItemStack stack, ItemDisplayContext context,
             Level level, ItemOwner owner, int seed, Operation<Void> original
     ) {

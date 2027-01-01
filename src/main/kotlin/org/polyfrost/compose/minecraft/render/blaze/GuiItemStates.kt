@@ -9,7 +9,7 @@ import net.minecraft.world.level.Level
 import org.polyfrost.compose.minecraft.platform.HostEvents
 
 object GuiItemStates {
-    private val states = IdentityHashMap<ItemStack, TrackingItemStackRenderState>()
+    private val states = IdentityHashMap<ItemStack, Resolved>()
     private var level: Level? = null
     private var owner: LivingEntity? = null
     private var reused: TrackingItemStackRenderState? = null
@@ -37,7 +37,10 @@ object GuiItemStates {
             this.level = level
             this.owner = owner
         }
-        return states[stack].also { reused = it }
+        val resolved = states[stack]
+        // mods can add to the identity while drawing, and as the item atlas keys on it, reusing that state would add a new item each frame
+        reused = resolved?.state?.takeIf { identitySize(it) == resolved.identitySize }
+        return reused
     }
 
     @JvmStatic
@@ -45,7 +48,11 @@ object GuiItemStates {
 
     @JvmStatic
     fun store(stack: ItemStack, state: TrackingItemStackRenderState) {
-        if (replaying) states[stack] = state
+        if (replaying) states[stack] = Resolved(state, identitySize(state))
     }
+
+    private fun identitySize(state: TrackingItemStackRenderState) = (state.modelIdentity as List<*>).size
+
+    private class Resolved(val state: TrackingItemStackRenderState, val identitySize: Int)
 }
 //?}
