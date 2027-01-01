@@ -43,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed item icons that failed to draw sometimes showing another item on 1.8.9 and 1.21.1
 - API: `OffscreenReadback` now reports that it is not supported with VulkanMod on 1.21.1, where it always failed
 - Fixed notifications and other overlays being drawn over themselves again and again on 1.8.9 and 1.21.1 while Dynamic FPS skips frames in the background
+- Fixed Ctrl/Cmd shortcuts in text fields, such as copy, paste and undo, using US key positions on other keyboard layouts on 1.20.1 to 26.2
+- Fixed Backspace, Enter, the arrow keys and shortcuts not working in HUD text fields on 1.8.9
 
 ## [3.3.0] - 2026-12-25
 

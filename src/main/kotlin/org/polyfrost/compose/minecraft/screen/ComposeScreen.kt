@@ -1304,7 +1304,7 @@ abstract class ComposeScreen(
     //? if >= 1.21.10 {
     override fun keyPressed(event: McKeyEvent): Boolean {
         val bindingKey = event.key
-        //~ if !sdl 'event.shortcutKey()' -> 'bindingKey'
+        //~ if !sdl 'event.shortcutKey()' -> 'MinecraftKeyboardAdapter.shortcutKey(bindingKey)'
         val shortcutKey = event.shortcutKey()
         val modifiers = event.modifiers
     //?} else {
@@ -1313,8 +1313,7 @@ abstract class ComposeScreen(
     //?} else
     //private fun keyPressed(key: Int, modifiers: Int): Boolean {
         val bindingKey = key
-        //~ if = 1.8.9 '= key' -> '= SDL_GetKeyFromScancode(key, 0, true)'
-        val shortcutKey = key
+        val shortcutKey = MinecraftKeyboardAdapter.shortcutKey(bindingKey)
     *///?}
         val handled = dispatchKeyPressed(bindingKey, shortcutKey, modifiers)
         //? if >= 1.21.10 {
@@ -1328,7 +1327,7 @@ abstract class ComposeScreen(
     //? if >= 1.21.10 {
     override fun keyReleased(event: McKeyEvent): Boolean {
         val bindingKey = event.key
-        //~ if !sdl 'event.shortcutKey()' -> 'bindingKey'
+        //~ if !sdl 'event.shortcutKey()' -> 'MinecraftKeyboardAdapter.shortcutKey(bindingKey)'
         val shortcutKey = event.shortcutKey()
         val modifiers = event.modifiers
     //?} else {
@@ -1337,8 +1336,7 @@ abstract class ComposeScreen(
     //?} else
     //private fun keyReleased(key: Int, modifiers: Int): Boolean {
         val bindingKey = key
-        //~ if = 1.8.9 '= key' -> '= SDL_GetKeyFromScancode(key, 0, true)'
-        val shortcutKey = key
+        val shortcutKey = MinecraftKeyboardAdapter.shortcutKey(bindingKey)
     *///?}
         val tapKeys = modifierTapKeys
         if (tapReady && tapKeys?.contains(bindingKey) == true) {

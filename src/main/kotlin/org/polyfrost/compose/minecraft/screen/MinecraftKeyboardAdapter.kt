@@ -4,7 +4,10 @@ import com.mojang.blaze3d.platform.InputConstants
 import java.awt.event.KeyEvent
 import org.polyfrost.compose.minecraft.platform.McKeys
 
+//? if !sdl
+//import org.lwjgl.glfw.GLFW.glfwGetKeyName
 //? if sdl {
+import org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode
 import org.lwjgl.sdl.SDLKeycode.SDLK_APPLICATION
 import org.lwjgl.sdl.SDLKeycode.SDLK_BACKSPACE
 import org.lwjgl.sdl.SDLKeycode.SDLK_CAPSLOCK
@@ -60,6 +63,14 @@ internal object MinecraftKeyboardAdapter {
 
     fun isModifier(bindingKey: Int): Boolean = keyLocation(bindingKey).let {
         it == KeyEvent.KEY_LOCATION_LEFT || it == KeyEvent.KEY_LOCATION_RIGHT
+    }
+
+    /** The key that `bindingKey` acts as in shortcuts on the current keyboard layout. */
+    fun shortcutKey(bindingKey: Int): Int {
+        //? if sdl {
+        return SDL_GetKeyFromScancode(bindingKey, 0, true)
+        //?} else
+        //return if (GlfwKeyTable.followsLayout(bindingKey)) GlfwKeyTable.fromName(bindingKey, glfwGetKeyName(bindingKey, 0)) else bindingKey
     }
 
     fun toAwtKeyCode(shortcutKey: Int): Int = when (shortcutKey) {
