@@ -13,14 +13,12 @@ import java.awt.event.KeyEvent as AwtKeyEvent
 import org.polyfrost.compose.minecraft.platform.McKeys
 import org.polyfrost.compose.minecraft.screen.MinecraftKeyboardAdapter
 import org.polyfrost.compose.minecraft.screen.isKeyDown
-//? if >= 26.3
-import org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode
 
 internal object HudKeys {
     private object Source : Component()
 
     fun key(type: KeyEventType, key: Int): KeyEvent {
-        val awtCode = MinecraftKeyboardAdapter.toAwtKeyCode(shortcutKey(key))
+        val awtCode = MinecraftKeyboardAdapter.toAwtKeyCode(MinecraftKeyboardAdapter.shortcutKey(key))
         val location = MinecraftKeyboardAdapter.keyLocation(key)
         val down = type == KeyEventType.KeyDown
         return event(
@@ -37,13 +35,6 @@ internal object HudKeys {
                 location,
             ),
         )
-    }
-
-    private fun shortcutKey(key: Int): Int {
-        //? if >= 26.3 {
-        return SDL_GetKeyFromScancode(key, 0, true)
-        //?} else
-        //return key
     }
 
     fun typed(codePoint: Int): KeyEvent? {

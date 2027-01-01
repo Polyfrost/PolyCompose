@@ -38,5 +38,15 @@ internal object GlfwKeyTable {
         else -> KeyEvent.VK_UNDEFINED
     }
 
+    /** Whether shortcuts use the symbol on `key`. Digits keep their position, as AZERTY only prints them with Shift. */
+    fun followsLayout(key: Int): Boolean = key in 39..96 && key !in 48..57
+
+    /** The key that prints `name` on a US keyboard, or `key` if there is none. */
+    fun fromName(key: Int, name: String?): Int {
+        val symbol = name?.singleOrNull()?.uppercaseChar()?.code ?: return key
+        val onUsKeyboard = symbol in 65..90 || followsLayout(symbol) && toAwt(symbol) != KeyEvent.VK_UNDEFINED
+        return if (onUsKeyboard) symbol else key
+    }
+
     fun isNumpad(key: Int): Boolean = key == 282 || key in KP_0..336
 }
