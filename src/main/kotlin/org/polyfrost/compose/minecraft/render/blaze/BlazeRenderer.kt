@@ -1692,9 +1692,11 @@ internal class ItemOp(
         GuiItemTint.warp = warp
         GuiItemTint.reservePx = reservePx
         GuiItemTint.cut = cut
+        GuiItemStates.replaying = true
         try {
             vanillaItem(g, stack, pose, scissor)
         } finally {
+            GuiItemStates.replaying = false
             GuiItemTint.color = previous
             GuiItemTint.warp = previousWarp
             GuiItemTint.reservePx = previousReserve
