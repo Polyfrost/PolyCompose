@@ -17,6 +17,9 @@ object GuiItemStates {
     @JvmField
     var replaying: Boolean = false
 
+    @JvmField
+    var changesBetweenTicks: Boolean = false
+
     init {
         HostEvents.onClientTick(::clear)
         HostEvents.onResourcesReloaded(::clear)
@@ -32,6 +35,7 @@ object GuiItemStates {
     @JvmStatic
     fun find(stack: ItemStack, level: Level?, owner: LivingEntity?): TrackingItemStackRenderState? {
         if (!replaying) return null
+        changesBetweenTicks = false
         if (level !== this.level || owner !== this.owner) {
             clear()
             this.level = level
@@ -48,7 +52,7 @@ object GuiItemStates {
 
     @JvmStatic
     fun store(stack: ItemStack, state: TrackingItemStackRenderState) {
-        if (replaying) states[stack] = Resolved(state, identitySize(state))
+        if (replaying && !changesBetweenTicks) states[stack] = Resolved(state, identitySize(state))
     }
 
     private fun identitySize(state: TrackingItemStackRenderState) = (state.modelIdentity as List<*>).size
