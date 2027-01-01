@@ -51,7 +51,7 @@ jobs:
       - name: List nodes
         id: versions
         run: |
-          nodes="$(./gradlew printVersions -q --console=plain | tail -n 1)"
+          nodes="$(./gradlew :printVersions -q --console=plain | tail -n 1)"
           if ! echo "$nodes" | jq -e 'type == "array" and length > 0' > /dev/null; then
             echo "::error::printVersions did not print a JSON array of nodes. It printed: $nodes"
             exit 1
@@ -77,13 +77,16 @@ jobs:
             central-mirror:https://maven-central.storage-download.googleapis.com/maven2/:central
 
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          # a job otherwise starts from whichever job saved last, and passes that node's Minecraft on in its own cache
+          gradle-home-cache-strict-match: true
 
       - run: |
           chmod +x ./gradlew
           echo 'org.gradle.mirror.maven.settings=true' >> gradle.properties
 
       - name: Register problem matcher
-        run: ./gradlew writeProblemMatcher --console=plain
+        run: ./gradlew :writeProblemMatcher --console=plain
 
       - name: Check and build
         run: ./gradlew --continue :core:polyCheckNode :core:build :compose-ui:build
@@ -120,13 +123,16 @@ jobs:
             central-mirror:https://maven-central.storage-download.googleapis.com/maven2/:central
 
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          # a job otherwise starts from whichever job saved last, and passes that node's Minecraft on in its own cache
+          gradle-home-cache-strict-match: true
 
       - run: |
           chmod +x ./gradlew
           echo 'org.gradle.mirror.maven.settings=true' >> gradle.properties
 
       - name: Register problem matcher
-        run: ./gradlew writeProblemMatcher --console=plain
+        run: ./gradlew :writeProblemMatcher --console=plain
 
       - name: Check and build
         run: ./gradlew --continue ":$NODE:polyCheckNode" ":$NODE:build"
@@ -200,13 +206,16 @@ jobs:
             central-mirror:https://maven-central.storage-download.googleapis.com/maven2/:central
 
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          # a job otherwise starts from whichever job saved last, and passes that node's Minecraft on in its own cache
+          gradle-home-cache-strict-match: true
 
       - run: |
           chmod +x ./gradlew
           echo 'org.gradle.mirror.maven.settings=true' >> gradle.properties
 
       - name: Register problem matcher
-        run: ./gradlew writeProblemMatcher --console=plain
+        run: ./gradlew :writeProblemMatcher --console=plain
 
       - name: Read the pull request description
         if: github.event.pull_request

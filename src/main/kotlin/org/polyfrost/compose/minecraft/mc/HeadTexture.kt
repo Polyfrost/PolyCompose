@@ -15,10 +15,10 @@ internal interface HeadTexture {
     companion object {
         //? if = 1.8.9 {
         /^@JvmStatic
-        fun read(image: BufferedImage): SkinHead? = McPlayerFaces.fromBuffered(image)?.let(McPlayerFaces::headOf)
+        fun read(image: BufferedImage): SkinHead? = McPlayerFaces.headOf(image)
         ^///?} else {
         @JvmStatic
-        fun read(image: NativeImage): SkinHead? = McPlayerFaces.fromNative(image)?.let(McPlayerFaces::headOf)
+        fun read(image: NativeImage): SkinHead? = McPlayerFaces.headOf(image)
         //?}
     }
 }
