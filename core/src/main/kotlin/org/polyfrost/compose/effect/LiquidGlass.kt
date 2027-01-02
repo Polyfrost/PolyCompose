@@ -405,6 +405,8 @@ public class LiquidGlassState internal constructor(public val interactive: Boole
 
 public fun Modifier.liquidGlassUnion(id: Any): Modifier = modifierLocalProvider(LiquidUnionKey) { id }
 
+// public modifier that reads composition locals; chain is a local builder, not state
+@Suppress("ModifierComposed", "VarsWithoutStateBacking")
 public fun Modifier.liquidGlass(
     state: LiquidGlassState,
     shape: Shape = CapsuleShape,
@@ -442,11 +444,11 @@ public fun Modifier.liquidGlass(
     chain = this.then(chain)
     if (group == null) chain = chain.graphicsLayer {}.drawBehind { member.drawAlone(this, params) }
     chain.graphicsLayer {
-            scaleX = state.scaleX
-            scaleY = state.scaleY
-            translationX = state.contentShiftX()
-            translationY = state.contentShiftY()
-        }
+        scaleX = state.scaleX
+        scaleY = state.scaleY
+        translationX = state.contentShiftX()
+        translationY = state.contentShiftY()
+    }
 }
 
 private val CapsuleShape = RoundedCornerShape(percent = 50)
@@ -562,4 +564,3 @@ internal class LiquidMember(val state: LiquidGlassState) {
         const val STANDALONE_MIN_SCALE = 0.9f
     }
 }
-

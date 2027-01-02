@@ -1,7 +1,7 @@
 package org.polyfrost.compose.host.controller
 
-import java.util.concurrent.CopyOnWriteArrayList
 import org.polyfrost.compose.host.HostCallbacks
+import java.util.concurrent.CopyOnWriteArrayList
 
 public class ControllerAction internal constructor(
     internal val spec: ControllerActionSpec,

@@ -1,3 +1,4 @@
+// hit tests through Compose's internal LayoutNode and Owner, which have no public API
 @file:Suppress("INVISIBLE_REFERENCE")
 
 package org.polyfrost.compose.minecraft.hud

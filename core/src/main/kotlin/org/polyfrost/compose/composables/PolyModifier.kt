@@ -1,6 +1,10 @@
 package org.polyfrost.compose.composables
 
-import org.polyfrost.compose.layout.*
+import org.polyfrost.compose.layout.PolyAlign
+import org.polyfrost.compose.layout.PolyInsets
+import org.polyfrost.compose.layout.PolyLayoutStyle
+import org.polyfrost.compose.layout.PolyPositionMode
+import org.polyfrost.compose.layout.PolySize
 import org.polyfrost.compose.render.PolyColor
 
 private val NO_INSETS = PolyInsets()
@@ -14,7 +18,10 @@ public open class PolyModifier internal constructor(
     public fun then(other: PolyModifier): PolyModifier {
         val a = key
         val b = other.key
-        return PolyModifier(if (a != null && b != null) a + b else null) { block(); other.block(this) }
+        return PolyModifier(if (a != null && b != null) a + b else null) {
+            block()
+            other.block(this)
+        }
     }
 
     override fun equals(other: Any?): Boolean {
@@ -57,18 +64,33 @@ public open class PolyModifier internal constructor(
     public companion object : PolyModifier(emptyList(), {})
 }
 
-public fun PolyModifier.size(w: Float, h: Float): PolyModifier = op("size", w, h) { width = PolySize.Px(w); height = PolySize.Px(h) }
-public fun PolyModifier.size(w: PolySize, h: PolySize): PolyModifier = op("size", w, h) { width = w; height = h }
+public fun PolyModifier.size(w: Float, h: Float): PolyModifier = op("size", w, h) {
+    width = PolySize.Px(w)
+    height = PolySize.Px(h)
+}
+public fun PolyModifier.size(w: PolySize, h: PolySize): PolyModifier = op("size", w, h) {
+    width = w
+    height = h
+}
 public fun PolyModifier.width(w: Float): PolyModifier = op("width", w) { width = PolySize.Px(w) }
 public fun PolyModifier.width(w: PolySize): PolyModifier = op("width", w) { width = w }
 public fun PolyModifier.height(h: Float): PolyModifier = op("height", h) { height = PolySize.Px(h) }
 public fun PolyModifier.height(h: PolySize): PolyModifier = op("height", h) { height = h }
-public fun PolyModifier.widthIn(min: Float = Float.NaN, max: Float = Float.NaN): PolyModifier = op("widthIn", min, max) { minWidth = min; maxWidth = max }
-public fun PolyModifier.heightIn(min: Float = Float.NaN, max: Float = Float.NaN): PolyModifier = op("heightIn", min, max) { minHeight = min; maxHeight = max }
+public fun PolyModifier.widthIn(min: Float = Float.NaN, max: Float = Float.NaN): PolyModifier = op("widthIn", min, max) {
+    minWidth = min
+    maxWidth = max
+}
+public fun PolyModifier.heightIn(min: Float = Float.NaN, max: Float = Float.NaN): PolyModifier = op("heightIn", min, max) {
+    minHeight = min
+    maxHeight = max
+}
 public fun PolyModifier.fitContent(): PolyModifier = op("fitContent") { fitContent = true }
 public fun PolyModifier.fillWidth(): PolyModifier = op("fillWidth") { width = PolySize.Fill }
 public fun PolyModifier.fillHeight(): PolyModifier = op("fillHeight") { height = PolySize.Fill }
-public fun PolyModifier.fill(): PolyModifier = op("fill") { width = PolySize.Fill; height = PolySize.Fill }
+public fun PolyModifier.fill(): PolyModifier = op("fill") {
+    width = PolySize.Fill
+    height = PolySize.Fill
+}
 public fun PolyModifier.wrapWidth(): PolyModifier = op("wrapWidth") { width = PolySize.Wrap }
 public fun PolyModifier.wrapHeight(): PolyModifier = op("wrapHeight") { height = PolySize.Wrap }
 
@@ -82,10 +104,20 @@ public fun PolyModifier.margin(horizontal: Float = 0f, vertical: Float = 0f): Po
 public fun PolyModifier.margin(left: Float = 0f, top: Float = 0f, right: Float = 0f, bottom: Float = 0f): PolyModifier = op("margin", left, top, right, bottom) { margin = PolyInsets(left, top, right, bottom) }
 public fun PolyModifier.margin(insets: PolyInsets): PolyModifier = op("margin", insets) { margin = insets }
 
-public fun PolyModifier.background(color: PolyColor, radius: Float = 0f): PolyModifier = op("background", color, radius) { background = color; this.radius = radius }
-public fun PolyModifier.border(color: PolyColor, width: Float = 1f, radius: Float = 0f): PolyModifier = op("border", color, width, radius) { borderColor = color; borderWidth = width; if (radius > 0f) this.radius = radius }
+public fun PolyModifier.background(color: PolyColor, radius: Float = 0f): PolyModifier = op("background", color, radius) {
+    background = color
+    this.radius = radius
+}
+public fun PolyModifier.border(color: PolyColor, width: Float = 1f, radius: Float = 0f): PolyModifier = op("border", color, width, radius) {
+    borderColor = color
+    borderWidth = width
+    if (radius > 0f) this.radius = radius
+}
 public fun PolyModifier.radius(r: Float): PolyModifier = op("radius", r) { radius = r }
-public fun PolyModifier.clip(radius: Float = 0f): PolyModifier = op("clip", radius) { clipToBounds = true; if (radius > 0f) this.radius = radius }
+public fun PolyModifier.clip(radius: Float = 0f): PolyModifier = op("clip", radius) {
+    clipToBounds = true
+    if (radius > 0f) this.radius = radius
+}
 public fun PolyModifier.alpha(a: Float): PolyModifier = op("alpha", a) { alpha = a }
 public fun PolyModifier.fade(alpha: (() -> Float)?): PolyModifier = op("fade", alpha) { fade = alpha }
 public fun PolyModifier.align(a: PolyAlign): PolyModifier = op("align", a) { align = a }

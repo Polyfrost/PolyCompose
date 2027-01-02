@@ -14,6 +14,8 @@ import net.minecraft.server.packs.resources.ReloadableResourceManager;
 @Mixin(ReloadableResourceManager.class)
 public class Mixin_HostReload {
 
+    // whenComplete only registers the callback; nothing needs the future it returns
+    @SuppressWarnings("FutureReturnValueIgnored")
     @Inject(method = "createReload", at = @At("RETURN"))
     private void polycompose$onReload(CallbackInfoReturnable<ReloadInstance> cir) {
         cir.getReturnValue().done().whenComplete((result, failure) -> {
@@ -30,6 +32,8 @@ import net.ornithemc.osl.resource.loader.impl.resource.manager.SimpleReloadableR
 @Mixin(value = SimpleReloadableResourceManager.class, remap = false)
 public class Mixin_HostReload {
 
+    // only the client's own resource manager counts; whenComplete only registers the callback
+    @SuppressWarnings({"ReferenceEquality", "FutureReturnValueIgnored"})
     @Inject(method = "startReload", at = @At("RETURN"))
     private void polycompose$onReload(CallbackInfoReturnable<ResourceReload> cir) {
         if ((Object) this != SimpleReloadableResourceManager.client()) return;

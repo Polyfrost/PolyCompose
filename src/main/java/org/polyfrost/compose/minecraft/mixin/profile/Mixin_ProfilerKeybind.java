@@ -1,6 +1,7 @@
 package org.polyfrost.compose.minecraft.mixin.profile;
 
 //? if > 1.8.9 {
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import org.polyfrost.compose.minecraft.profile.ProfilerKeybind;
@@ -13,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Options.class)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_ProfilerKeybind {
     @Shadow
     @Final

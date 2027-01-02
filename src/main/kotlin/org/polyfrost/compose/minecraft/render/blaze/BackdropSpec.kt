@@ -8,7 +8,10 @@ import org.polyfrost.compose.render.PolyEffect
 import org.polyfrost.compose.render.PolyEffectChain
 
 internal class BackdropSpec(
-    val x0: Float, val y0: Float, val x1: Float, val y1: Float,
+    val x0: Float,
+    val y0: Float,
+    val x1: Float,
+    val y1: Float,
     val radius: Float,
     val pad: Float,
     val alpha: Float,
@@ -37,7 +40,16 @@ internal class BackdropSpec(
             EffectParams.packLiquid(l, sx, sy, tx, ty, scale)
 
         fun legacy(
-            x0: Float, y0: Float, x1: Float, y1: Float, band: Float, refraction: Float, radius: Float, scale: Float, alpha: Int, guiScale: Float,
+            x0: Float,
+            y0: Float,
+            x1: Float,
+            y1: Float,
+            band: Float,
+            refraction: Float,
+            radius: Float,
+            scale: Float,
+            alpha: Int,
+            guiScale: Float,
         ): BackdropSpec {
             val bandPx = EffectParams.legacyBand(band, scale)
             val r = EffectParams.legacyRadius(radius, scale)
@@ -51,7 +63,13 @@ internal class BackdropSpec(
 }
 
 internal class LayerEffect(
-    val chain: PolyEffectChain, val x0: Float, val y0: Float, val x1: Float, val y1: Float, val radius: Float, val scale: Float,
+    val chain: PolyEffectChain,
+    val x0: Float,
+    val y0: Float,
+    val x1: Float,
+    val y1: Float,
+    val radius: Float,
+    val scale: Float,
 ) {
     val passthrough: Boolean get() = chain.textureStages.isEmpty() && chain.colorMatrix == null && chain.refract == null &&
         chain.highlight == null && chain.noise == null && chain.liquid == null

@@ -5,6 +5,8 @@ package org.polyfrost.compose.minecraft.mixin.render;
 import net.minecraft.client.renderer.state.gui.GuiItemRenderState;
 //?} else
 //import net.minecraft.client.gui.render.state.GuiItemRenderState;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemCut;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemSlotSizes;
 import org.polyfrost.compose.minecraft.render.blaze.GuiItemTint;
@@ -13,21 +15,22 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(GuiItemRenderState.class)
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_GuiItemRenderStateTint implements GuiItemTintState {
     @Unique
     private final int polycompose$tint = GuiItemTint.color;
 
     @Unique
-    private final float[] polycompose$warp = GuiItemTint.warp;
+    private final float @Nullable [] polycompose$warp = GuiItemTint.warp;
 
     @Unique
     private final float polycompose$reservePx = GuiItemTint.reservePx;
 
     @Unique
-    private final GuiItemCut polycompose$cut = GuiItemTint.cut;
+    private final @Nullable GuiItemCut polycompose$cut = GuiItemTint.cut;
 
     @Unique
-    private GuiItemSlotSizes.Size<?> polycompose$size;
+    private GuiItemSlotSizes.@Nullable Size<?> polycompose$size;
 
     @Override
     public int polycompose$tint() {
@@ -35,7 +38,7 @@ public class Mixin_GuiItemRenderStateTint implements GuiItemTintState {
     }
 
     @Override
-    public float[] polycompose$warp() {
+    public float @Nullable [] polycompose$warp() {
         return this.polycompose$warp;
     }
 
@@ -45,12 +48,12 @@ public class Mixin_GuiItemRenderStateTint implements GuiItemTintState {
     }
 
     @Override
-    public GuiItemCut polycompose$cut() {
+    public @Nullable GuiItemCut polycompose$cut() {
         return this.polycompose$cut;
     }
 
     @Override
-    public GuiItemSlotSizes.Size<?> polycompose$size() {
+    public GuiItemSlotSizes.@Nullable Size<?> polycompose$size() {
         return this.polycompose$size;
     }
 

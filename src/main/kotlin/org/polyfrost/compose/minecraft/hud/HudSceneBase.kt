@@ -116,9 +116,9 @@ internal abstract class HudSceneBase(private val key: String, protected val opti
                 appliedRatio = ratio
                 dirty = true
             }
-            if (dirty || frames.hasWork(handle.recomposer, scene)) frames.advance(handle.recomposer, scene, now, profile())
+            if (dirty || frames.hasWork(handle)) frames.advance(handle, now, profile())
             handle.rethrow()
-            handle
+            handle.takeIf { it === this.handle }
         } catch (t: Throwable) {
             fail(t)
             null
@@ -134,6 +134,7 @@ internal abstract class HudSceneBase(private val key: String, protected val opti
             dirty = true
             HudInput.register(this)
             created.scene.setContent {
+                // LocalClipboardManager is still provided for code that reads the deprecated local
                 @Suppress("DEPRECATION")
                 CompositionLocalProvider(
                     LocalComposeOptions provides options,

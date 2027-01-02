@@ -184,6 +184,7 @@ internal object EffectGpuTimer {
     }
 
     //? if >= 26.2 {
+    // timer queries are optional; any driver failure just turns GPU timing off
     @Suppress("TooGenericExceptionCaught")
     private fun init(): Boolean = try {
         val device = RenderSystem.getDevice()
@@ -201,6 +202,7 @@ internal object EffectGpuTimer {
         false
     }
 
+    // timer queries are optional; any driver failure just turns GPU timing off
     @Suppress("TooGenericExceptionCaught")
     private fun write(index: Int): Boolean {
         val p = pool ?: return false
@@ -225,7 +227,8 @@ internal object EffectGpuTimer {
         return true
     }
     //?} else {
-    /*@Suppress("TooGenericExceptionCaught")
+    /*// timer queries are optional; any driver failure just turns GPU timing off
+    @Suppress("TooGenericExceptionCaught")
     private fun init(): Boolean = try {
         if (GL.getCapabilities().OpenGL33) {
             ids = IntArray(FRAMES * PER_FRAME)
@@ -240,6 +243,7 @@ internal object EffectGpuTimer {
         false
     }
 
+    // timer queries are optional; any driver failure just turns GPU timing off
     @Suppress("TooGenericExceptionCaught")
     private fun write(index: Int): Boolean = try {
         GL33.glQueryCounter(ids[index], GL33.GL_TIMESTAMP)

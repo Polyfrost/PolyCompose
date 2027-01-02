@@ -3,8 +3,8 @@ package org.polyfrost.compose.state
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.State
 import androidx.compose.runtime.SnapshotMutationPolicy
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -151,6 +151,7 @@ internal class TickStateEntry<T>(
         }
     }
 
+    // pending only ever holds a T, set by read
     @Suppress("UNCHECKED_CAST")
     fun commit() {
         if (!hasPending) return

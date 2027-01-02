@@ -13,5 +13,4 @@ public enum class PolyAlign {
     BottomLeft,
     Bottom,
     BottomRight
-
 }

@@ -7,7 +7,11 @@ import org.polyfrost.compose.render.PolyBitmap
 //? if > 1.8.9 {
 import net.minecraft.resources.Identifier
 //?} else {
-/*import net.minecraft.server.packs.resources.ResourceManager
+/*import java.nio.ByteBuffer
+import javax.imageio.ImageIO
+import javax.imageio.stream.MemoryCacheImageInputStream
+import net.minecraft.server.packs.resources.ResourceManager
+import net.ornithemc.osl.core.api.util.NamespacedIdentifier
 import net.ornithemc.osl.core.api.util.NamespacedIdentifiers
 *///?}
 
@@ -18,14 +22,34 @@ internal object McResources {
 
     fun path(id: String): String = id.substringAfter(':')
 
+    //~ if = 1.8.9 ': Identifier' -> ': NamespacedIdentifier'
+    fun location(namespace: String, path: String): Identifier =
+        //? if = 1.8.9 {
+        /*NamespacedIdentifiers.from(namespace, path)
+        *///?} elif < 1.21 {
+        /*Identifier(namespace, path)
+        *///?} else
+        Identifier.fromNamespaceAndPath(namespace, path)
+
     fun read(namespace: String, path: String): ByteArray? = runCatching {
         //~ if = 1.8.9 'Minecraft.getInstance().resourceManager' -> 'ResourceManager.client()'
         val manager = Minecraft.getInstance().resourceManager
-        //~ if = 1.8.9 'Identifier.fromNamespaceAndPath' -> 'NamespacedIdentifiers.from'
-        manager.getResource(Identifier.fromNamespaceAndPath(namespace, path)).getOrNull()?.open()?.use { it.readAllBytes() }
+        manager.getResource(location(namespace, path)).getOrNull()?.open()?.use { it.readAllBytes() }
     }.getOrNull()
 
-    fun image(namespace: String, path: String): PolyBitmap? = read(namespace, path)?.let(PolyBitmap::decode)
+    //? if > 1.8.9 {
+    fun decode(bytes: ByteArray): PolyBitmap? = PolyBitmap.decode(bytes)
+    //?} else {
+    /*// The game loads its textures with getRGB, which brightens gray ones, so they have to look the same here.
+    fun decode(bytes: ByteArray): PolyBitmap? = runCatching {
+        val image = ImageIO.read(MemoryCacheImageInputStream(bytes.inputStream())) ?: return null
+        val rgba = ByteBuffer.allocate(image.width * image.height * 4)
+        for (argb in image.getRGB(0, 0, image.width, image.height, null, 0, image.width)) rgba.putInt(argb.rotateLeft(8))
+        PolyBitmap(image.width, image.height, rgba.array())
+    }.getOrNull()
+    *///?}
+
+    fun image(namespace: String, path: String): PolyBitmap? = read(namespace, path)?.let(::decode)
 
     fun crop(source: PolyBitmap, x: Int, y: Int, w: Int, h: Int): PolyBitmap? {
         if (w <= 0 || h <= 0 || x < 0 || y < 0 || x + w > source.width || y + h > source.height) return null

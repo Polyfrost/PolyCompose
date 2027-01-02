@@ -17,10 +17,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
-import kotlin.math.roundToInt
 import org.polyfrost.compose.backend.PolyImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.placeBlur
+import kotlin.math.roundToInt
 
 private const val BLEED_SIGMAS = 3f
 

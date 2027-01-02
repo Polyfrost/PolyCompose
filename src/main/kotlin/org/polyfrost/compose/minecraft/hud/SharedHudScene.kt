@@ -149,7 +149,7 @@ internal class SharedHudScene private constructor(options: ComposeOptions) :
             startFrame()
             advanced = advance()
         }
-        if (!advanced) return false
+        if (!advanced || !slot.attached) return false
         val previous = lastCall
         val adjacent = previous != null && previous !== slot && untouched()
         if (adjacent) previous.learnedNext = slot
@@ -297,7 +297,7 @@ internal class SharedHudScene private constructor(options: ComposeOptions) :
         return openScene {
             CompositionLocalProvider(*pointer.wheel.provided()) {
                 for (slot in slots.sortedWith(slotOrder)) {
-                    key(slot) { slot.host() }
+                    key(slot) { slot.Host() }
                 }
             }
         }

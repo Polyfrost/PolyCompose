@@ -20,8 +20,6 @@ import org.polyfrost.compose.minecraft.render.blaze.PipelinePrecompile
 /*import com.mojang.renderpearl.api.pipeline.RenderPipeline
 *///?} else
 import com.mojang.blaze3d.pipeline.RenderPipeline
-import org.polyfrost.compose.minecraft.mixin.render.PostChainAccessor
-import org.polyfrost.compose.minecraft.mixin.render.PostPassAccessor
 import org.polyfrost.compose.minecraft.render.blaze.BlazeBackdrop
 import org.polyfrost.compose.minecraft.render.blaze.BlendPipelines
 import org.polyfrost.compose.minecraft.render.blaze.KeptMeshes
@@ -72,6 +70,7 @@ internal object GpuWarmup {
             HostEvents.afterFrames(frames, ::step)
         }
 
+        // warm-up is best effort; a failing step is logged and skipped
         @Suppress("TooGenericExceptionCaught")
         private fun step() {
             val begin = System.nanoTime()
@@ -106,9 +105,8 @@ internal object GpuWarmup {
         steps += compile(listOf(BlazeBackdrop.blur))
         steps += Step {
             val chain = UiBlur.chain() ?: return@Step true
-            for (pass in (chain as PostChainAccessor).`polycompose$getPasses`()) {
-                val pipeline = (pass as PostPassAccessor).`polycompose$getPipeline`()
-                steps += compile(listOf(pipeline))
+            for (pass in chain.passes) {
+                steps += compile(listOf(pass.pipeline))
             }
             true
         }

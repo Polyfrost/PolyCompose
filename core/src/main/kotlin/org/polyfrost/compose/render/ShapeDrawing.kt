@@ -98,7 +98,9 @@ public fun RenderContext.strokeShape(
                 flush(false)
                 add(coords[0], coords[1])
             }
+
             PathIterator.SEG_LINETO -> add(coords[0], coords[1])
+
             PathIterator.SEG_CLOSE -> flush(true)
         }
         iterator.next()

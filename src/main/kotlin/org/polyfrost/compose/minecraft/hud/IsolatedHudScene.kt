@@ -63,7 +63,7 @@ internal class IsolatedHudScene(private val layer: HudLayer) : HudSceneBase("hud
                 *pointer.wheel.provided(),
                 LocalTickActivity provides tickActivity,
             ) {
-                layer.layerContent()
+                layer.LayerContent()
             }
         }
     }

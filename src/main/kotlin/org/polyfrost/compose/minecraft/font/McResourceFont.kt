@@ -20,17 +20,14 @@ import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.host.ComposeHost
 import org.polyfrost.compose.host.HostCallbacks
+import org.polyfrost.compose.minecraft.mc.McResources
 import org.polyfrost.compose.minecraft.platform.BackgroundTasks
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.compose.minecraft.platform.HostJson
 import org.polyfrost.compose.minecraft.platform.RenderThread
 import org.slf4j.LoggerFactory
-//? if > 1.8.9 {
-import net.minecraft.resources.Identifier
-//?} else {
-/*import net.ornithemc.osl.core.api.util.NamespacedIdentifiers
-import org.polyfrost.compose.minecraft.compat.ArgentumGlyphs
-*///?}
+//? if = 1.8.9
+//import org.polyfrost.compose.minecraft.compat.ArgentumGlyphs
 
 internal object McResourceFont {
     private val LOGGER = LoggerFactory.getLogger("PolyCompose/McResourceFont")
@@ -61,11 +58,9 @@ internal object McResourceFont {
         "≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u0000"
     *///?}
 
-    private class Unihex(val rows: IntArray, val left: Int, val right: Int)
-
     private class Layer(
         val glyphs: Map<Int, McGlyph>,
-        val unihex: Map<Int, Unihex>,
+        val unihex: UnihexGlyphs? = null,
         val ttf: Ttf? = null,
         val legacy: LegacyUnicode? = null,
         val lookup: ((Int) -> McGlyph?)? = null,
@@ -78,7 +73,7 @@ internal object McResourceFont {
             if (legacy != null) return baked[cp] ?: legacy.glyph(cp)?.let { baked.putIfAbsent(cp, it) ?: it }
             glyphs[cp]?.let { return it }
             baked[cp]?.let { return it }
-            if (cp !in unihex) return null
+            if (unihex == null || cp !in unihex) return null
             val block = bakeBlock(cp and UNIHEX_BLOCK_MASK.inv(), unihex)
             for ((code, g) in block) baked.putIfAbsent(code, g)
             return baked[cp]
@@ -133,12 +128,14 @@ internal object McResourceFont {
             val pad = Math.round((raster.offX / oversample + shiftX) * oversample).coerceAtLeast(0)
             val width = raster.w + pad
             val pixels = ByteArray(width * raster.h * 4)
-            for (row in 0 until raster.h) for (col in 0 until raster.w) {
-                val o = (row * width + pad + col) * 4
-                pixels[o] = -1
-                pixels[o + 1] = -1
-                pixels[o + 2] = -1
-                pixels[o + 3] = raster.coverage[row * raster.w + col]
+            for (row in 0 until raster.h) {
+                for (col in 0 until raster.w) {
+                    val o = (row * width + pad + col) * 4
+                    pixels[o] = -1
+                    pixels[o + 1] = -1
+                    pixels[o + 2] = -1
+                    pixels[o + 3] = raster.coverage[row * raster.w + col]
+                }
             }
             return McGlyph(
                 PolyBitmap(width, raster.h, pixels), 0f, 0f, 1f, 1f,
@@ -179,7 +176,9 @@ internal object McResourceFont {
     }
 
     @Volatile private var font: Font? = null
+
     @Volatile private var requested = -1
+
     @Volatile private var wanted = false
     private val generation = AtomicInteger()
 
@@ -216,24 +215,30 @@ internal object McResourceFont {
         BackgroundTasks.submit {
             //~ if = 1.8.9 'load(rm, options)' -> 'loadRendererFont(rm, renderer)'
             val loaded = runCatching { load(rm, options) }.onFailure { LOGGER.warn("Failed to load the game font", it) }.getOrNull()
-            RenderThread.schedule(Runnable {
-                if (gen != generation.get()) {
-                    loaded?.close()
-                    return@Runnable
+            RenderThread.schedule(
+                Runnable {
+                    if (gen != generation.get()) {
+                        loaded?.close()
+                        return@Runnable
+                    }
+                    val previous = font
+                    font = loaded
+                    previous?.close()
+                    FontManager.invalidateMetrics()
+                    HostCallbacks.each(ComposeHost.fontListeners, "fonts changed listener") { it.run() }
                 }
-                val previous = font
-                font = loaded
-                previous?.close()
-                FontManager.invalidateMetrics()
-                HostCallbacks.each(ComposeHost.fontListeners, "fonts changed listener") { it.run() }
-            })
+            )
         }
     }
 
     private fun fontOptions(): Int {
         //? if > 1.8.9 {
         val options = Minecraft.getInstance().options
-        return (if (options.forceUnicodeFont().get()) OPTION_UNIFORM else 0) or (if (options.japaneseGlyphVariants().get()) OPTION_JP else 0)
+        val uniform = if (options.forceUnicodeFont().get()) OPTION_UNIFORM else 0
+        //? if >= 1.20.5 {
+        return uniform or (if (options.japaneseGlyphVariants().get()) OPTION_JP else 0)
+        //?} else
+        //return uniform
         //?} else {
         /*return if (Minecraft.getInstance().font?.unicode == true) OPTION_UNIFORM else 0
         *///?}
@@ -244,12 +249,13 @@ internal object McResourceFont {
         collectProviders(rm, ROOT_FONT, providers, HashSet(), options)
         val layers = ArrayList<Layer>()
         var glyphs = HashMap<Int, McGlyph>()
-        var unihex = HashMap<Int, Unihex>()
+        var unihex = UnihexGlyphs()
         fun flush() {
-            if (glyphs.isNotEmpty() || unihex.isNotEmpty()) layers += Layer(glyphs, unihex)
+            if (glyphs.isNotEmpty() || !unihex.isEmpty()) layers += Layer(glyphs, unihex)
             glyphs = HashMap()
-            unihex = HashMap()
+            unihex = UnihexGlyphs()
         }
+
         // like vanilla, the first provider with a codepoint wins
         fun unclaimed(cp: Int) = cp !in glyphs && cp !in unihex
         for (provider in providers) {
@@ -261,15 +267,19 @@ internal object McResourceFont {
                         val cp = key.codePointAt(0)
                         if (unclaimed(cp)) glyphs[cp] = McGlyph(null, 0f, 0f, 0f, 0f, 0f, 0f, 0f, advance.asFloat, 1f)
                     }
+
                     "bitmap" -> loadBitmap(rm, provider).forEach { (cp, g) -> if (unclaimed(cp)) glyphs[cp] = g }
-                    "unihex" -> loadUnihex(rm, provider).forEach { (cp, u) -> if (unclaimed(cp)) unihex[cp] = u }
+
+                    "unihex" -> loadUnihex(rm, provider)?.forEach { cp, u -> if (unclaimed(cp)) unihex[cp] = u }
+
                     "legacy_unicode" -> loadLegacyUnicode(rm, provider)?.let {
                         flush()
-                        layers += Layer(emptyMap(), emptyMap(), legacy = it)
+                        layers += Layer(emptyMap(), legacy = it)
                     }
+
                     "ttf" -> loadTtf(rm, provider)?.let {
                         flush()
-                        layers += Layer(emptyMap(), emptyMap(), it)
+                        layers += Layer(emptyMap(), ttf = it)
                     }
                 }
             }.onFailure { LOGGER.warn("Failed to load {} font provider, skipping", type, it) }
@@ -284,23 +294,23 @@ internal object McResourceFont {
     private fun captureRenderer(): RendererState? {
         val renderer = Minecraft.getInstance().font ?: return null
         val argentum = if (ArgentumGlyphs.available) ArgentumGlyphs.Source(renderer) else null
-        val advances = FloatArray(SHEET_CHARS.length) { renderer.getWidth(SHEET_CHARS[it]).toFloat() }
+        val advances = FloatArray(SHEET_CHARS.length) { renderer.width(SHEET_CHARS[it]).toFloat() }
         return RendererState(renderer.fontLocation.toString(), advances, renderer.unicode, argentum)
     }
 
     private fun loadRendererFont(rm: ResourceManager, renderer: RendererState): Font {
-        renderer.argentum?.let { return Font(listOf(Layer(emptyMap(), emptyMap(), lookup = it::glyph)), obfuscator = it::obfuscate) }
+        renderer.argentum?.let { return Font(listOf(Layer(emptyMap(), lookup = it::glyph)), obfuscator = it::obfuscate) }
         val glyphs = HashMap<Int, McGlyph>()
         glyphs[' '.code] = McGlyph(null, 0f, 0f, 0f, 0f, 0f, 0f, 0f, renderer.advances[SHEET_CHARS.indexOf(' ')], 1f)
         if (!renderer.unicode) loadRendererSheet(rm, renderer, glyphs)
-        val layers = arrayListOf(Layer(glyphs, emptyMap()))
+        val layers = arrayListOf(Layer(glyphs))
         loadLegacyUnicode(rm, "minecraft:font/glyph_sizes.bin", "minecraft:font/unicode_page_%s.png", if (renderer.unicode) 0.5f else 1f, if (renderer.unicode) 0.5f else 0f)
-            ?.let { layers += Layer(emptyMap(), emptyMap(), legacy = it) }
+            ?.let { layers += Layer(emptyMap(), legacy = it) }
         return Font(layers, SHEET_CHARS.codePoints().filter { it != 0 }.toArray())
     }
 
     private fun loadRendererSheet(rm: ResourceManager, renderer: RendererState, out: MutableMap<Int, McGlyph>) {
-        val image = read(rm, renderer.sheet, "")?.let(PolyBitmap::decode) ?: return
+        val image = read(rm, renderer.sheet, "")?.let(McResources::decode) ?: return
         val cellW = image.width / 16
         val cellH = image.height / 16
         if (cellW == 0 || cellH == 0) return
@@ -332,7 +342,7 @@ internal object McResourceFont {
         val sizes = read(rm, sizesPath, "") ?: return null
         return LegacyUnicode(sizes, boldOffset, shadow) { page ->
             val path = template.replace("%s", String.format(Locale.ROOT, "%02x", page))
-            read(rm, path, "textures/")?.let(PolyBitmap::decode)
+            read(rm, path, "textures/")?.let(McResources::decode)
         }
     }
 
@@ -380,7 +390,7 @@ internal object McResourceFont {
 
     private fun loadBitmap(rm: ResourceManager, provider: JsonObject): Map<Int, McGlyph> {
         val file = provider.get("file")?.asString ?: return emptyMap()
-        val image = read(rm, file, "textures/")?.let(PolyBitmap::decode) ?: return emptyMap()
+        val image = read(rm, file, "textures/")?.let(McResources::decode) ?: return emptyMap()
         val rows = provider.getAsJsonArray("chars")?.map { it.asString.codePoints().toArray() } ?: return emptyMap()
         val cols = rows.firstOrNull()?.size ?: 0
         if (cols == 0 || rows.any { it.size != cols }) return emptyMap()
@@ -412,23 +422,29 @@ internal object McResourceFont {
     private fun spaced(image: PolyBitmap, cols: Int, rows: Int, cellW: Int, cellH: Int): PolyBitmap {
         val width = cols * (cellW + 2)
         val pixels = ByteArray(width * rows * (cellH + 2) * 4)
-        for (r in 0 until rows) for (c in 0 until cols) for (py in -1..cellH) for (px in -1..cellW) {
-            val from = ((r * cellH + py.coerceIn(0, cellH - 1)) * image.width + c * cellW + px.coerceIn(0, cellW - 1)) * 4
-            image.pixels.copyInto(pixels, ((r * (cellH + 2) + 1 + py) * width + c * (cellW + 2) + 1 + px) * 4, from, from + 4)
+        for (r in 0 until rows) {
+            for (c in 0 until cols) {
+                for (py in -1..cellH) {
+                    for (px in -1..cellW) {
+                        val from = ((r * cellH + py.coerceIn(0, cellH - 1)) * image.width + c * cellW + px.coerceIn(0, cellW - 1)) * 4
+                        image.pixels.copyInto(pixels, ((r * (cellH + 2) + 1 + py) * width + c * (cellW + 2) + 1 + px) * 4, from, from + 4)
+                    }
+                }
+            }
         }
         return PolyBitmap(width, rows * (cellH + 2), pixels)
     }
 
-    private fun loadUnihex(rm: ResourceManager, provider: JsonObject): Map<Int, Unihex> {
-        val file = provider.get("hex_file")?.asString ?: return emptyMap()
-        val bytes = read(rm, file, "") ?: return emptyMap<Int, Unihex>().also { LOGGER.warn("unihex font provider references missing file {}", file) }
+    private fun loadUnihex(rm: ResourceManager, provider: JsonObject): UnihexGlyphs? {
+        val file = provider.get("hex_file")?.asString ?: return null
+        val bytes = read(rm, file, "") ?: return null.also { LOGGER.warn("unihex font provider references missing file {}", file) }
         val overrides = provider.getAsJsonArray("size_overrides")?.mapNotNull { element ->
             runCatching {
                 val o = element.asJsonObject
                 intArrayOf(o.get("from").asString.codePointAt(0), o.get("to").asString.codePointAt(0), o.get("left").asInt, o.get("right").asInt)
             }.getOrNull()
         }.orEmpty()
-        val out = HashMap<Int, Unihex>()
+        val out = UnihexGlyphs()
         var skipped = 0
         ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
             while (true) {
@@ -444,11 +460,11 @@ internal object McResourceFont {
     }
 
     // "<codepoint>:<16 rows of 2, 4, 6 or 8 hex digits>", rows stored left-aligned
-    private fun parseHex(line: String, overrides: List<IntArray>, out: MutableMap<Int, Unihex>): Boolean {
+    private fun parseHex(line: String, overrides: List<IntArray>, out: UnihexGlyphs): Boolean {
         val colon = line.indexOf(':')
         val perRow = (line.length - colon - 1) / 16
         if (colon !in 4..6 || perRow !in 2..8 step 2 || line.length - colon - 1 != perRow * 16) return false
-        val cp = line.substring(0, colon).toIntOrNull(16) ?: return false
+        val cp = line.substring(0, colon).toIntOrNull(16)?.takeIf(Character::isValidCodePoint) ?: return false
         val rows = IntArray(16)
         var mask = 0
         var p = colon + 1
@@ -472,15 +488,15 @@ internal object McResourceFont {
         return true
     }
 
-    private fun bakeBlock(base: Int, unihex: Map<Int, Unihex>): Map<Int, McGlyph> {
+    private fun bakeBlock(base: Int, unihex: UnihexGlyphs): Map<Int, McGlyph> {
         val out = HashMap<Int, McGlyph>()
-        val inked = ArrayList<Int>()
+        val inked = ArrayList<Pair<Int, Unihex>>()
         for (cp in base..base + UNIHEX_BLOCK_MASK) {
             val u = unihex[cp] ?: continue
             val w = u.right - u.left + 1
             // unihex glyphs are 16px tall drawn at half size
             if (w <= 0 || u.rows.all { it == 0 }) out[cp] = McGlyph(null, 0f, 0f, 1f, 1f, 0f, w / 2f, 8f, (w / 2 + 1).toFloat(), 0.5f)
-            else inked += cp
+            else inked += cp to u
         }
         if (inked.isEmpty()) return out
         val cellH = UNIHEX_HEIGHT + 2
@@ -489,10 +505,13 @@ internal object McResourceFont {
         var x = 0
         var y = 0
         var width = 0
-        for ((k, cp) in inked.withIndex()) {
-            val u = unihex.getValue(cp)
+        for ((k, glyph) in inked.withIndex()) {
+            val (_, u) = glyph
             val cellW = u.right - u.left + 3
-            if (x > 0 && x + cellW > UNIHEX_SHEET_WIDTH) { x = 0; y += cellH }
+            if (x > 0 && x + cellW > UNIHEX_SHEET_WIDTH) {
+                x = 0
+                y += cellH
+            }
             xs[k] = x
             ys[k] = y
             x += cellW
@@ -500,21 +519,23 @@ internal object McResourceFont {
         }
         val height = y + cellH
         val px = ByteArray(width * height * 4)
-        for ((k, cp) in inked.withIndex()) {
-            val u = unihex.getValue(cp)
+        for ((k, glyph) in inked.withIndex()) {
+            val (_, u) = glyph
             val w = u.right - u.left + 1
-            for (gy in -1..UNIHEX_HEIGHT) for (gx in -1..w) {
-                val bit = u.left + gx.coerceIn(0, w - 1)
-                val row = u.rows[gy.coerceIn(0, UNIHEX_HEIGHT - 1)]
-                if (bit in 0..31 && (row ushr (31 - bit)) and 1 != 0) {
-                    val o = ((ys[k] + 1 + gy) * width + xs[k] + 1 + gx) * 4
-                    px.fill(-1, o, o + 4)
+            for (gy in -1..UNIHEX_HEIGHT) {
+                for (gx in -1..w) {
+                    val bit = u.left + gx.coerceIn(0, w - 1)
+                    val row = u.rows[gy.coerceIn(0, UNIHEX_HEIGHT - 1)]
+                    if (bit in 0..31 && (row ushr (31 - bit)) and 1 != 0) {
+                        val o = ((ys[k] + 1 + gy) * width + xs[k] + 1 + gx) * 4
+                        px.fill(-1, o, o + 4)
+                    }
                 }
             }
         }
         val sheet = PolyBitmap(width, height, px)
-        for ((k, cp) in inked.withIndex()) {
-            val u = unihex.getValue(cp)
+        for ((k, glyph) in inked.withIndex()) {
+            val (cp, u) = glyph
             val w = u.right - u.left + 1
             val sx = xs[k] + 1
             val sy = ys[k] + 1
@@ -530,6 +551,5 @@ internal object McResourceFont {
         runCatching { rm.getResource(id(ref, folder)).getOrNull()?.open()?.use { it.readAllBytes() } }.getOrNull()
 
     private fun id(ref: String, folder: String, suffix: String = "") =
-        //~ if = 1.8.9 'Identifier.fromNamespaceAndPath' -> 'NamespacedIdentifiers.from'
-        Identifier.fromNamespaceAndPath(ref.substringBefore(':', "minecraft"), folder + ref.substringAfter(':') + suffix)
+        McResources.location(ref.substringBefore(':', "minecraft"), folder + ref.substringAfter(':') + suffix)
 }

@@ -2,7 +2,7 @@ package org.polyfrost.compose.minecraft.compat.controlify
 
 //? if controlify {
 /*import androidx.compose.ui.geometry.Offset
-import dev.isxander.controlify.api.ControlifyApi
+import dev.isxander.controlify.Controlify
 import dev.isxander.controlify.api.bind.ControlifyBindApi
 import dev.isxander.controlify.api.bind.InputBinding
 import dev.isxander.controlify.api.bind.InputBindingSupplier
@@ -76,6 +76,7 @@ internal object ControlifyActions : ControllerBackend {
         ControllerContext.Anywhere -> null
     }
 
+    // defaultInput and radialCandidate are deprecated only in Controlify's 26.x builds
     @Suppress("DEPRECATION")
     private fun tryRegister(spec: ControllerActionSpec): InputBindingSupplier? {
         if (locked) return null
@@ -101,7 +102,7 @@ internal object ControlifyActions : ControllerBackend {
         }
     }
 
-    fun currentController(): ControllerEntity? = ControlifyApi.get().currentController.orElse(null)
+    fun currentController(): ControllerEntity? = Controlify.instance().currentController.orElse(null)
 
     private fun inputFor(button: ControllerButton): Input = when (button) {
         ControllerButton.NONE -> EmptyInput()

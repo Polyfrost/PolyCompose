@@ -5,6 +5,8 @@ package org.polyfrost.compose.backend
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,6 +14,8 @@ import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +47,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -56,6 +61,8 @@ import org.polyfrost.compose.render.PolyGradient
 import org.polyfrost.compose.render.PolyPath
 import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.render.PolyShadow
+import org.polyfrost.compose.text.MinecraftFontFamily
+import kotlin.math.floor
 
 class ComposeBackendTest {
     private class LogRenderer : PolyRenderer {
@@ -63,7 +70,9 @@ class ComposeBackendTest {
         private var tx = 0f
         private var ty = 0f
         private val stack = ArrayDeque<Pair<Float, Float>>()
-        private fun log(s: String) { calls += s }
+        private fun log(s: String) {
+            calls += s
+        }
         override fun rect(x: Float, y: Float, w: Float, h: Float, color: Int, radius: Float) = log("rect ${x + tx},${y + ty} ${w}x$h #${Integer.toHexString(color)} r=$radius")
         override fun rectWithHole(x: Float, y: Float, w: Float, h: Float, holeX: Float, holeY: Float, holeW: Float, holeH: Float, holeRadius: Float, color: Int) = log("hole")
         override fun rectGradient(x: Float, y: Float, w: Float, h: Float, gradient: PolyGradient, radius: Float) = log("gradient ${x + tx},${y + ty} ${w}x$h")
@@ -78,10 +87,19 @@ class ComposeBackendTest {
         override fun mcTextOutline(text: String, x: Float, y: Float, color: Int, outlineColor: Int, scale: Float) = log("mcTextOutline")
         override fun image(bitmap: PolyBitmap, x: Float, y: Float, w: Float, h: Float, u0: Float, v0: Float, u1: Float, v1: Float, tint: Int, filterQuality: FilterQuality) = log("image")
         override fun live(draw: (PolyRenderer) -> Unit) = draw(this)
-        override fun save() { stack.addLast(tx to ty) }
-        override fun restore() { val (x, y) = stack.removeLast(); tx = x; ty = y }
+        override fun save() {
+            stack.addLast(tx to ty)
+        }
+        override fun restore() {
+            val (x, y) = stack.removeLast()
+            tx = x
+            ty = y
+        }
         override fun saveLayerAlpha(alpha: Float) = save()
-        override fun translate(dx: Float, dy: Float) { tx += dx; ty += dy }
+        override fun translate(dx: Float, dy: Float) {
+            tx += dx
+            ty += dy
+        }
         override fun scale(sx: Float, sy: Float) {}
         override fun clipRect(x: Float, y: Float, w: Float, h: Float) = log("clip ${x + tx},${y + ty} ${w}x$h")
         override fun clipRRect(x: Float, y: Float, w: Float, h: Float, radius: Float) = log("clipR ${x + tx},${y + ty} ${w}x$h r=$radius")
@@ -94,21 +112,42 @@ class ComposeBackendTest {
         private var tx = 0f
         private var ty = 0f
         private val stack = ArrayDeque<Pair<Float, Float>>()
-        override fun rect(x: Float, y: Float, w: Float, h: Float, color: Int, radius: Float) { calls += "rect ${x + tx},${y + ty} #${Integer.toHexString(color)}" }
-        override fun save() { stack.addLast(tx to ty) }
-        override fun restore() { val (x, y) = stack.removeLast(); tx = x; ty = y }
-        override fun saveLayerAlpha(alpha: Float) { calls += "layer $alpha"; save() }
-        override fun translate(dx: Float, dy: Float) { tx += dx; ty += dy }
+        override fun rect(x: Float, y: Float, w: Float, h: Float, color: Int, radius: Float) {
+            calls += "rect ${x + tx},${y + ty} #${Integer.toHexString(color)}"
+        }
+        override fun save() {
+            stack.addLast(tx to ty)
+        }
+        override fun restore() {
+            val (x, y) = stack.removeLast()
+            tx = x
+            ty = y
+        }
+        override fun saveLayerAlpha(alpha: Float) {
+            calls += "layer $alpha"
+            save()
+        }
+        override fun translate(dx: Float, dy: Float) {
+            tx += dx
+            ty += dy
+        }
         override fun mark(): Any = calls.size
         override fun since(mark: Any): Any = ArrayList(calls.subList(mark as Int, calls.size))
         override fun valid(captured: Any) = true
-        override fun append(captured: Any) { @Suppress("UNCHECKED_CAST") (captured as List<String>).forEach { calls += "cached $it" } }
+        override fun append(captured: Any) {
+            (captured as List<*>).forEach { calls += "cached $it" }
+        }
         override fun stateKey(): Any = tx to ty
         override fun sameState(key: Any) = key == stateKey()
         override fun saveState(): Any = Triple(tx, ty, ArrayList(stack))
         override fun restoreState(saved: Any) {
-            @Suppress("UNCHECKED_CAST") val (x, y, s) = saved as Triple<Float, Float, List<Pair<Float, Float>>>
-            tx = x; ty = y; stack.clear(); stack.addAll(s)
+            // saveState returns exactly this type
+            @Suppress("UNCHECKED_CAST")
+            val state = saved as Triple<Float, Float, List<Pair<Float, Float>>>
+            tx = state.first
+            ty = state.second
+            stack.clear()
+            stack.addAll(state.third)
         }
     }
 
@@ -130,9 +169,14 @@ class ComposeBackendTest {
         val scene = CanvasLayersComposeScene(frameRecomposer = rec, density = Density(1f), size = IntSize(400, 300))
         var polyRuns = 0
         scene.setContent {
-            Box(Modifier.padding(10.dp).graphicsLayer {}.size(50.dp).background(Color.Red).drawBehind {
-                drawPoly { polyRuns++; it.renderer.rect(5f, 5f, 1f, 1f, 0xFF00FF00.toInt(), 0f) }
-            })
+            Box(
+                Modifier.padding(10.dp).graphicsLayer {}.size(50.dp).background(Color.Red).drawBehind {
+                    drawPoly {
+                        polyRuns++
+                        it.renderer.rect(5f, 5f, 1f, 1f, 0xFF00FF00.toInt(), 0f)
+                    }
+                }
+            )
         }
         val frames = List(2) { CapturingLogRenderer().also { r -> with(scope) { scene.render(rec, PolyCanvas(r), System.nanoTime()) } }.calls }
         scene.close()
@@ -173,6 +217,48 @@ class ComposeBackendTest {
         scene.close()
         rec.close()
         return r.calls
+    }
+
+    private fun assertRemeasures(sibling: @Composable (() -> Unit) -> Unit) {
+        PolyCompose.install()
+        var em = 1f
+        PolyFont.engine = object : PolyFont.Engine {
+            override fun measureTextWidth(font: PolyFont, text: String) = text.length * font.size * em
+            override fun metrics(font: PolyFont) = PolyFont.Metrics(-font.size * 0.8f, font.size * 0.2f, 0f, font.size * 0.1f, 1f)
+        }
+        FontManager.invalidateMetrics()
+        val changeFonts = {
+            em = 2f
+            FontManager.invalidateMetrics()
+        }
+        val widths = ArrayList<Int>()
+        val rec = FrameRecomposer(Dispatchers.Unconfined) {}
+        val scope = SingleComposeSceneRenderingScope {}
+        val scene = CanvasLayersComposeScene(frameRecomposer = rec, density = Density(1f), size = IntSize(400, 300))
+        scene.setContent {
+            Column {
+                BasicText("hi", style = TextStyle(fontSize = 10.sp), onTextLayout = { widths += it.size.width })
+                sibling(changeFonts)
+            }
+        }
+        fun frame() = with(scope) { scene.render(rec, PolyCanvas(LogRenderer()), System.nanoTime()) }
+        frame()
+        if (em == 1f) changeFonts()
+        Snapshot.sendApplyNotifications()
+        frame()
+        scene.close()
+        rec.close()
+        assertEquals(listOf(20, 40), widths)
+    }
+
+    @Test
+    fun textRemeasuresWhenFontsChange() {
+        assertRemeasures {}
+    }
+
+    @Test
+    fun textRemeasuresWhenLaterContentOfTheSameFrameChangesFonts() {
+        assertRemeasures { changeFonts -> BoxWithConstraints { remember { changeFonts() } } }
     }
 
     @Test
@@ -256,6 +342,48 @@ class ComposeBackendTest {
         assertEquals(21f to 49f, span(3, 6))
     }
 
+    private fun gameFont(align: TextAlign): TextStyle {
+        PolyCompose.install()
+        return TextStyle(fontFamily = MinecraftFontFamily, fontSize = 8.sp, textAlign = align)
+    }
+
+    private fun gameTextX(p: PlatformParagraph): List<Float> {
+        val xs = ArrayList<Float>()
+        val r = object : PolyRenderer by LogRenderer() {
+            override fun mcText(text: String, x: Float, y: Float, color: Int, shadow: Boolean, scale: Float, literal: Boolean, snapX: Boolean) {
+                xs += x
+            }
+        }
+        p.paint(PolyCanvas(r), Color.Black, null, null)
+        return xs
+    }
+
+    @Test
+    fun centeredGameFontStartsOnAWholePixel() {
+        for ((maxWidth, left) in listOf(100 to 41f, 101 to 41f, 102 to 42f)) {
+            val p = paragraph("000", gameFont(TextAlign.Center), maxWidth)
+            assertEquals(listOf(left), gameTextX(p))
+            assertEquals(left, p.getLineLeft(0))
+            assertEquals(left + 6f, p.getCursorRect(1).left)
+            assertEquals(left + 6f to left + 12f, p.getPathForRange(1, 2).getBounds().let { it.left to it.right })
+            assertEquals(1, p.getOffsetForPosition(Offset(left + 8.9f, 5f)))
+            assertEquals(2, p.getOffsetForPosition(Offset(left + 9f, 5f)))
+        }
+        assertEquals(39.5f, paragraph("abc", TextStyle(textAlign = TextAlign.Center)).getLineLeft(0))
+    }
+
+    @Test
+    fun justifiedGameFontKeepsWordsOnWholePixels() {
+        val p = paragraph("0 0 0 0 0 0", gameFont(TextAlign.Justify), 53)
+        assertEquals(2, p.lineCount)
+        val end = p.getLineEnd(0, true)
+        val carets = (0..end).map { p.getHorizontalPosition(it, true) }
+        assertEquals(carets.map { floor(it) }, carets)
+        assertEquals(53f, carets.last())
+        assertEquals((0 until end step 2).map { carets[it] }, gameTextX(p).dropLast(1))
+        for (o in 0 until end) assertEquals(o, p.getOffsetForPosition(Offset(carets[o], 5f)))
+    }
+
     @Test
     fun paintColorReplacesBrushAlpha() {
         PolyCompose.install()
@@ -271,7 +399,9 @@ class ComposeBackendTest {
     fun translucentTextColorAppliesOnce() {
         var argb = 0
         val r = object : PolyRenderer by LogRenderer() {
-            override fun text(text: String, x: Float, y: Float, color: Int, font: PolyFont, letterSpacing: Float, skewX: Float) { argb = color }
+            override fun text(text: String, x: Float, y: Float, color: Int, font: PolyFont, letterSpacing: Float, skewX: Float) {
+                argb = color
+            }
         }
         paragraph("a", TextStyle(color = Color.Black.copy(alpha = 0.5f))).paint(PolyCanvas(r), Color.Unspecified, null, null)
         assertEquals(0x80, argb ushr 24)
@@ -282,7 +412,9 @@ class ComposeBackendTest {
         fun skewOf(style: TextStyle): Float {
             var skew = Float.NaN
             val r = object : PolyRenderer by LogRenderer() {
-                override fun text(text: String, x: Float, y: Float, color: Int, font: PolyFont, letterSpacing: Float, skewX: Float) { skew = skewX }
+                override fun text(text: String, x: Float, y: Float, color: Int, font: PolyFont, letterSpacing: Float, skewX: Float) {
+                    skew = skewX
+                }
             }
             paragraph("a", style).paint(PolyCanvas(r), Color.Unspecified, null, null)
             return skew

@@ -1,8 +1,8 @@
 package org.polyfrost.compose.host
 
-import java.lang.ref.WeakReference
 import org.apache.logging.log4j.LogManager
 import org.jetbrains.annotations.ApiStatus
+import java.lang.ref.WeakReference
 
 @ApiStatus.Internal
 public object HostCallbacks {
@@ -47,6 +47,7 @@ public object HostCallbacks {
         }
     }
 
+    // a failing host callback falls back instead of crashing the caller
     @Suppress("TooGenericExceptionCaught")
     public inline fun <T> call(callback: Any, what: String, fallback: T, block: () -> T): T {
         if (isDisabled(callback)) return fallback

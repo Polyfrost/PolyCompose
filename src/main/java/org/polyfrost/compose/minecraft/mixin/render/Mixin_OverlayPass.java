@@ -3,6 +3,7 @@ package org.polyfrost.compose.minecraft.mixin.render;
 
 //? if >= 1.21.8 {
 import com.llamalad7.mixinextras.sugar.Local;
+import dev.kikugie.fletching_table.mixin.MixinEnvironment;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.polyfrost.compose.minecraft.render.blaze.BlazeOverlays;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,6 +22,7 @@ import net.minecraft.client.gui.Gui;
 //?} else {
 /*@Mixin(GameRenderer.class)
 *///?}
+@MixinEnvironment("mixins.polycompose.optional.json")
 public class Mixin_OverlayPass {
     //? if >= 26.2 {
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;applyCursor"))
@@ -33,6 +35,4 @@ public class Mixin_OverlayPass {
         BlazeOverlays.render(graphics);
     }
 }
-//?} else {
-/*public class Mixin_OverlayPass {}
-*///?}
+//?}
