@@ -17,8 +17,8 @@ internal class IconPageSize {
 
     private var restPx = 0
     private var maxMultiple = 1
-    private var largestDrawnPx = 0
-    private var windowStartNs = 0L
+    private var lastDrawnPx = 0
+    private var steadySinceNs = 0L
 
     fun rest(size: Int, maxMultiple: Int) {
         restPx = size.coerceIn(1, MAX_PX)
@@ -29,15 +29,15 @@ internal class IconPageSize {
 
     fun drawn(size: Int, nowNs: Long) {
         val drawn = size.coerceIn(1, MAX_PX)
-        if (largestDrawnPx == 0) windowStartNs = nowNs
-        if (drawn > largestDrawnPx) largestDrawnPx = drawn
+        if (drawn != lastDrawnPx) {
+            lastDrawnPx = drawn
+            steadySinceNs = nowNs
+        }
         if (px == 0) px = drawn else if (drawn > px) px = animatedPx(drawn)
     }
 
     fun settle(nowNs: Long) {
-        if (largestDrawnPx == 0 || nowNs - windowStartNs < SETTLE_NS) return
-        px = largestDrawnPx
-        largestDrawnPx = 0
+        if (lastDrawnPx != 0 && nowNs - steadySinceNs >= SETTLE_NS) px = lastDrawnPx
     }
 
     private fun animatedPx(drawn: Int): Int {

@@ -20,33 +20,36 @@ class IconPageSizeTest {
     }
 
     @Test
-    fun `an animation uses one size and returns to the drawn one`() {
+    fun `repeated animations only use the rest and the reserved size`() {
         val page = IconPageSize()
         page.rest(48, 2)
-        page.drawn(48, 0)
-        for (size in 49..72) {
-            page.drawn(size, size.toLong())
-            page.settle(size.toLong())
-            assertEquals(96, page.px)
+        val frame = second / 60
+        var now = 0L
+        repeat(5) {
+            for (size in (72 downTo 48) + List(20) { 48 }) {
+                now += frame
+                page.drawn(size, now)
+                page.settle(now)
+                assertEquals(96, page.px)
+            }
         }
         assertEquals(96, page.reservedPx)
-        page.settle(second)
-        assertEquals(72, page.px)
-        page.drawn(48, second)
-        page.settle(2 * second)
+        page.settle(now + second)
         assertEquals(48, page.px)
     }
 
     @Test
-    fun `an icon drawn at two sizes keeps the larger one`() {
+    fun `an icon drawn at two sizes keeps one page`() {
         val page = IconPageSize()
-        for (frame in 0L..20L) {
+        page.drawn(32, 0)
+        page.drawn(48, 0)
+        val px = page.px
+        for (frame in 1L..20L) {
             page.drawn(32, frame * second / 4)
             page.drawn(48, frame * second / 4)
             page.settle(frame * second / 4)
-            assertTrue(page.px >= 48)
+            assertEquals(px, page.px)
         }
-        assertEquals(48, page.px)
     }
 
     @Test

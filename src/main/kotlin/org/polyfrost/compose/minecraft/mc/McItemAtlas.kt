@@ -372,8 +372,9 @@ internal object McItemAtlas {
             get() = revisionState.intValue
 
         fun requestPage() {
+            if (requestedSizePx == pageSize.px) return
             synchronized(lock) {
-                if (closedFlag || requestedSizePx == pageSize.px) return
+                if (closedFlag) return
                 requestedSizePx = pageSize.px
                 topologyDirty = true
             }
@@ -972,7 +973,6 @@ internal object McItemAtlas {
             val depthWasEnabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST)
             GlStateManager.enableDepthTest()
             GL11.glEnable(GL11.GL_SCISSOR_TEST)
-            IconBlend.active = true
             try {
                 if (clear.isNotEmpty()) {
                     GlStateManager.clearColor(0f, 0f, 0f, 0f)
@@ -1000,7 +1000,6 @@ internal object McItemAtlas {
                     }
                 }
             } finally {
-                IconBlend.active = false
                 IconBlend.reset()
                 GL11.glDisable(GL11.GL_SCISSOR_TEST)
                 if (!depthWasEnabled) GlStateManager.disableDepthTest()
