@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `McContent`, `EntityPreview`, and `PlayerPreview` staying blank below about 4 FPS
 - Fixed screens sometimes being rebuilt, which closed their popups, when a `LaunchedEffect` scrolled a lazy list or grid in the same frame its items changed
 - Fixed centered and justified Compose text in the game's font sometimes having letters that are a pixel too wide
+- Fixed screens closing themselves with a render error when they open while the window is minimized
 - Fixed text on open Compose screens and HUDs keeping its old size and fallback font after a font is registered or a resource pack changes the game font
 - Fixed a crash in mods that draw player heads when another mod had already unloaded the skin
 - Fixed `McContent`, `EntityPreview`, and `PlayerPreview` still rendering while scrolled out of view
