@@ -745,6 +745,7 @@ abstract class ComposeScreen(
             closeWithMessage(options.messages.failedToStart)
             return
         }
+        if (!isPresented()) return
 
         val focused = (McWindow.isActive() || testPointer != null) && coveredBy == null
         if (wasFocused && !focused) releaseHeldInput()
@@ -821,9 +822,7 @@ abstract class ComposeScreen(
         }
         sceneRebuilds++
         onSceneRebuilding(failure)
-        val rebuilt = ensureScene()
-        if (rebuilt != null) syncSceneMetrics()
-        if (rebuilt == null || !bindContent()) {
+        if (ensureScene() == null) {
             closeSceneQuietly()
             closeWithMessage(ComposeSupport.unavailableReason(options.messages) ?: options.messages.renderError)
             return false
